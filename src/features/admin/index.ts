@@ -161,10 +161,14 @@ function renderCollections(): string {
         <div class="font-bold text-sm text-[color:var(--text-primary)]">${escapeHtml(c.title.ru)}${c.title.kk && c.title.kk !== c.title.ru ? ` <span class="font-normal text-[color:var(--text-muted)]">/ ${escapeHtml(c.title.kk)}</span>` : ''}</div>
         <div class="text-[12.5px] text-[color:var(--text-muted)]">${c.questionCount} / ${COLLECTION_SIZE} вопросов${c.needsReview ? ` · ⚠ проверить: ${c.needsReview}` : ''}${c.usedInBundles.length ? ` · в симуляторе: ${escapeHtml(c.usedInBundles.join(', '))}` : ''}</div>
       </div>
-      ${c.isFree ? pill('ПРОБНИК · бесплатно', 'blue') : pill('по подписке', 'green')}
+      <div class="flex flex-wrap gap-1">
+        ${c.hidden ? pill('СКРЫТ · видят только админы', 'amber') : ''}
+        ${c.isFree ? pill('ПРОБНИК · бесплатно', 'blue') : pill('по подписке', 'green')}
+      </div>
     </div>
     <div class="flex flex-wrap gap-1">
       ${btn('Вопросы', 'open-col', { col: c.id }, 'primary')}
+      ${c.hidden ? btn('👁 Показать пользователям', 'hide-col', { col: c.id, hidden: 0 }) : btn('🙈 Скрыть от пользователей', 'hide-col', { col: c.id, hidden: 1 })}
       ${btn('Переименовать', 'rename-col', { col: c.id })}
       ${c.isFree ? btn('Сделать платным', 'free-col', { col: c.id, free: 0 }) : btn('Сделать пробником', 'free-col', { col: c.id, free: 1 })}
       ${btn('Удалить', 'delete-col', { col: c.id }, 'danger')}
@@ -262,7 +266,7 @@ function renderQuestions(): string {
 }
 
 function renderBundles(): string {
-  const colOpts = (sel = '') => ui.collections.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${escapeHtml(c.title.ru)} (${c.questionCount})${c.isFree ? ' · пробник' : ''}</option>`).join('');
+  const colOpts = (sel = '') => ui.collections.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${escapeHtml(c.title.ru)} (${c.questionCount})${c.isFree ? ' · пробник' : ''}${c.hidden ? ' · скрыт' : ''}</option>`).join('');
   const title = (id: string) => ui.collections.find((c) => c.id === id)?.title.ru || id;
   const cards = ui.bundles.map((b) => `<div class="classic-box p-2.5 space-y-2">
     <div class="flex flex-wrap items-start justify-between gap-2">
@@ -501,6 +505,9 @@ async function onClick(b: HTMLElement): Promise<void> {
       const kk = window.prompt('Атауы (ҚАЗ):', c.title.kk) ?? c.title.kk;
       return run(() => data.updateCollection(c.id, { title: { ru, kk } }), ['collections'], 'Переименовано');
     }
+    case 'hide-col':
+      return run(() => data.updateCollection(String(d.col || ''), { hidden: d.hidden === '1' }), ['collections'],
+        d.hidden === '1' ? 'Сборник скрыт: теперь его видят только админы' : 'Сборник снова виден пользователям');
     case 'free-col':
       return run(() => data.updateCollection(String(d.col || ''), { isFree: d.free === '1' }), ['collections'], d.free === '1' ? 'Теперь это пробник — открыт всем' : 'Теперь по подписке');
     case 'delete-col': {

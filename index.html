@@ -34,6 +34,18 @@
       </div>
     </div>
 
+    <!-- Подтверждение действия. Вместо window.confirm: во встроенных браузерах (Telegram и др.) он часто не показывается. -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalBody">
+      <div class="classic-box max-w-md w-full space-y-3">
+        <h3 id="confirmModalTitle" class="font-bold text-base text-[color:var(--text-primary)]">Подтвердите действие</h3>
+        <p id="confirmModalBody" class="text-sm text-[color:var(--text-muted)] leading-relaxed whitespace-pre-line"></p>
+        <div class="pt-1 flex flex-wrap justify-end gap-2">
+          <button type="button" id="confirmModalCancelBtn" data-action="confirm-cancel" class="btn-classic">Отмена</button>
+          <button type="button" id="confirmModalOkBtn" data-action="confirm-ok" class="btn-primary-classic">OK</button>
+        </div>
+      </div>
+    </div>
+
     <div class="portal-wrapper">
       <header class="topbar">
         <div class="page-container">
@@ -288,7 +300,11 @@
                 <span id="testProgressText" class="font-bold text-sm text-[color:var(--text-primary)]">Вопрос 1 из 20</span>
                 <span id="answerStatusBadge" class="px-2 py-0.5 border text-[11px] font-bold"></span>
               </div>
-              <button type="button" id="testExitBtn" data-action="exit-test" class="btn-classic">Выйти</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Досрочное завершение сборника (в симуляторе это делает «Выйти») -->
+                <button type="button" id="testFinishEarlyBtn" data-action="finish-test-early" class="btn-primary-classic hidden">Завершить</button>
+                <button type="button" id="testExitBtn" data-action="exit-test" class="btn-classic">Выйти</button>
+              </div>
             </div>
             <div class="classic-box p-3">
               <div id="questionNumberGrid" class="grid grid-cols-6 sm:grid-cols-10 gap-1.5 max-h-40 overflow-y-auto p-0.5"></div>

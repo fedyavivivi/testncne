@@ -83,10 +83,14 @@ service cloud.firestore {
       allow write: if isAdmin();
 
       // Вопросы: бесплатный сборник (или из бесплатного симулятора) — всем, платный — только VIP.
+      // Сборник, скрытый админом (hidden == true), — только админам.
       match /questions/{qid} {
-        allow read: if get(/databases/$(database)/documents/collections/$(colId)).data.isFree == true
-          || get(/databases/$(database)/documents/collections/$(colId)).data.get('inFreeBundle', false) == true
-          || isVip();
+        allow read: if isAdmin() || (
+          get(/databases/$(database)/documents/collections/$(colId)).data.get('hidden', false) != true
+          && (get(/databases/$(database)/documents/collections/$(colId)).data.isFree == true
+            || get(/databases/$(database)/documents/collections/$(colId)).data.get('inFreeBundle', false) == true
+            || isVip())
+        );
         allow write: if isAdmin();
       }
     }

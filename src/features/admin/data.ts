@@ -24,6 +24,8 @@ export interface AdmUser {
 export interface AdmCollection {
   id: string; title: { ru: string; kk: string; en: string }; isFree: boolean; questionCount: number;
   usedInBundles: string[]; needsReview: number;
+  /** Скрыт от пользователей: виден и открывается только у админов. */
+  hidden: boolean;
 }
 export interface AdmBundle { id: string; title: string; isFree: boolean; collectionIds: string[]; questionCount: number }
 export interface AdmQuestion {
@@ -263,6 +265,7 @@ export async function listCollectionsAndBundles(): Promise<{ collections: AdmCol
         questionCount: Number(c.questionCount) || 0,
         usedInBundles: used[c.id] || [],
         needsReview: Number(c.needsReview) || 0,
+        hidden: c.hidden === true,
       }));
     const counts = Object.fromEntries(collections.map((c) => [c.id, c.questionCount]));
     const bundles = bundlesRaw.map((b) => ({
@@ -321,7 +324,7 @@ export async function createCollection(title: { ru: string; kk: string }, isFree
   });
 }
 
-export async function updateCollection(id: string, patch: { title?: { ru: string; kk: string }; isFree?: boolean }): Promise<void> {
+export async function updateCollection(id: string, patch: { title?: { ru: string; kk: string }; isFree?: boolean; hidden?: boolean }): Promise<void> {
   return guard(async () => {
     const ref = doc(db(), 'collections', id);
     const snap = await getDoc(ref);
@@ -334,6 +337,7 @@ export async function updateCollection(id: string, patch: { title?: { ru: string
       upd.title = { ru, kk, en: ru };
     }
     if (typeof patch.isFree === 'boolean') upd.isFree = patch.isFree;
+    if (typeof patch.hidden === 'boolean') upd.hidden = patch.hidden;
     const b = writeBatch(db());
     b.update(ref, upd);
     await b.commit();

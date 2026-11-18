@@ -392,12 +392,16 @@ type CatalogBundle = ExamBundle & { questionCount: number; locked: boolean };
 const byOrder = (a: DocumentData, b: DocumentData) =>
   Number(Boolean(b.isFree)) - Number(Boolean(a.isFree)) || (a.position || 0) - (b.position || 0) || (a.createdAt || 0) - (b.createdAt || 0);
 
-export async function fetchCatalog(vip: boolean): Promise<{ collections: CatalogCollection[]; bundles: CatalogBundle[] }> {
+export async function fetchCatalog(vip: boolean, admin = false): Promise<{ collections: CatalogCollection[]; bundles: CatalogBundle[] }> {
   const { db } = fb();
   try {
     const [cs, bs] = await Promise.all([getDocs(collection(db, 'collections')), getDocs(collection(db, 'bundles'))]);
-    const cols = cs.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOrder);
-    const counts = Object.fromEntries(cols.map((c) => [c.id, Number((c as DocumentData).questionCount) || 0]));
+    // Скрытые админом сборники видят только админы (вопросы из них правила и так не отдают остальным).
+    const cols = cs.docs
+      .map((d) => ({ id: d.id, ...d.data() }) as DocumentData)
+      .filter((c) => admin || c.hidden !== true)
+      .sort(byOrder);
+    const counts = Object.fromEntries(cols.map((c) => [c.id, Number(c.questionCount) || 0]));
     const collections = cols.map((c: DocumentData) => ({
       id: c.id,
       specialtyId: 'spec-general',
@@ -406,12 +410,14 @@ export async function fetchCatalog(vip: boolean): Promise<{ collections: Catalog
       isFree: Boolean(c.isFree),
       questionCount: counts[c.id],
       locked: !c.isFree && !c.inFreeBundle && !vip,
+      hidden: c.hidden === true,
     }));
     const bundles = bs.docs
       .map((d) => ({ id: d.id, ...d.data() }))
       .sort(byOrder)
       .map((b: DocumentData) => {
-        const ids: string[] = Array.isArray(b.collectionIds) ? b.collectionIds : [];
+        // В симуляторе остаются только видимые сборники (скрытые не загрузятся у обычного пользователя).
+        const ids: string[] = (Array.isArray(b.collectionIds) ? b.collectionIds : []).filter((id: string) => id in counts);
         return {
           id: b.id,
           title: String(b.title || ''),

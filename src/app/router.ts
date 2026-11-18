@@ -1,5 +1,5 @@
 import { state, type ScreenId } from './store.js';
-import { updateActiveNavHighlight, openInfoModal, showLoader, isAdminUser } from '../components/layout/shell.js';
+import { updateActiveNavHighlight, openInfoModal, showLoader, isAdminUser, closeConfirmModal } from '../components/layout/shell.js';
 import { t } from '../shared/i18n/index.js';
 import { updateWatermark } from '../components/layout/watermark.js';
 
@@ -19,6 +19,8 @@ export function retryFromError(): void {
 // Порция 5: navigateTo вызывает render* для сборников, симулятора, теста, результата, входа и оплаты.
 // Рендеры грузятся динамически, чтобы features могли статически импортировать navigateTo без цикла на этапе загрузки.
 export async function navigateTo(screenId: ScreenId, withLoader = true): Promise<void> {
+  // Открытое окно подтверждения относится к старому экрану (например, таймер экзамена вышел) — закрываем как «Отмена».
+  closeConfirmModal(false);
   if (screenId === 'admin' && !isAdminUser()) {
     openInfoModal('admin');
     const tt = document.getElementById('infoModalTitle');

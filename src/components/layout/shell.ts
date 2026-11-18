@@ -130,6 +130,44 @@ export function closeInfoModal(): void {
   modal.classList.remove('flex');
 }
 
+// Окно подтверждения на странице вместо window.confirm. Возвращает true, если нажали «OK».
+let confirmResolve: ((ok: boolean) => void) | null = null;
+
+export function askConfirm(opts: { title: string; body: string; okLabel: string; cancelLabel: string }): Promise<boolean> {
+  const modal = document.getElementById('confirmModal');
+  if (!modal) return Promise.resolve(window.confirm(opts.body));
+  closeConfirmModal(false); // предыдущий вопрос, если был, считаем отменённым
+  const set = (id: string, text: string) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  set('confirmModalTitle', opts.title);
+  set('confirmModalBody', opts.body);
+  set('confirmModalOkBtn', opts.okLabel);
+  set('confirmModalCancelBtn', opts.cancelLabel);
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  document.getElementById('confirmModalCancelBtn')?.focus();
+  return new Promise((resolve) => {
+    confirmResolve = resolve;
+  });
+}
+
+export function isConfirmModalOpen(): boolean {
+  return confirmResolve !== null;
+}
+
+export function closeConfirmModal(ok: boolean): void {
+  const modal = document.getElementById('confirmModal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  const resolve = confirmResolve;
+  confirmResolve = null;
+  resolve?.(ok);
+}
+
 export function renderShell(): void {
   applyTheme();
   renderLocaleSwitcher();

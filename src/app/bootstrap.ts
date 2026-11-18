@@ -5,7 +5,7 @@ import { state, dropLegacyBrowserData } from './store.js';
 import { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE, type ServerUser, type SignOutReason } from './backend.js';
 import { refreshCatalog, applyUser, errorText } from './session.js';
 import { navigateTo } from './router.js';
-import { renderShell, toggleTheme, setLocale, closeInfoModal, openInfoModal } from '../components/layout/shell.js';
+import { renderShell, toggleTheme, setLocale, closeInfoModal, openInfoModal, closeConfirmModal, isConfirmModalOpen } from '../components/layout/shell.js';
 import { t } from '../shared/i18n/index.js';
 import type { Locale } from './store.js';
 
@@ -25,6 +25,10 @@ export function bootstrap(): void {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (isConfirmModalOpen()) {
+        closeConfirmModal(false);
+        return;
+      }
       const m = document.getElementById('infoModal');
       if (m && !m.classList.contains('hidden')) closeInfoModal();
       return;
@@ -40,6 +44,11 @@ export function bootstrap(): void {
   // Делегирование кликов
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
+    // Клик по затемнению вокруг окна подтверждения = «Отмена».
+    if (target?.id === 'confirmModal') {
+      closeConfirmModal(false);
+      return;
+    }
     const navEl = target?.closest?.('[data-navigate]') as HTMLElement | null;
     if (navEl) {
       e.preventDefault();
@@ -75,7 +84,9 @@ export function bootstrap(): void {
       if (action === 'toggle-theme') toggleTheme();
       else if (action === 'logout') {
         void import('../features/auth/index.js').then((m) => m.logoutUser());
-      } else if (action === 'close-modal') closeInfoModal();
+      } else if (action === 'confirm-ok') closeConfirmModal(true);
+      else if (action === 'confirm-cancel') closeConfirmModal(false);
+      else if (action === 'close-modal') closeInfoModal();
       else if (action === 'close-modal-backdrop') closeInfoModal();
       else if (action === 'retry-from-error') {
         void import('./router.js').then((m) => m.retryFromError());
@@ -123,6 +134,8 @@ export function bootstrap(): void {
         void import('../features/test/index.js').then((m) => m.handlePrevQuestion());
       } else if (action === 'next-question') {
         void import('../features/test/index.js').then((m) => m.handleNextQuestion());
+      } else if (action === 'finish-test-early') {
+        void import('../features/test/index.js').then((m) => m.handleFinishEarly());
       } else if (action === 'exit-test') {
         void import('../features/test/index.js').then((m) => m.handleExitTest());
       } else if (action === 'restart-test') {

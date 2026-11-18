@@ -19,7 +19,8 @@ export function applyUser(user: ServerUser | null): void {
 }
 
 export async function refreshCatalog(): Promise<void> {
-  const data = await fetchCatalog(state.subscriptionActive);
+  const isAdmin = Boolean(state.isAuthenticated && state.currentUser?.role === 'admin');
+  const data = await fetchCatalog(state.subscriptionActive, isAdmin);
   state.collections = data.collections;
   state.examBundles = data.bundles;
   // вопросы удалённых сборников больше не нужны

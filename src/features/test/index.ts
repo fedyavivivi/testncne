@@ -2,12 +2,13 @@
 // 1:1 из монолита, только onclick/setAttribute('onclick') -> data-action.
 import { state } from '../../app/store.js';
 import { navigateTo } from '../../app/router.js';
-import { t, x, qt } from '../../shared/i18n/index.js';
+import { t, tf, x, qt } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { isSafeImageUrl } from '../../shared/utils/validation.js';
 import { getActiveTestQuestions } from '../../shared/examRules.js';
 import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { updateExamTimer } from '../exam/index.js';
+import { askConfirm } from '../../components/layout/shell.js';
 
 export function selectAnswer(optIdx: number): void {
   state.answers[state.currentQuestionIndex] = optIdx;
@@ -30,7 +31,7 @@ export function handlePrevQuestion(): void {
 
 // «Далее» работает всегда, как и номера вопросов сверху: вопрос можно пропустить и вернуться к нему позже
 // (на НЦНЭ так же). Без ответа нельзя только тихо закончить тест — на последнем вопросе спрашиваем.
-export function handleNextQuestion(): void {
+export async function handleNextQuestion(): Promise<void> {
   const collectionQuestions = getActiveTestQuestions();
   if (state.currentQuestionIndex < collectionQuestions.length - 1) {
     state.currentQuestionIndex += 1;
@@ -40,7 +41,7 @@ export function handleNextQuestion(): void {
   }
   const missing = collectionQuestions.filter((_, i) => state.answers[i] === null || state.answers[i] === undefined).length;
   if (missing > 0) {
-    const ok = window.confirm(t('finishWithUnanswered').replace('{n}', String(missing)));
+    const ok = await confirmFinish(tf('finishWithUnanswered', { n: missing }));
     if (!ok) {
       state.currentQuestionIndex = collectionQuestions.findIndex((_, i) => state.answers[i] === null || state.answers[i] === undefined);
       renderTestScreen();
@@ -50,6 +51,28 @@ export function handleNextQuestion(): void {
       return;
     }
   }
+  finishAttempt();
+}
+
+// Досрочное завершение сборника в любой момент: предупреждаем, сколько вопросов без ответа.
+export async function handleFinishEarly(): Promise<void> {
+  const collectionQuestions = getActiveTestQuestions();
+  const total = collectionQuestions.length;
+  const missing = collectionQuestions.filter((_, i) => state.answers[i] === null || state.answers[i] === undefined).length;
+  const message = missing > 0 ? tf('finishEarlyConfirm', { n: missing, total }) : t('finishAllConfirm');
+  if (!(await confirmFinish(message))) return;
+  if (state.currentScreen !== 'test') return; // пока окно было открыто, человек мог уйти с теста
+  finishAttempt();
+}
+
+// Окно «Завершить / Отмена» на самой странице (window.confirm во встроенных браузерах может не показаться).
+function confirmFinish(body: string): Promise<boolean> {
+  return askConfirm({ title: t('confirmFinishTitle'), body, okLabel: t('finishEarlyBtn'), cancelLabel: t('confirmCancel') });
+}
+
+// После завершения сразу открываем разбор ошибок.
+function finishAttempt(): void {
+  state.showMistakes = true;
   void navigateTo('result');
 }
 
@@ -63,9 +86,9 @@ function scrollQuestionIntoView(): void {
   }
 }
 
-export function handleExitTest(): void {
+export async function handleExitTest(): Promise<void> {
   if (state.testMode === 'exam') {
-    if (window.confirm(t('examExitConfirm'))) {
+    if ((await confirmFinish(t('examExitConfirm'))) && state.currentScreen === 'test') {
       void navigateTo('result', false);
     }
     return;
@@ -146,6 +169,11 @@ export function renderTestScreen(): void {
   if (prevBtn) prevBtn.disabled = idx === 0;
   const exitBtn = document.getElementById('testExitBtn');
   if (exitBtn) exitBtn.textContent = x('testExit');
+  const finishEarlyBtn = document.getElementById('testFinishEarlyBtn');
+  if (finishEarlyBtn) {
+    finishEarlyBtn.textContent = t('finishEarlyBtn');
+    finishEarlyBtn.classList.toggle('hidden', state.testMode === 'exam');
+  }
   const unansweredText = document.getElementById('testUnansweredText');
   if (unansweredText) unansweredText.textContent = t('unansweredWarning');
 

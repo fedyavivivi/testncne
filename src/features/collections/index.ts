@@ -147,6 +147,7 @@ export function renderCollectionsScreen(): void {
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="lang-pill">${colLang}</span>
             ${badgeHtml}
+            ${col.hidden ? `<span class="px-2.5 py-0.5 bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 text-[11.5px] font-bold" title="${escapeHtml(x('hiddenColHint'))}">${x('hiddenColBadge')}</span>` : ''}
           </div>
           <h2 class="font-bold text-lg tracking-tight text-[color:var(--text-primary)]">${escapeHtml(title)}</h2>
           <div class="flex items-center gap-2 text-[12.5px] text-[color:var(--text-muted)]">

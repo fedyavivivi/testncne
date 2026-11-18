@@ -50,6 +50,8 @@ export interface Collection {
   questionCount?: number;
   /** Сборник закрыт для текущего пользователя (нужна подписка). */
   locked?: boolean;
+  /** Скрыт админом: остальные пользователи его не видят (в каталоге он есть только у админов). */
+  hidden?: boolean;
 }
 
 export interface Specialty {

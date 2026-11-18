@@ -50,6 +50,9 @@ export function renderResultScreen(): void {
   }
   const scoreEl = document.getElementById('resultScoreHeading');
   if (scoreEl) scoreEl.textContent = `${t('correctly')} ${correctCount} ${t('of')} ${total}`;
+  // При досрочном завершении показываем, сколько вопросов осталось без ответа.
+  const unanswered = collectionQuestions.filter((_, idx) => state.answers[idx] === null || state.answers[idx] === undefined).length;
+  if (subEl && unanswered > 0) subEl.textContent += ` ${tf('resultUnanswered', { n: unanswered })}`;
 
   const reviewContainer = document.getElementById('mistakesReviewContainer');
   if (!reviewContainer) return;
