@@ -82,8 +82,8 @@ const btn = (label: string, act: string, data: Record<string, string | number> =
   const danger = kind === 'danger' ? ' text-red-700 dark:text-red-300' : '';
   return `<button type="button" class="${cls} py-1 px-2.5 text-[12.5px]${danger}" data-adm="${act}"${attrs}>${label}</button>`;
 };
-const pill = (text: string, tone: 'green' | 'blue' | 'gray' | 'amber' | 'purple') => {
-  const c = { green: 'bg-emerald-700', blue: 'bg-sky-700', gray: 'bg-gray-500', amber: 'bg-amber-600', purple: 'bg-violet-700' }[tone];
+const pill = (text: string, tone: 'green' | 'blue' | 'gray' | 'amber' | 'purple' | 'red') => {
+  const c = { green: 'bg-emerald-700', blue: 'bg-sky-700', gray: 'bg-gray-500', amber: 'bg-amber-600', purple: 'bg-violet-700', red: 'bg-red-700' }[tone];
   return `<span class="px-1.5 py-0.5 ${c} text-white text-[11.5px] font-bold whitespace-nowrap">${text}</span>`;
 };
 
@@ -114,14 +114,16 @@ function renderUsers(): string {
     const vip = u.role === 'admin'
       ? pill('АДМИН', 'purple')
       : u.vipActive ? pill(`VIP до ${fmtDate(u.vipUntil)} · ${daysLeft(u.vipUntil)} дн.`, 'green') : pill('без VIP', 'gray');
-    return `<div class="classic-box p-2.5 space-y-2" data-user-row="${u.id}">
+    const isMe = u.id === state.currentUser?.id;
+    return `<div class="classic-box p-2.5 space-y-2${u.banned ? ' border-red-600' : ''}" data-user-row="${u.id}">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="min-w-0">
           <div class="font-bold text-sm text-[color:var(--text-primary)]">${escapeHtml(u.name)}</div>
           <div class="text-[12.5px] text-[color:var(--text-muted)] break-all">${escapeHtml(u.email)}${u.username ? ` · логин <b>${escapeHtml(u.username)}</b>` : ''}</div>
           <div class="text-[11.5px] text-[color:var(--text-muted)]">Регистрация ${fmtDate(u.createdAt)} · вход ${fmtDate(u.lastLoginAt)} · тестов ${u.attempts}</div>
+          <div class="text-[11.5px] text-[color:var(--text-muted)] break-all">ID <code class="select-all">${escapeHtml(u.id)}</code></div>
         </div>
-        ${vip}
+        <div class="flex flex-wrap gap-1">${u.banned ? pill(`ЗАБАНЕН${u.bannedAt ? ` ${fmtDate(u.bannedAt)}` : ''}`, 'red') : ''}${vip}</div>
       </div>
       ${u.role === 'admin'
         ? `<p class="text-[12.5px] text-[color:var(--text-muted)]">Админу открыты все сборники и симуляторы без VIP — забирать нечего. Чтобы закрыть доступ, нажмите «Снять админа».</p>`
@@ -132,17 +134,19 @@ function renderUsers(): string {
         ${btn('До экзамена (30.06)', 'vip-exam', { user: u.id })}
         <input type="date" class="classic-input py-0.5 text-[12.5px]" data-vip-date="${u.id}" aria-label="VIP до даты" />
         ${btn('Выдать до даты', 'vip-set', { user: u.id })}
-        ${u.vipUntil > 0 ? btn('Забрать VIP', 'vip-revoke', { user: u.id }, 'danger') : ''}
+        ${u.vipUntil > 0 ? btn('Снять VIP', 'vip-revoke', { user: u.id }, 'danger') : ''}
       </div>`}
       <div class="flex flex-wrap gap-1 border-t border-[color:var(--sub-border)] pt-1.5">
         ${btn('Выйти на всех устройствах', 'user-logout', { user: u.id })}
-        ${u.id === state.currentUser?.id ? '' : u.role === 'admin' ? btn('Снять админа', 'role', { user: u.id, role: 'student' }, 'danger') : btn('Сделать админом', 'role', { user: u.id, role: 'admin' })}
+        ${isMe ? '' : u.role === 'admin' ? btn('Снять админа', 'role', { user: u.id, role: 'student' }, 'danger') : btn('Сделать админом', 'role', { user: u.id, role: 'admin' })}
+        ${isMe || u.role === 'admin' ? '' : u.banned ? btn('Разбанить', 'unban', { user: u.id }) : btn('Забанить', 'ban', { user: u.id }, 'danger')}
+        ${isMe || u.role === 'admin' ? '' : btn('Удалить', 'delete-user', { user: u.id }, 'danger')}
       </div>
     </div>`;
   }).join('');
   return `<div class="space-y-2">
     <form data-adm-form="user-search" class="flex gap-1">
-      <input name="q" value="${escapeHtml(ui.userQuery)}" placeholder="Поиск: имя, email или логин" class="classic-input flex-1" />
+      <input name="q" value="${escapeHtml(ui.userQuery)}" placeholder="Поиск: имя, email, логин или ID с водяного знака" class="classic-input flex-1" />
       <button type="submit" class="btn-primary-classic px-3">Найти</button>
     </form>
     <p class="text-[12.5px] text-[color:var(--text-muted)]">VIP открывает все сборники и симуляторы. «+30 дней» продлевает от текущей даты окончания, если VIP ещё действует. Показаны последние 200.</p>
@@ -459,8 +463,21 @@ async function onClick(b: HTMLElement): Promise<void> {
       return run(() => data.setVip(user, 'set', `${input.value}T23:59:59`, me()), ['users', 'stats'], `VIP выдан до ${new Date(`${input.value}T00:00:00`).toLocaleDateString('ru-RU')}`);
     }
     case 'vip-revoke':
-      if (!window.confirm('Забрать VIP у этого пользователя?')) return;
-      return run(() => data.setVip(user, 'revoke', null, me()), ['users', 'stats'], 'VIP забран');
+      if (!window.confirm('Снять VIP с этого пользователя?')) return;
+      return run(() => data.setVip(user, 'revoke', null, me()), ['users', 'stats'], 'VIP снят');
+    case 'ban':
+      if (!window.confirm('Забанить пользователя? Его сразу выкинет с сайта, и войти он не сможет, пока вы не разбаните.')) return;
+      return run(() => data.setBan(user, true, me()), ['users', 'stats'], 'Пользователь забанен');
+    case 'unban':
+      if (!window.confirm('Разбанить пользователя? Он снова сможет входить.')) return;
+      return run(() => data.setBan(user, false, me()), ['users', 'stats'], 'Пользователь разбанен');
+    case 'delete-user':
+      if (!window.confirm(
+        'Удалить пользователя? Удалятся профиль, VIP и результаты тестов. Это нельзя отменить.\n\n' +
+        'Аккаунт входа останется в Firebase: если человек войдёт снова, у него будет пустой профиль без VIP. ' +
+        'Чтобы он не мог войти совсем — нажмите «Забанить» вместо удаления или удалите его в Firebase Console → Authentication → Users.',
+      )) return;
+      return run(() => data.deleteUser(user), ['users', 'stats'], 'Пользователь удалён');
     case 'user-logout':
       return run(() => data.logoutEverywhere(user), [], 'Пользователь разлогинен на всех устройствах');
     case 'role':

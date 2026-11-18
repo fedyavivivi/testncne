@@ -2,7 +2,7 @@
 // Все клики — через data-navigate / data-action / data-locale / data-admin-*.
 // Никаких inline onclick.
 import { state, dropLegacyBrowserData } from './store.js';
-import { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE, type ServerUser } from './backend.js';
+import { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE, type ServerUser, type SignOutReason } from './backend.js';
 import { refreshCatalog, applyUser, errorText } from './session.js';
 import { navigateTo } from './router.js';
 import { renderShell, toggleTheme, setLocale, closeInfoModal, openInfoModal } from '../components/layout/shell.js';
@@ -153,7 +153,17 @@ export function bootstrap(): void {
   });
 }
 
-async function handleSessionEvent(user: ServerUser | null, reason?: 'replaced' | 'revoked'): Promise<void> {
+/** Окно «Вы вышли из аккаунта»: вошли с другого устройства или аккаунт забанен. */
+function showSignedOutModal(reason?: SignOutReason): void {
+  if (reason !== 'replaced' && reason !== 'banned') return;
+  openInfoModal('session');
+  const tt = document.getElementById('infoModalTitle');
+  if (tt) tt.textContent = t('sessionReplacedTitle');
+  const bb = document.getElementById('infoModalBody');
+  if (bb) bb.textContent = t(reason === 'banned' ? 'errBlocked' : 'sessionReplacedBody');
+}
+
+async function handleSessionEvent(user: ServerUser | null, reason?: SignOutReason): Promise<void> {
   if (!user) {
     if (!state.isAuthenticated) return;
     await handleSignedOut(reason);
@@ -181,7 +191,7 @@ async function handleSessionEvent(user: ServerUser | null, reason?: 'replaced' |
 }
 
 let handlingSignOut = false;
-async function handleSignedOut(reason?: 'replaced' | 'revoked'): Promise<void> {
+async function handleSignedOut(reason?: SignOutReason): Promise<void> {
   if (handlingSignOut) return;
   handlingSignOut = true;
   try {
@@ -190,13 +200,7 @@ async function handleSignedOut(reason?: 'replaced' | 'revoked'): Promise<void> {
     await refreshCatalog().catch(() => {});
     state.authMode = 'login';
     await navigateTo('auth', false);
-    if (reason === 'replaced') {
-      openInfoModal('session');
-      const tt = document.getElementById('infoModalTitle');
-      if (tt) tt.textContent = t('sessionReplacedTitle');
-      const bb = document.getElementById('infoModalBody');
-      if (bb) bb.textContent = t('sessionReplacedBody');
-    }
+    showSignedOutModal(reason);
   } finally {
     handlingSignOut = false;
   }
@@ -213,11 +217,11 @@ async function initFromServer(): Promise<void> {
     state.catalogLoaded = true;
     return;
   }
-  let replaced = false;
+  let signedOutReason: SignOutReason | undefined;
   try {
     const s = await initSession();
     applyUser(s.user);
-    replaced = s.reason === 'replaced';
+    signedOutReason = s.reason;
   } catch {
     /* нет связи — работаем как гость */
   }
@@ -234,11 +238,5 @@ async function initFromServer(): Promise<void> {
   const { renderLandingHeader } = await import('../components/layout/shell.js');
   renderLandingHeader();
   if (['collections', 'exam', 'admin', 'payment'].includes(state.currentScreen)) await navigateTo(state.currentScreen, false);
-  if (replaced) {
-    openInfoModal('session');
-    const tt = document.getElementById('infoModalTitle');
-    if (tt) tt.textContent = t('sessionReplacedTitle');
-    const bb = document.getElementById('infoModalBody');
-    if (bb) bb.textContent = t('sessionReplacedBody');
-  }
+  showSignedOutModal(signedOutReason);
 }

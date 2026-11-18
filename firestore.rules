@@ -21,10 +21,12 @@ service cloud.firestore {
     }
     // «Одно устройство»: токен пускается, только если это последнее устройство, с которого вошли.
     // И почта подтверждена (стартовые админы созданы в консоли без письма — им не нужно).
+    // И аккаунт не забанен админом.
     function activeSession() {
       return signedIn() && exists(userPath())
         && (request.auth.token.email_verified == true || bootstrapAdmin())
-        && get(userPath()).data.sessionAuthTime == request.auth.token.auth_time;
+        && get(userPath()).data.sessionAuthTime == request.auth.token.auth_time
+        && get(userPath()).data.get('banned', false) != true;
     }
     // Админ: role == 'admin' в профиле, либо стартовый админ, с которого другой админ не снял права (adminRevoked).
     function isAdmin() {
@@ -60,14 +62,19 @@ service cloud.firestore {
         && request.resource.data.sessionAuthTime in [resource.data.sessionAuthTime, request.auth.token.auth_time]
         && request.resource.data.attemptsCount in [resource.data.attemptsCount, resource.data.attemptsCount + 1];
 
-      // Админ: VIP, назначить/снять админа, «выйти на всех устройствах» (sessionAuthTime = 0) — у других пользователей.
+      // Админ: VIP, назначить/снять админа, «выйти на всех устройствах» (sessionAuthTime = 0), бан — у других пользователей.
       // Себе права менять нельзя — так всегда остаётся хотя бы один админ.
       allow update: if isAdmin() && request.auth.uid != uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vipUntil', 'role', 'adminRevoked', 'sessionAuthTime'])
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['vipUntil', 'role', 'adminRevoked', 'sessionAuthTime', 'banned', 'bannedAt'])
         && request.resource.data.role in ['student', 'admin']
         && request.resource.data.get('adminRevoked', false) is bool
+        && request.resource.data.get('banned', false) is bool
         && request.resource.data.vipUntil is number
         && request.resource.data.sessionAuthTime in [resource.data.sessionAuthTime, 0];
+
+      // Админ удаляет профиль другого пользователя (аккаунт входа удаляется только в Firebase Console → Authentication).
+      allow delete: if isAdmin() && request.auth.uid != uid;
     }
 
     // ---------- сборники и вопросы ----------
@@ -97,8 +104,10 @@ service cloud.firestore {
         && request.resource.data.kind in ['collection', 'exam']
         && request.resource.data.total is int && request.resource.data.total > 0 && request.resource.data.total <= 1000
         && request.resource.data.correct is int && request.resource.data.correct >= 0
-        && request.resource.data.correct <= request.resource.data.total;
-      allow read: if isAdmin();
+        && request.resource.data.correct <= request.resource.data.total
+        && get(userPath()).data.get('banned', false) != true;
+      // Админ: читает статистику и удаляет результаты при удалении пользователя.
+      allow read, delete: if isAdmin();
     }
 
     match /vipLog/{id} {

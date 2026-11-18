@@ -1,6 +1,7 @@
 import { state, type ScreenId } from './store.js';
 import { updateActiveNavHighlight, openInfoModal, showLoader, isAdminUser } from '../components/layout/shell.js';
 import { t } from '../shared/i18n/index.js';
+import { updateWatermark } from '../components/layout/watermark.js';
 
 export function stopExamTimer(): void {
   if (state.examTimerId) {
@@ -37,6 +38,7 @@ export async function navigateTo(screenId: ScreenId, withLoader = true): Promise
     updateActiveNavHighlight(screenId);
     document.querySelectorAll('.screen-view').forEach((el) => el.classList.add('hidden'));
     document.getElementById(`screen-${screenId}`)?.classList.remove('hidden');
+    updateWatermark();
     if (screenId !== 'test') stopExamTimer();
     if (screenId === 'admin') {
       const { renderAdminScreen } = await import('../features/admin/index.js');

@@ -1,6 +1,7 @@
 // Сессия и данные: кто вошёл, каталог сборников/симуляторов, вопросы. Источник — Firebase (src/app/backend.ts).
 import { state, type ExamBundle, type Question } from './store.js';
 import { t } from '../shared/i18n/index.js';
+import { updateWatermark } from '../components/layout/watermark.js';
 import {
   BackendError, fetchCatalog, fetchCollectionQuestions, fetchBundleQuestions, saveAttempt as saveAttemptRemote,
   type ServerUser,
@@ -13,6 +14,8 @@ export function applyUser(user: ServerUser | null): void {
   state.isAuthenticated = Boolean(user);
   state.currentUserEmail = user?.email || '';
   state.subscriptionActive = Boolean(user?.vipActive);
+  // Водяной знак на тесте показывает ID того, кто сейчас вошёл.
+  updateWatermark();
 }
 
 export async function refreshCatalog(): Promise<void> {

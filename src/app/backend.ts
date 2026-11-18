@@ -137,7 +137,12 @@ export function toServerUser(uid: string, d: DocumentData): ServerUser {
 // При входе устройство записывает в users/{uid}.sessionAuthTime время своего входа (auth_time из токена).
 // Правила пускают к платным данным только токен с тем же auth_time. Вошли на другом устройстве — значение
 // поменялось: старое устройство видит это (подписка на документ) и выходит, а правила его уже не пускают.
-type SessionEvent = { user: ServerUser | null; reason?: 'replaced' | 'revoked' };
+export type SignOutReason = 'replaced' | 'revoked' | 'banned';
+type SessionEvent = { user: ServerUser | null; reason?: SignOutReason };
+
+/** Админ забанил аккаунт (users/{uid}.banned). Правила такой аккаунт тоже не пускают. */
+const isBanned = (d: DocumentData | undefined): boolean => d?.banned === true;
+const bannedError = () => new BackendError('user_disabled', 'Аккаунт заблокирован. Напишите администратору.');
 let sessionListener: (ev: SessionEvent) => void = () => {};
 let profileUnsub: Unsubscribe | null = null;
 let myAuthTime = 0;
@@ -162,8 +167,19 @@ function watchProfile(uid: string): void {
   profileUnsub = onSnapshot(
     doc(db, 'users', uid),
     (snap) => {
-      if (!snap.exists()) return;
+      // Профиль удалил админ — выходим.
+      if (!snap.exists()) {
+        stopProfileWatch();
+        void signOut(auth).finally(() => sessionListener({ user: null, reason: 'revoked' }));
+        return;
+      }
       const d = snap.data();
+      // Бан проверяем раньше устройства: при бане админ ещё и обнуляет sessionAuthTime.
+      if (isBanned(d)) {
+        stopProfileWatch();
+        void signOut(auth).finally(() => sessionListener({ user: null, reason: 'banned' }));
+        return;
+      }
       if (Number(d.sessionAuthTime) !== myAuthTime) {
         stopProfileWatch();
         const reason = Number(d.sessionAuthTime) > myAuthTime ? 'replaced' : 'revoked';
@@ -204,6 +220,10 @@ async function claimSession(user: User): Promise<ServerUser> {
   myAuthTime = await authTimeOf(user);
   const ref = doc(db, 'users', user.uid);
   const snap = await getDoc(ref);
+  if (snap.exists() && isBanned(snap.data())) {
+    await signOut(fb().auth);
+    throw bannedError();
+  }
   if (snap.exists()) {
     await updateDoc(ref, { sessionAuthTime: myAuthTime, lastLoginAt: Date.now() });
   } else {
@@ -252,6 +272,10 @@ export async function initSession(): Promise<SessionEvent> {
   }
   myAuthTime = await authTimeOf(user);
   const snap = await getDoc(doc(db, 'users', user.uid));
+  if (snap.exists() && isBanned(snap.data())) {
+    await signOut(auth);
+    return { user: null, reason: 'banned' };
+  }
   if (snap.exists() && Number(snap.data().sessionAuthTime) !== myAuthTime) {
     const reason = Number(snap.data().sessionAuthTime) > myAuthTime ? 'replaced' : 'revoked';
     await signOut(auth);

@@ -17,6 +17,9 @@ export interface AdmUser {
   vipUntil: number; vipActive: boolean; createdAt: number; lastLoginAt: number | null; attempts: number;
   /** Стартовый админ из списка в firebase.config.ts. */
   bootstrap: boolean;
+  /** Забанен админом: правила не пускают его к платным данным, сайт выкидывает с сообщением. */
+  banned: boolean;
+  bannedAt: number | null;
 }
 export interface AdmCollection {
   id: string; title: { ru: string; kk: string; en: string }; isFree: boolean; questionCount: number;
@@ -143,9 +146,12 @@ export async function listUsers(search: string): Promise<AdmUser[]> {
           lastLoginAt: Number(data.lastLoginAt) || null,
           attempts: Number(data.attemptsCount) || 0,
           bootstrap: isBootstrapAdmin(u.email),
+          banned: data.banned === true,
+          bannedAt: Number(data.bannedAt) || null,
         };
       })
-      .filter((u) => !q || u.email.includes(q) || u.name.toLowerCase().includes(q) || (u.username || '').includes(q))
+      // Поиск и по ID: его печатает водяной знак на тесте — по нему находим, кто слил скриншот.
+      .filter((u) => !q || u.email.includes(q) || u.name.toLowerCase().includes(q) || (u.username || '').includes(q) || u.id.toLowerCase().includes(q))
       .slice(0, 200);
   });
 }
@@ -188,6 +194,52 @@ export async function logoutEverywhere(userId: string): Promise<void> {
   return guard(async () => {
     const b = writeBatch(db());
     b.update(doc(db(), 'users', userId), { sessionAuthTime: 0 });
+    await b.commit();
+  });
+}
+
+/**
+ * Бан / разбан. При бане ещё и обнуляем отметку устройства — сеанс сразу перестаёт пускаться.
+ * Запись попадает в журнал vipLog (action ban / unban), чтобы было видно, кто забанил.
+ */
+export async function setBan(userId: string, banned: boolean, admin: { id: string; name: string }): Promise<void> {
+  return guard(async () => {
+    if (userId === fb().auth.currentUser?.uid) throw new BackendError('self_ban', 'Нельзя забанить самого себя');
+    const ref = doc(db(), 'users', userId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new BackendError('not_found', 'Пользователь не найден');
+    if (banned && toServerUser(userId, snap.data()).role === 'admin') {
+      throw new BackendError('ban_admin', 'Это админ. Сначала снимите с него права админа.');
+    }
+    const now = Date.now();
+    const b = writeBatch(db());
+    b.update(ref, banned ? { banned: true, bannedAt: now, sessionAuthTime: 0 } : { banned: false, bannedAt: 0 });
+    b.set(doc(collection(db(), 'vipLog')), {
+      userId, adminId: admin.id, adminName: admin.name, action: banned ? 'ban' : 'unban',
+      vipUntil: Number(snap.data().vipUntil) || 0, createdAt: now,
+    });
+    await b.commit();
+  });
+}
+
+/**
+ * Удалить пользователя: профиль и его результаты тестов. Журнал vipLog остаётся.
+ * Аккаунт входа (Firebase Authentication) из браузера удалить нельзя — только в консоли Firebase.
+ * Если человек войдёт снова, у него создастся пустой профиль без VIP.
+ */
+export async function deleteUser(userId: string): Promise<void> {
+  return guard(async () => {
+    if (userId === fb().auth.currentUser?.uid) throw new BackendError('self_delete', 'Нельзя удалить самого себя');
+    const ref = doc(db(), 'users', userId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new BackendError('not_found', 'Пользователь не найден');
+    if (toServerUser(userId, snap.data()).role === 'admin') {
+      throw new BackendError('delete_admin', 'Это админ. Сначала снимите с него права админа.');
+    }
+    const attempts = await getDocs(query(collection(db(), 'attempts'), where('userId', '==', userId)));
+    await inBatches(attempts.docs, 400, (b, d) => b.delete(d.ref));
+    const b = writeBatch(db());
+    b.delete(ref);
     await b.commit();
   });
 }
