@@ -273,7 +273,7 @@ Object.assign(I18N.en, { subscriptionOn: 'On', subscriptionOff: 'Off', confirmDe
 
 export const UI_EXTRA: Record<Locale, Record<string, string>> = {
       ru: {
-        navHome: 'Главная', navCollections: 'Тесты', navPayment: 'Подписка', navAdmin: 'Админка',
+        navHome: 'Главная', navCollections: 'Мини-НЦНЭ', navPayment: 'Подписка', navAdmin: 'Админка',
         benefitsHeading: 'Что есть на Protocol75',
         authGoogle: 'Войти через Google', authErrorDemo: 'Проверить сообщение об ошибке',
         paymentIncluded: 'Что входит:', paymentDuration: 'Срок доступа: 30 дней',
@@ -284,7 +284,7 @@ export const UI_EXTRA: Record<Locale, Record<string, string>> = {
         noQuestions: 'В этом разделе пока нет сборников.', errorRetry: 'Повторить', errorHome: 'На главную'
       },
       kk: {
-        navHome: 'Басты бет', navCollections: 'Тесттер', navPayment: 'Жазылым', navAdmin: 'Әкімші панелі',
+        navHome: 'Басты бет', navCollections: 'Мини-НЦНЭ', navPayment: 'Жазылым', navAdmin: 'Әкімші панелі',
         benefitsHeading: 'Protocol75-те не бар',
         authGoogle: 'Google арқылы кіру', authErrorDemo: 'Қате хабарламасын тексеру',
         paymentIncluded: 'Құрамына кіреді:', paymentDuration: 'Қолжетімділік мерзімі: 30 күн',
@@ -295,7 +295,7 @@ export const UI_EXTRA: Record<Locale, Record<string, string>> = {
         noQuestions: 'Бұл бөлімде әзірге жинақтар жоқ.', errorRetry: 'Қайталау', errorHome: 'Басты бетке'
       },
       en: {
-        navHome: 'Home', navCollections: 'Tests', navPayment: 'Subscription', navAdmin: 'Admin',
+        navHome: 'Home', navCollections: 'Mini-NCIE', navPayment: 'Subscription', navAdmin: 'Admin',
         benefitsHeading: 'What Protocol75 has',
         authGoogle: 'Continue with Google', authErrorDemo: 'Preview error message',
         paymentIncluded: 'Included:', paymentDuration: 'Access period: 30 days',
