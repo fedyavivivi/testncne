@@ -484,60 +484,150 @@ html.dark #testOptionsContainer button.font-bold > span:first-child { color: #0a
 }
 
 /* ================= ГЛАВНАЯ ================= */
-/* Первый экран: слева один заголовок и одна кнопка, справа сухая таблица фактов. */
+/* Первый экран: синяя панель с градиентом, макет экрана теста справа и три факта снизу. */
 .hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 48px;
+  color: #fff;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--hero-grad);
+  box-shadow: 0 24px 48px -24px rgba(30, 64, 175, 0.45);
+}
+
+.hero-main {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  gap: 56px;
-  align-items: end;
-  padding: 28px 0 40px;
-  border-bottom: 1px solid var(--panel-border);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
 }
 
 .hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--brand);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.hero-kicker-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.3);
 }
 
 .hero-title {
-  font-size: clamp(34px, 5.4vw, 60px);
-  line-height: 1.04;
-  font-weight: 700;
+  font-size: clamp(32px, 3.6vw, 46px);
+  line-height: 1.1;
+  font-weight: 800;
   letter-spacing: -0.02em;
-  margin: 14px 0 18px;
-  max-width: 15ch;
+  margin: 20px 0 16px;
+  color: #fff;
 }
 
 .hero-desc {
   font-size: 17px;
   line-height: 1.6;
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.88);
   max-width: 60ch;
 }
 
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 28px; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
 
-.hero-note { margin-top: 14px; font-size: 13.5px; color: var(--text-muted); }
+.hero-btn-primary,
+.hero-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.hero-btn-primary { background: #fff; color: #1e3a8a; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.35); }
+.hero-btn-ghost { color: #fff; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.35); }
+.hero-btn-primary:hover,
+.hero-btn-ghost:hover { transform: translateY(-1px); opacity: 0.94; }
+.hero-btn-primary:active,
+.hero-btn-ghost:active { transform: translateY(1px); }
+.hero-btn-primary:focus-visible,
+.hero-btn-ghost:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-/* Факты об экзамене — таблица с тонкими разделителями вместо плиток */
-.facts { margin: 0; border-top: 2px solid var(--text-primary); }
-.facts > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--panel-border); }
-.facts dt { font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.facts dd { margin: 0; font-size: 14px; color: var(--text-muted); line-height: 1.4; }
+.hero-note { margin-top: 16px; font-size: 14px; color: rgba(255, 255, 255, 0.8); }
+
+/* Макет экрана теста — чисто декоративный */
+.hero-mock {
+  background: #f8fafc;
+  color: #475569;
+  border-radius: 16px;
+  padding: 24px;
+  transform: rotate(2deg);
+  box-shadow: 0 32px 64px -24px rgba(15, 23, 42, 0.55);
+}
+.hero-mock-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
+.hero-mock-timer { padding: 4px 8px; border-radius: 8px; background: #fee2e2; color: #dc2626; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hero-mock-progress { height: 6px; border-radius: 999px; background: #e2e8f0; margin: 16px 0; overflow: hidden; }
+.hero-mock-progress span { display: block; width: 24%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2563eb, #0d9488); }
+.hero-mock-line { height: 10px; border-radius: 999px; background: #e2e8f0; margin-bottom: 12px; }
+.hero-mock-opt {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  margin-top: 8px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+.hero-mock-opt b {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  font-size: 12px;
+  background: #f1f5f9;
+  color: #475569;
+}
+.hero-mock-opt i { display: block; height: 8px; border-radius: 999px; background: #e2e8f0; }
+.hero-mock-opt.is-right { border-color: #34d399; background: #ecfdf5; }
+.hero-mock-opt.is-right b { background: #10b981; color: #fff; }
+.hero-mock-opt.is-right i { background: #a7f3d0; }
+
+/* Три факта об экзамене */
+.hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 40px 0 0; }
+.hero-stats > div {
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.hero-stats dt { font-size: 22px; font-weight: 800; line-height: 1.2; color: #fff; font-variant-numeric: tabular-nums; }
+.hero-stats dd { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: rgba(255, 255, 255, 0.8); }
 
 @media (max-width: 860px) {
-  .hero { grid-template-columns: 1fr; gap: 32px; padding-top: 12px; }
+  .hero { padding: 32px 24px; }
+  .hero-main { grid-template-columns: 1fr; gap: 40px; }
+  .hero-mock { max-width: 420px; transform: none; }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
+  .hero { padding: 28px 20px; border-radius: 16px; }
   .hero-desc { font-size: 16px; }
-  .hero-actions .btn-lg { width: 100%; }
-  .hero-actions { justify-content: center; }
-  .facts dt { font-size: 22px; }
-  .facts > div { grid-template-columns: 6.25rem minmax(0, 1fr); }
+  .hero-actions > * { width: 100%; }
+  .hero-mock { display: none; }
+  .hero-stats { grid-template-columns: 1fr; gap: 8px; margin-top: 32px; }
 }
 
 .eyebrow {

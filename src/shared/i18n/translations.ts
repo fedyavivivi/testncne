@@ -34,8 +34,8 @@ export const I18N: Record<Locale, Record<string, string>> = {
         darkTheme: 'Тёмная тема',
         loadingScreen: 'Загрузка экрана...',
         loadingSub: 'Синхронизация данных MedAccred',
-        heroTitleHtml: 'Готовьтесь к НЦНЭ в формате самого экзамена',
-        heroDesc: 'Сборники по 50 вопросов, полный симулятор на 150 и разбор каждой ошибки. На казахском и русском.',
+        heroTitleHtml: 'Подготовка студентов-медиков к НЦНЭ',
+        heroDesc: 'Тренируйтесь на вопросах в формате экзамена: сборники по 50, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.',
         adv1Title: 'Вопросы в формате НЦНЭ',
         adv1Desc: 'Перефразированные вопросы по темам экзамена для медицины и педиатрии, на казахском и русском. Новые вопросы добавляем по мере проверки.',
         adv2Title: 'Симулятор экзамена',
@@ -121,8 +121,8 @@ export const I18N: Record<Locale, Record<string, string>> = {
         darkTheme: 'Қараңғы тақырып',
         loadingScreen: 'Экран жүктелуде...',
         loadingSub: 'MedAccred деректерін синхрондау',
-        heroTitleHtml: 'НЦНЭ-ге емтиханның өз форматында дайындалыңыз',
-        heroDesc: '50 сұрақтық жинақтар, 150 сұрақтық толық симулятор және әр қатені талдау. Қазақ және орыс тілдерінде.',
+        heroTitleHtml: 'Медицина студенттерін НЦНЭ-ге дайындау',
+        heroDesc: 'Емтихан форматындағы сұрақтармен жаттығыңыз: 50 сұрақтық жинақтар, 150 сұрақтық толық симулятор және әр қатені талдау. Қазақ және орыс тілдерінде.',
         adv1Title: 'НЦНЭ форматындағы сұрақтар',
         adv1Desc: 'Медицина мен педиатрия бойынша емтихан тақырыптарына қайта тұжырымдалған сұрақтар, қазақ және орыс тілдерінде. Жаңа сұрақтарды тексерілген сайын қосамыз.',
         adv2Title: 'Емтихан симуляторы',
@@ -208,8 +208,8 @@ export const I18N: Record<Locale, Record<string, string>> = {
         darkTheme: 'Dark theme',
         loadingScreen: 'Loading screen...',
         loadingSub: 'Synchronizing MedAccred data',
-        heroTitleHtml: 'Prepare for the NCIE in the exam’s own format',
-        heroDesc: '50-question collections, a full 150-question simulator and a review of every mistake. In Kazakh and Russian.',
+        heroTitleHtml: 'NCIE prep for medical students',
+        heroDesc: 'Practise on exam-format questions: 50-question collections, a full 150-question simulator and a review of every mistake. In Kazakh and Russian.',
         adv1Title: 'NCIE-style questions',
         adv1Desc: 'Paraphrased questions on exam topics for Medicine and Pediatrics, in Kazakh and Russian. New questions are added once they are checked.',
         adv2Title: 'Exam simulator',
@@ -309,8 +309,8 @@ export const UI_EXTRA: Record<Locale, Record<string, string>> = {
 
 // Главная страница (дизайн 2026-11)
 Object.assign(UI_EXTRA.ru, {
-  heroEyebrow: 'НЦНЭ · медицина и педиатрия', heroExamBtn: 'Открыть симулятор экзамена', heroNote: 'Пробники бесплатны и открываются без регистрации.',
-  stat1Label: 'вопросов в симуляторе, как на экзамене', stat4Label: 'минут на весь тест, с таймером', stat2Label: 'язык переключается во время теста', stat3Label: 'за пробные сборники',
+  heroEyebrow: 'НЦНЭ · медицина и педиатрия', heroExamBtn: 'Симулятор экзамена', heroNote: 'Пробники — бесплатно и без регистрации',
+  stat1Label: 'вопросов и минут — как на экзамене', stat2Label: 'язык меняется прямо во время теста', stat3Label: 'пробники открыты всем',
   aboutEyebrow: 'О проекте', aboutTitle: 'Сделано студентами для студентов',
   aboutText1: 'Мы сами недавно готовились к НЦНЭ. Вопросы были разбросаны по десяткам файлов, у половины не было ответов, а до экзамена оставалась пара недель. Поэтому мы собрали всё в одном месте: сборники, симулятор экзамена и разбор ошибок.',
   aboutText2: 'Сайт не заменяет учебники и лекции. Он помогает проверить себя, найти слабые темы и привыкнуть к формату теста до экзамена.',
@@ -324,8 +324,8 @@ Object.assign(UI_EXTRA.ru, {
   how3Title: 'Тренируйтесь', how3Desc: 'Сначала сборники по 50 вопросов, потом полный симулятор на 150.',
 });
 Object.assign(UI_EXTRA.kk, {
-  heroEyebrow: 'НЦНЭ · медицина және педиатрия', heroExamBtn: 'Емтихан симуляторын ашу', heroNote: 'Сынақ тесттер тегін әрі тіркелусіз ашылады.',
-  stat1Label: 'сұрақ симуляторда, емтихандағыдай', stat4Label: 'минут бүкіл тестке, таймермен', stat2Label: 'тілді тест кезінде ауыстыруға болады', stat3Label: 'сынақ жинақтар үшін',
+  heroEyebrow: 'НЦНЭ · медицина және педиатрия', heroExamBtn: 'Емтихан симуляторы', heroNote: 'Сынақ тесттер — тегін әрі тіркелусіз',
+  stat1Label: 'сұрақ пен минут — емтихандағыдай', stat2Label: 'тіл тест кезінде ауысады', stat3Label: 'сынақ тесттер бәріне ашық',
   aboutEyebrow: 'Жоба туралы', aboutTitle: 'Студенттер жасаған, студенттер үшін',
   aboutText1: 'Біз де жақында ғана НЦНЭ-ге дайындалдық. Сұрақтар ондаған файлға шашылған, жартысының жауабы жоқ еді, ал емтиханға бірнеше апта ғана қалған. Сондықтан бәрін бір жерге жинадық: жинақтар, емтихан симуляторы және қателерді талдау.',
   aboutText2: 'Сайт оқулықтар мен дәрістерді алмастырмайды. Ол өзіңізді тексеруге, әлсіз тақырыптарды табуға және емтиханға дейін тест форматына үйренуге көмектеседі.',
@@ -339,8 +339,8 @@ Object.assign(UI_EXTRA.kk, {
   how3Title: 'Жаттығыңыз', how3Desc: '50 сұрақтық жинақтарды шешіп, кейін 150 сұрақтық толық симуляторды тапсырыңыз.',
 });
 Object.assign(UI_EXTRA.en, {
-  heroEyebrow: 'NCIE · medicine & pediatrics', heroExamBtn: 'Open the exam simulator', heroNote: 'Practice tests are free and need no sign-up.',
-  stat1Label: 'questions in the simulator, as on the exam', stat4Label: 'minutes for the whole test, timed', stat2Label: 'switch language mid-test', stat3Label: 'for the practice sets',
+  heroEyebrow: 'NCIE · medicine & pediatrics', heroExamBtn: 'Exam simulator', heroNote: 'Practice tests — free, no sign-up',
+  stat1Label: 'questions and minutes — as on the exam', stat2Label: 'switch language right during the test', stat3Label: 'practice tests open to everyone',
   aboutEyebrow: 'About', aboutTitle: 'Made by students, for students',
   aboutText1: 'We prepared for the NCIE not long ago. The questions were scattered across dozens of files, half had no answers, and the exam was two weeks away. So we put it all in one place: collections, an exam simulator and a review of your mistakes.',
   aboutText2: 'The site does not replace textbooks or lectures. It helps you test yourself, find weak topics and get used to the test format before exam day.',

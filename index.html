@@ -87,25 +87,39 @@
           <section id="screen-landing" class="screen-view space-y-12 sm:space-y-16">
             <!-- Hero -->
             <div class="hero">
-              <div>
-                <span class="hero-kicker" data-x="heroEyebrow">НЦНЭ · медицина и педиатрия</span>
-                <h1 id="landingHeroTitle" class="hero-title">Подготовка студентов-медиков к НЦНЭ</h1>
-                <p id="landingHeroDesc" class="hero-desc">
-                  Сборники по 50 вопросов, полный симулятор на 150 и разбор каждой ошибки. На казахском и русском.
-                </p>
-                <div class="hero-actions">
-                  <button type="button" id="landingStartBtn" data-action="start-preparation" class="btn-primary-classic btn-lg">Начать подготовку »</button>
-                  <button type="button" id="landingExamBtn" data-navigate="exam" class="text-link"><span data-x="heroExamBtn">Симулятор экзамена</span></button>
+              <div class="hero-main">
+                <div>
+                  <span class="hero-kicker"><span class="hero-kicker-dot" aria-hidden="true"></span><span data-x="heroEyebrow">НЦНЭ · медицина и педиатрия</span></span>
+                  <h1 id="landingHeroTitle" class="hero-title">Подготовка студентов-медиков к НЦНЭ</h1>
+                  <p id="landingHeroDesc" class="hero-desc">
+                    Тренируйтесь на вопросах в формате экзамена: сборники по 50, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.
+                  </p>
+                  <div class="hero-actions">
+                    <button type="button" id="landingStartBtn" data-action="start-preparation" class="hero-btn-primary">Начать подготовку »</button>
+                    <button type="button" id="landingExamBtn" data-navigate="exam" class="hero-btn-ghost"><span aria-hidden="true">⏱</span> <span data-x="heroExamBtn">Симулятор экзамена</span></button>
+                  </div>
+                  <p class="hero-note"><span aria-hidden="true">✓</span> <span data-x="heroNote">Пробники — бесплатно и без регистрации</span></p>
                 </div>
-                <p class="hero-note" data-x="heroNote">Пробники бесплатны и открываются без регистрации.</p>
+
+                <!-- Макет экрана теста (декоративный) -->
+                <div class="hero-mock" aria-hidden="true">
+                  <div class="hero-mock-top"><span>12 / 50</span><span class="hero-mock-timer">02:41:17</span></div>
+                  <div class="hero-mock-progress"><span></span></div>
+                  <div class="hero-mock-line" style="width: 92%"></div>
+                  <div class="hero-mock-line" style="width: 70%"></div>
+                  <div class="hero-mock-opt"><b>A</b><i style="width: 70%"></i></div>
+                  <div class="hero-mock-opt is-right"><b>B</b><i style="width: 85%"></i></div>
+                  <div class="hero-mock-opt"><b>C</b><i style="width: 55%"></i></div>
+                  <div class="hero-mock-opt"><b>D</b><i style="width: 78%"></i></div>
+                  <div class="hero-mock-opt"><b>E</b><i style="width: 62%"></i></div>
+                </div>
               </div>
 
-              <!-- Факты об экзамене: таблица, а не плитки -->
-              <dl class="facts">
-                <div><dt>150</dt><dd data-x="stat1Label">вопросов в симуляторе, как на экзамене</dd></div>
-                <div><dt>180</dt><dd data-x="stat4Label">минут на весь тест, с таймером</dd></div>
-                <div><dt>ҚАЗ · RU</dt><dd data-x="stat2Label">язык переключается во время теста</dd></div>
-                <div><dt>0 ₸</dt><dd data-x="stat3Label">за пробные сборники</dd></div>
+              <!-- Факты об экзамене -->
+              <dl class="hero-stats">
+                <div><dt>150 · 180</dt><dd data-x="stat1Label">вопросов и минут — как на экзамене</dd></div>
+                <div><dt>ҚАЗ · RU</dt><dd data-x="stat2Label">язык меняется прямо во время теста</dd></div>
+                <div><dt>0 ₸</dt><dd data-x="stat3Label">пробники открыты всем</dd></div>
               </dl>
             </div>
 
