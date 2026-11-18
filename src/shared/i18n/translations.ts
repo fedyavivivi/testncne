@@ -311,6 +311,7 @@ export const UI_EXTRA: Record<Locale, Record<string, string>> = {
 Object.assign(UI_EXTRA.ru, {
   heroEyebrow: 'НЦНЭ · медицина и педиатрия', heroExamBtn: 'Симулятор экзамена', heroNote: 'Пробники — бесплатно и без регистрации',
   stat1Label: 'вопросов и минут — как на экзамене', stat2Label: 'язык меняется прямо во время теста', stat3Label: 'пробники открыты всем',
+  bugReport: 'Сообщить об ошибке',
   aboutEyebrow: 'О проекте', aboutTitle: 'Сделано студентами для студентов',
   aboutText1: 'Мы сами недавно готовились к НЦНЭ. Вопросы были разбросаны по десяткам файлов, у половины не было ответов, а до экзамена оставалась пара недель. Поэтому мы собрали всё в одном месте: сборники, симулятор экзамена и разбор ошибок.',
   aboutText2: 'Сайт не заменяет учебники и лекции. Он помогает проверить себя, найти слабые темы и привыкнуть к формату теста до экзамена.',
@@ -326,6 +327,7 @@ Object.assign(UI_EXTRA.ru, {
 Object.assign(UI_EXTRA.kk, {
   heroEyebrow: 'НЦНЭ · медицина және педиатрия', heroExamBtn: 'Емтихан симуляторы', heroNote: 'Сынақ тесттер — тегін әрі тіркелусіз',
   stat1Label: 'сұрақ пен минут — емтихандағыдай', stat2Label: 'тіл тест кезінде ауысады', stat3Label: 'сынақ тесттер бәріне ашық',
+  bugReport: 'Қате туралы хабарлау',
   aboutEyebrow: 'Жоба туралы', aboutTitle: 'Студенттер жасаған, студенттер үшін',
   aboutText1: 'Біз де жақында ғана НЦНЭ-ге дайындалдық. Сұрақтар ондаған файлға шашылған, жартысының жауабы жоқ еді, ал емтиханға бірнеше апта ғана қалған. Сондықтан бәрін бір жерге жинадық: жинақтар, емтихан симуляторы және қателерді талдау.',
   aboutText2: 'Сайт оқулықтар мен дәрістерді алмастырмайды. Ол өзіңізді тексеруге, әлсіз тақырыптарды табуға және емтиханға дейін тест форматына үйренуге көмектеседі.',
@@ -341,6 +343,7 @@ Object.assign(UI_EXTRA.kk, {
 Object.assign(UI_EXTRA.en, {
   heroEyebrow: 'NCIE · medicine & pediatrics', heroExamBtn: 'Exam simulator', heroNote: 'Practice tests — free, no sign-up',
   stat1Label: 'questions and minutes — as on the exam', stat2Label: 'switch language right during the test', stat3Label: 'practice tests open to everyone',
+  bugReport: 'Report a bug',
   aboutEyebrow: 'About', aboutTitle: 'Made by students, for students',
   aboutText1: 'We prepared for the NCIE not long ago. The questions were scattered across dozens of files, half had no answers, and the exam was two weeks away. So we put it all in one place: collections, an exam simulator and a review of your mistakes.',
   aboutText2: 'The site does not replace textbooks or lectures. It helps you test yourself, find weak topics and get used to the test format before exam day.',
