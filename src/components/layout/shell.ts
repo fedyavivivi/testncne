@@ -89,10 +89,10 @@ export function renderLandingHeader(): void {
     if (state.isAuthenticated) {
       const name = state.currentUser?.name || state.currentUserEmail;
       const initial = escapeHtml((name || '?').trim().charAt(0).toUpperCase());
-      authBox.innerHTML = `<span class="flex items-center gap-2 min-w-0" title="${escapeHtml(state.currentUserEmail)}">
+      authBox.innerHTML = `<button type="button" data-navigate="profile" class="header-profile-link flex items-center gap-2 min-w-0" title="${escapeHtml(x('profileOpenHint'))} · ${escapeHtml(state.currentUserEmail)}">
           <span class="w-8 h-8 shrink-0 rounded-full grid place-items-center text-[13px] font-extrabold text-white" style="background: var(--hero-grad)">${initial}</span>
           <span id="headerAuthName" class="text-sm font-semibold text-[color:var(--text-primary)] truncate max-w-[140px]">${escapeHtml(name)}${state.currentUser?.role === 'admin' ? ` · ${escapeHtml(t('adminSuffix'))}` : ''}</span>
-        </span>
+        </button>
         <button type="button" data-action="logout" class="btn-classic px-3 py-2 text-[13px]">${escapeHtml(t('logout'))}</button>`;
     } else {
       // Гость: «Войти» — второстепенная, «Регистрация» — главная (новичку сразу видно, куда нажимать).
@@ -374,7 +374,8 @@ export function applyLocale(): void {
         test: state.testMode === 'exam' ? 'navBtnExam' : 'navBtnCollections',
         result: state.testMode === 'exam' ? 'navBtnExam' : 'navBtnCollections',
         payment: 'navBtnPayment',
-        admin: 'navBtnAdmin'
+        admin: 'navBtnAdmin',
+        profile: 'navBtnProfile'
       };
       const activeId = map[screenId];
       document.querySelectorAll<HTMLElement>('.nav-link-btn').forEach((btn) => {

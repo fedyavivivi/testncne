@@ -61,6 +61,9 @@ export async function navigateTo(screenId: ScreenId, withLoader = true): Promise
     } else if (screenId === 'auth') {
       const { renderAuthScreen } = await import('../features/auth/index.js');
       renderAuthScreen();
+    } else if (screenId === 'profile') {
+      const { renderProfileScreen } = await import('../features/profile/index.js');
+      renderProfileScreen();
     } else if (screenId === 'payment') {
       const { renderPaymentScreen } = await import('../features/payment/index.js');
       renderPaymentScreen();

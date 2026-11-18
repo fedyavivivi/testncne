@@ -17,7 +17,7 @@ import {
   type Auth, type User,
 } from 'firebase/auth';
 import {
-  getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy,
+  getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy, where,
   addDoc, increment, onSnapshot, type Firestore, type Unsubscribe, type DocumentData,
 } from 'firebase/firestore';
 import { firebaseConfig, BOOTSTRAP_ADMINS } from '../firebase.config.js';
@@ -512,4 +512,38 @@ export async function saveAttempt(kind: 'collection' | 'exam', targetId: string,
   const now = Date.now();
   await addDoc(collection(db, 'attempts'), { userId: uid, kind, targetId, correct, total, createdAt: now });
   await updateDoc(doc(db, 'users', uid), { lastActiveAt: now, attemptsCount: increment(1) });
+}
+
+export interface AttemptRecord {
+  kind: 'collection' | 'exam';
+  targetId: string;
+  correct: number;
+  total: number;
+  createdAt: number;
+}
+
+/** Все свои попытки (для профиля). Одна попытка = одно чтение; сортируем в браузере,
+ *  чтобы не требовался составной индекс Firestore. */
+export async function fetchMyAttempts(): Promise<AttemptRecord[]> {
+  const { db, auth } = fb();
+  const uid = auth.currentUser?.uid;
+  if (!uid) return [];
+  try {
+    const snap = await getDocs(query(collection(db, 'attempts'), where('userId', '==', uid)));
+    return snap.docs
+      .map((d) => {
+        const a = d.data();
+        return {
+          kind: a.kind === 'exam' ? 'exam' : 'collection',
+          targetId: String(a.targetId || ''),
+          correct: Number(a.correct) || 0,
+          total: Number(a.total) || 0,
+          createdAt: Number(a.createdAt) || 0,
+        } as AttemptRecord;
+      })
+      .filter((a) => a.total > 0)
+      .sort((a, b) => a.createdAt - b.createdAt);
+  } catch (e) {
+    throw toBackendError(e);
+  }
 }

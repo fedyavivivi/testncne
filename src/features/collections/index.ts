@@ -6,6 +6,8 @@ import { applyLocale, askChoice } from '../../components/layout/shell.js';
 import { getCollectionProgress, restoreCollectionProgress, clearCollectionProgress } from '../../app/progress.js';
 import { t, tf, x, specialtyName, collectionTitle, langBadgeText, qt } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
+import { cachedAttempts, loadMyAttempts, collectionStat } from '../../app/stats.js';
+import { tickScale, statusLabel, xf } from '../profile/index.js';
 import { SPECIALTIES_SHARED } from '../../shared/config.js';
 import { loadCollectionQuestions, isNeedLogin, isNeedVip, errorText } from '../../app/session.js';
 import {
@@ -153,9 +155,19 @@ export function renderCollectionsScreen(): void {
     grid.innerHTML = `<div class="classic-box-alt col-span-full text-center text-xs text-[color:var(--text-muted)]">${x('noQuestions')}</div>`;
     return;
   }
+  // Вошёл — на карточках его результаты. Попытки грузятся один раз за сеанс, потом перерисовываем.
+  const attempts = cachedAttempts();
+  if (state.isAuthenticated && !attempts) {
+    loadMyAttempts()
+      .then(() => {
+        if (state.currentScreen === 'collections') renderCollectionsScreen();
+      })
+      .catch(() => {});
+  }
   grid.innerHTML = specCollections
     .map((col) => {
       const title = collectionTitle(col);
+      const st = state.isAuthenticated ? collectionStat(col.id, attempts) : null;
       const actualCount = col.questionCount ?? getQuestionsByCollection(col.id).length;
       const colLang = langBadgeText(col.language || 'ru');
       const badgeHtml = col.isFree
@@ -171,10 +183,21 @@ export function renderCollectionsScreen(): void {
             ${col.hidden ? `<span class="px-2.5 py-0.5 bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 text-[11.5px] font-bold" title="${escapeHtml(x('hiddenColHint'))}">${x('hiddenColBadge')}</span>` : ''}
           </div>
           <h2 class="font-bold text-lg tracking-tight text-[color:var(--text-primary)]">${escapeHtml(title)}</h2>
-          <div class="flex items-center gap-2 text-[12.5px] text-[color:var(--text-muted)]">
+          ${
+            st
+              ? `<div class="space-y-2">
+            ${tickScale(st.bestCorrect, st.bestTotal)}
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[color:var(--text-muted)]">
+              ${statusLabel(st.status)}
+              <span class="pf-num">${st.count ? `${escapeHtml(xf('cardBest', { n: st.bestCorrect, t: st.bestTotal }))} · ` : ''}${escapeHtml(xf('cardAttempts', { n: st.count }))}</span>
+            </div>
+            <p class="text-[12.5px] text-[color:var(--text-muted)]">${actualCount} / ${COLLECTION_SIZE} ${t('questionsCount')}</p>
+          </div>`
+              : `<div class="flex items-center gap-2 text-[12.5px] text-[color:var(--text-muted)]">
             <span class="flex-1 h-1.5 rounded-full bg-[color:var(--panel-alt)] overflow-hidden"><span class="block h-full rounded-full ${actualCount >= COLLECTION_SIZE ? 'bg-[color:var(--accent)]' : 'bg-[color:var(--brand)]'}" style="width:${Math.min(100, Math.round((actualCount / COLLECTION_SIZE) * 100))}%"></span></span>
             <span class="font-semibold whitespace-nowrap">${actualCount} / ${COLLECTION_SIZE} ${t('questionsCount')}</span>
-          </div>
+          </div>`
+          }
         </div>
         <div class="flex items-center justify-between text-sm font-semibold text-[color:var(--brand)]">
           <span>${t('start')}</span>

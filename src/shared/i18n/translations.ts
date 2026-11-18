@@ -507,3 +507,50 @@ Object.assign(I18N.en, {
   shieldTitle: 'Question hidden', shieldText: 'Copying and screenshots of questions are not allowed. Every screenshot carries your ID, and the account gets blocked. Return to the window to continue.',
   printBlocked: 'Printing questions is not allowed.',
 });
+
+// Профиль и статистика
+Object.assign(UI_EXTRA.ru, {
+  profileNav: 'Прогресс', profileTitle: 'Мой прогресс', profileOpenHint: 'Открыть мой прогресс',
+  profileGuestTitle: 'Прогресс виден после входа',
+  profileGuestText: 'Результаты сборников и симулятора сохраняются в аккаунте. Войдите или зарегистрируйтесь, и здесь появится ваша статистика.',
+  pfLoading: 'Загружаем статистику…', pfLoadError: 'Не удалось загрузить статистику. Обновите страницу.',
+  pfAttempts: 'попыток всего', pfPassed: 'сборников пройдено', pfAvg: 'средний балл', pfExamBest: 'лучший симулятор',
+  pfExamChart: 'Симулятор экзамена', pfExamChartSub: 'Процент правильных ответов в каждой попытке', pfPassLine: 'порог {p} %',
+  pfExamEmpty: 'Вы ещё не проходили симулятор. Он покажет, готовы ли вы к формату НЦНЭ.',
+  pfColTable: 'Сборники', pfColTableSub: 'Шкала — 50 делений: столько вопросов решено верно в лучшей попытке',
+  pfColName: 'Сборник', pfColBest: 'Лучший', pfColCount: 'Попыток', pfColLast: 'Последняя', pfColStatus: 'Статус',
+  stPassed: 'Пройден', stStarted: 'Начат', stFailed: 'Ниже порога', stNew: 'Не начат',
+  pfRecent: 'Последние попытки', pfRecentEmpty: 'Попыток пока нет. Начните со сборника.',
+  pfKindCollection: 'Сборник', pfKindExam: 'Симулятор', pfDeleted: 'Удалённый сборник', pfToCollections: 'К сборникам',
+  cardBest: 'Лучший: {n} / {t}', cardAttempts: 'Попыток: {n}',
+});
+Object.assign(UI_EXTRA.kk, {
+  profileNav: 'Үлгерім', profileTitle: 'Менің үлгерімім', profileOpenHint: 'Үлгерімімді ашу',
+  profileGuestTitle: 'Үлгерім кіргеннен кейін көрінеді',
+  profileGuestText: 'Жинақтар мен симулятордың нәтижелері аккаунтта сақталады. Кіріңіз немесе тіркеліңіз, сонда мұнда статистикаңыз шығады.',
+  pfLoading: 'Статистика жүктелуде…', pfLoadError: 'Статистиканы жүктеу мүмкін болмады. Бетті жаңартыңыз.',
+  pfAttempts: 'барлық әрекет', pfPassed: 'жинақ тапсырылды', pfAvg: 'орташа балл', pfExamBest: 'үздік симулятор',
+  pfExamChart: 'Емтихан симуляторы', pfExamChartSub: 'Әр әрекеттегі дұрыс жауаптар пайызы', pfPassLine: 'шек {p} %',
+  pfExamEmpty: 'Сіз әлі симулятордан өтпедіңіз. Ол ҰБДО форматына дайындығыңызды көрсетеді.',
+  pfColTable: 'Жинақтар', pfColTableSub: 'Шкала — 50 бөлік: үздік әрекетте қанша сұраққа дұрыс жауап берілді',
+  pfColName: 'Жинақ', pfColBest: 'Үздік', pfColCount: 'Әрекет', pfColLast: 'Соңғы', pfColStatus: 'Күйі',
+  stPassed: 'Тапсырылды', stStarted: 'Басталды', stFailed: 'Шектен төмен', stNew: 'Басталмаған',
+  pfRecent: 'Соңғы әрекеттер', pfRecentEmpty: 'Әзірге әрекет жоқ. Жинақтан бастаңыз.',
+  pfKindCollection: 'Жинақ', pfKindExam: 'Симулятор', pfDeleted: 'Жойылған жинақ', pfToCollections: 'Жинақтарға',
+  cardBest: 'Үздік: {n} / {t}', cardAttempts: 'Әрекет: {n}',
+});
+Object.assign(UI_EXTRA.en, {
+  profileNav: 'Progress', profileTitle: 'My progress', profileOpenHint: 'Open my progress',
+  profileGuestTitle: 'Sign in to see your progress',
+  profileGuestText: 'Set and simulator results are saved to your account. Sign in or sign up and your statistics will appear here.',
+  pfLoading: 'Loading statistics…', pfLoadError: 'Could not load statistics. Please refresh the page.',
+  pfAttempts: 'attempts in total', pfPassed: 'sets passed', pfAvg: 'average score', pfExamBest: 'best simulator',
+  pfExamChart: 'Exam simulator', pfExamChartSub: 'Share of correct answers in each attempt', pfPassLine: 'pass mark {p} %',
+  pfExamEmpty: 'You have not taken the simulator yet. It shows whether you are ready for the exam format.',
+  pfColTable: 'Sets', pfColTableSub: 'The scale has 50 ticks: questions answered correctly in your best attempt',
+  pfColName: 'Set', pfColBest: 'Best', pfColCount: 'Attempts', pfColLast: 'Last', pfColStatus: 'Status',
+  stPassed: 'Passed', stStarted: 'In progress', stFailed: 'Below pass mark', stNew: 'Not started',
+  pfRecent: 'Recent attempts', pfRecentEmpty: 'No attempts yet. Start with a set.',
+  pfKindCollection: 'Set', pfKindExam: 'Simulator', pfDeleted: 'Deleted set', pfToCollections: 'Go to sets',
+  cardBest: 'Best: {n} / {t}', cardAttempts: 'Attempts: {n}',
+});

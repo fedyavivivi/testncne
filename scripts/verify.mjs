@@ -49,7 +49,7 @@ const missingAdmin = allAdmin.filter((a) => !bootstrap.includes(`[data-admin-${a
 check('data-admin-* covered by bootstrap', missingAdmin.length === 0, missingAdmin.join(', ') || `${allAdmin.length} attrs`);
 
 // 5. data-navigate — только валидные экраны
-const screens = ['landing', 'collections', 'auth', 'payment', 'test', 'exam', 'result', 'admin', 'error'];
+const screens = ['landing', 'collections', 'auth', 'payment', 'test', 'exam', 'result', 'admin', 'profile', 'error'];
 const navs = [...new Set([...html.matchAll(/data-navigate="([^"]+)"/g)].map((m) => m[1]))];
 const badNavs = navs.filter((n) => !screens.includes(n));
 check('data-navigate values are valid screens', badNavs.length === 0, badNavs.join(', ') || `${navs.length} targets`);

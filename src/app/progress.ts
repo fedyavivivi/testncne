@@ -120,3 +120,9 @@ export function clearCollectionProgress(collectionId: string | null | undefined)
     /* ignore */
   }
 }
+
+/** Есть ли сохранённые ответы (не требует загруженных вопросов — для карточек и профиля). */
+export function hasCollectionProgress(collectionId: string): boolean {
+  const p = read(collectionId);
+  return Boolean(p && Object.keys(p.answers).length > 0);
+}

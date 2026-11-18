@@ -110,8 +110,10 @@ service cloud.firestore {
         && request.resource.data.correct is int && request.resource.data.correct >= 0
         && request.resource.data.correct <= request.resource.data.total
         && get(userPath()).data.get('banned', false) != true;
-      // Админ: читает статистику и удаляет результаты при удалении пользователя.
-      allow read, delete: if isAdmin();
+      // Свои результаты пользователь читает сам (экран «Мой прогресс»); чужие — только админ.
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      // Админ удаляет результаты при удалении пользователя.
+      allow delete: if isAdmin();
     }
 
     match /vipLog/{id} {

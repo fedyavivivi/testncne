@@ -16,6 +16,7 @@ export type ScreenId =
   | 'exam'
   | 'result'
   | 'admin'
+  | 'profile'
   | 'error';
 
 export interface Translation {

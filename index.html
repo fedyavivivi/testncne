@@ -84,6 +84,7 @@
               <button type="button" data-navigate="landing" class="nav-link-btn" id="navBtnLanding">Главная</button>
               <button type="button" data-navigate="collections" class="nav-link-btn" id="navBtnCollections">Сборники</button>
               <button type="button" data-navigate="exam" class="nav-link-btn" id="navBtnExam">Симулятор экзамена</button>
+              <button type="button" data-navigate="profile" class="nav-link-btn" id="navBtnProfile" data-x="profileNav">Прогресс</button>
               <button type="button" data-navigate="payment" class="nav-link-btn" id="navBtnPayment">Подписка</button>
               <button type="button" data-navigate="admin" class="nav-link-btn" id="navBtnAdmin">Админка</button>
             </div>
@@ -390,6 +391,14 @@
               </div>
             </div>
             <div id="mistakesReviewContainer" class="hidden space-y-3"></div>
+          </section>
+
+          <section id="screen-profile" class="screen-view hidden space-y-6">
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+              <h1 class="font-extrabold text-[28px] tracking-tight text-[color:var(--text-primary)]" data-x="profileTitle">Мой прогресс</h1>
+              <p id="profileWho" class="text-[13px] text-[color:var(--text-muted)]"></p>
+            </div>
+            <div id="profileRoot"></div>
           </section>
 
           <section id="screen-admin" class="screen-view hidden space-y-4">

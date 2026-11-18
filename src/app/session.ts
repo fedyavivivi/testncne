@@ -6,6 +6,7 @@ import {
   BackendError, fetchCatalog, fetchCollectionQuestions, fetchBundleQuestions, saveAttempt as saveAttemptRemote,
   type ServerUser,
 } from './backend.js';
+import { rememberAttempt } from './stats.js';
 
 export type { ServerUser };
 
@@ -48,6 +49,7 @@ export async function loadBundleQuestions(bundle: ExamBundle): Promise<Question[
 
 export function saveAttempt(kind: 'collection' | 'exam', targetId: string, correct: number, total: number): void {
   if (!state.isAuthenticated) return;
+  rememberAttempt({ kind, targetId, correct, total, createdAt: Date.now() });
   saveAttemptRemote(kind, targetId, correct, total).catch(() => {
     /* результат не сохранился — тест уже пройден, не мешаем */
   });
