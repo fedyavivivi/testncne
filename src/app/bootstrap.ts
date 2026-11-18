@@ -5,6 +5,7 @@ import { state, dropLegacyBrowserData } from './store.js';
 import { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE, type ServerUser, type SignOutReason } from './backend.js';
 import { refreshCatalog, applyUser, errorText } from './session.js';
 import { navigateTo } from './router.js';
+import { initAboutShowcase, setAboutScene } from '../components/landing/aboutShowcase.js';
 import { renderShell, toggleTheme, setLocale, closeInfoModal, openInfoModal, closeConfirmModal, isConfirmModalOpen } from '../components/layout/shell.js';
 import { t } from '../shared/i18n/index.js';
 import type { Locale } from './store.js';
@@ -21,6 +22,7 @@ export function bootstrap(): void {
   }
   dropLegacyBrowserData();
   renderShell();
+  initAboutShowcase();
   void initFromServer();
 
   document.addEventListener('keydown', (e) => {
@@ -84,7 +86,8 @@ export function bootstrap(): void {
       if (action === 'toggle-theme') toggleTheme();
       else if (action === 'logout') {
         void import('../features/auth/index.js').then((m) => m.logoutUser());
-      } else if (action === 'confirm-ok') closeConfirmModal(true);
+      } else if (action === 'about-scene') setAboutScene(Number(actionEl.dataset.scene));
+      else if (action === 'confirm-ok') closeConfirmModal(true);
       else if (action === 'confirm-cancel') closeConfirmModal(false);
       else if (action === 'close-modal') closeInfoModal();
       else if (action === 'close-modal-backdrop') closeInfoModal();

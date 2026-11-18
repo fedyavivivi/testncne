@@ -144,11 +144,45 @@
                 <p class="about-text" data-x="aboutText2">Сайт не заменяет учебники и лекции.</p>
                 <p class="about-sign" data-x="aboutSign">Команда MedAccred</p>
               </div>
-              <ul class="plain-list">
-                <li data-x="aboutPoint1"></li>
-                <li data-x="aboutPoint2"></li>
-                <li data-x="aboutPoint3"></li>
-              </ul>
+              <!-- Иллюстрация, которая меняется при прокрутке (src/components/landing/aboutShowcase.ts) -->
+              <div id="aboutShowcase" class="showcase">
+                <div class="showcase-stage" aria-hidden="true">
+                  <!-- Сцена 1: два языка -->
+                  <div class="showcase-scene is-active" data-scene="0">
+                    <div class="showcase-lang"><span class="is-on">ҚАЗ</span><span>RU</span></div>
+                    <div class="showcase-q">
+                      <span class="showcase-q-tag">ҚАЗ</span>
+                      <p>Шаперон ақуыздарының қызметі:</p>
+                    </div>
+                    <div class="showcase-q is-muted">
+                      <span class="showcase-q-tag">RU</span>
+                      <p>Функция белков-шаперонов — это:</p>
+                    </div>
+                    <div class="showcase-opts"><i></i><i class="is-right"></i><i></i></div>
+                  </div>
+                  <!-- Сцена 2: формат экзамена -->
+                  <div class="showcase-scene" data-scene="1">
+                    <div class="showcase-timer">02:59:59</div>
+                    <div class="showcase-grid">
+                      <i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-now"></i>
+                      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                    </div>
+                    <div class="showcase-meta"><b>10</b> / 150</div>
+                  </div>
+                  <!-- Сцена 3: пробники бесплатно -->
+                  <div class="showcase-scene" data-scene="2">
+                    <div class="showcase-price">0 ₸</div>
+                    <div class="showcase-check"><span>✓</span><span data-x="heroNote">Пробники — бесплатно и без регистрации</span></div>
+                    <div class="showcase-btn"></div>
+                  </div>
+                </div>
+                <ol class="showcase-steps">
+                  <li><button type="button" class="is-active" data-action="about-scene" data-scene="0"><span class="showcase-step-n">01</span><span data-x="aboutPoint1"></span></button></li>
+                  <li><button type="button" data-action="about-scene" data-scene="1"><span class="showcase-step-n">02</span><span data-x="aboutPoint2"></span></button></li>
+                  <li><button type="button" data-action="about-scene" data-scene="2"><span class="showcase-step-n">03</span><span data-x="aboutPoint3"></span></button></li>
+                </ol>
+              </div>
             </div>
 
             <!-- Что есть на сайте -->
