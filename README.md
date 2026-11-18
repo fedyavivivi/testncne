@@ -1,4 +1,4 @@
-# Protocol — подготовка к НЦНЭ
+# Protocol75 — подготовка к НЦНЭ
 
 Сайт для подготовки студентов-медиков 3 курса (медицина, педиатрия) к НЦНЭ.
 Сайт: Vite + TypeScript + Tailwind. Данные и вход: **Firebase** (Authentication + Firestore).

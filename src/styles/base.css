@@ -86,14 +86,22 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
   flex-shrink: 0;
 }
 
-.brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  background: var(--hero-grad);
-  display: inline-grid;
-  place-items: center;
+/* Логотип: слово «Protocol» и знак «75 с галочкой» (public/logo75.png, вырезан из исходной картинки) */
+/* Знак — маска по форме картинки, цвет из темы: цифры фирменным синим, галочка — акцентом.
+   Размер в em от шрифта слова: низ цифр стоит на базовой линии текста, цифры чуть выше заглавных,
+   галочка уходит под строку. Цифры занимают верхние 78 % высоты картинки. */
+.logo-line { display: inline-block; white-space: nowrap; line-height: 1; }
+.logo-75 {
+  display: inline-block;
+  height: 1.12em;
+  width: 1.75em; /* пропорции logo75.png 169 × 108 */
+  margin-left: 0.1em;
+  vertical-align: -0.25em;
+  background: linear-gradient(100deg, var(--brand) 40%, var(--accent) 78%);
+  -webkit-mask: url('/logo75.png') center / contain no-repeat;
+  mask: url('/logo75.png') center / contain no-repeat;
 }
+.portal-footer .logo-75 { background: linear-gradient(100deg, #6e9bff 40%, #2dd4bf 78%); }
 
 .brand-tagline {
   display: block;
@@ -234,7 +242,6 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
 @media (max-width: 520px) {
   .topbar-row { gap: 8px; min-height: 58px; }
   .portal-logo { font-size: 17px; }
-  .brand-mark { width: 28px; height: 28px; }
   .seg-btn { padding: 4px 7px; font-size: 11.5px; }
   .icon-btn { width: 32px; height: 32px; }
   #headerAuthName { display: none; }
@@ -242,7 +249,6 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
 
 @media (max-width: 420px) {
   .portal-logo { font-size: 16px; gap: 7px; }
-  .brand-mark { width: 26px; height: 26px; border-radius: 5px; }
   .topbar-tools { gap: 5px; }
   .segmented { padding: 2px; }
   .seg-btn { padding: 4px 5px; font-size: 11px; }
@@ -253,9 +259,10 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
   #headerAuthControls .btn-classic { padding: 7px 10px; font-size: 13px; }
 }
 
-/* Гость на телефоне: «Войти» + «Регистрация» не помещаются рядом с названием — оставляем только значок */
+/* Гость на телефоне: «Войти» + «Регистрация» не помещаются рядом с названием — оставляем только знак 75 */
 @media (max-width: 480px) {
-  .topbar-row:has(#headerAuthControls [data-mode]) .portal-logo-text { display: none; }
+  .topbar-row:has(#headerAuthControls [data-mode]) .logo-word { display: none; }
+  .topbar-row:has(#headerAuthControls [data-mode]) .logo-75 { font-size: 1.45em; margin-left: 0; vertical-align: -0.2em; }
   #headerAuthControls [data-mode] { padding: 7px 10px; font-size: 13px; }
 }
 

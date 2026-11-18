@@ -24,7 +24,7 @@ export function blockIfFramed(): boolean {
   a.href = window.location.href;
   a.target = '_top';
   a.rel = 'noopener';
-  a.textContent = 'Откройте Protocol в отдельной вкладке';
+  a.textContent = 'Откройте Protocol75 в отдельной вкладке';
   body.appendChild(a);
   document.documentElement.appendChild(body);
   return true;

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Protocol (formerly MedAccred) is a site that helps 3rd-year medical students prepare for the НЦНЭ exam. The README, CHANGELOG, code comments and UI text are all in Russian. Keep new comments and changelog entries in Russian to match. The UI has three locales: `ru`, `kk` (Kazakh) and `en`.
+Protocol75 (formerly MedAccred) is a site that helps 3rd-year medical students prepare for the НЦНЭ exam. The README, CHANGELOG, code comments and UI text are all in Russian. Keep new comments and changelog entries in Russian to match. The UI has three locales: `ru`, `kk` (Kazakh) and `en`.
 
 **Deployment model:** the site is a static Vite build that the user deploys with `npm run build && cd dist && surge`. All data and auth live in **Firebase** (Authentication + Firestore). There is no server of ours in production. Security comes only from `firestore.rules`, so anything enforced only in the browser can be bypassed.
 

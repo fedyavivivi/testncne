@@ -33,7 +33,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         lightTheme: 'Светлая тема',
         darkTheme: 'Тёмная тема',
         loadingScreen: 'Загрузка экрана...',
-        loadingSub: 'Синхронизация данных Protocol',
+        loadingSub: 'Синхронизация данных Protocol75',
         heroTitleHtml: 'Подготовка студентов-медиков к НЦНЭ',
         heroDesc: 'Вопросы — перефразированные задания из сливов реальной базы НЦНЭ. Сборники по 50, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.',
         adv1Title: 'Вопросы в формате НЦНЭ',
@@ -60,7 +60,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         correctly: 'Правильно',
         noAnswerChosen: 'Ответ не выбран',
         adminPanelOverline: 'Панель управления',
-        adminPanelTitle: 'Администрирование Protocol',
+        adminPanelTitle: 'Администрирование Protocol75',
         collectionsSection: '1. Сборники вопросов',
         createCollection: 'Создать новый сборник',
         specialty: 'Специальность',
@@ -120,7 +120,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         lightTheme: 'Жарық тақырып',
         darkTheme: 'Қараңғы тақырып',
         loadingScreen: 'Экран жүктелуде...',
-        loadingSub: 'Protocol деректерін синхрондау',
+        loadingSub: 'Protocol75 деректерін синхрондау',
         heroTitleHtml: 'Медицина студенттерін НЦНЭ-ге дайындау',
         heroDesc: 'Сұрақтар — нақты НЦНЭ базасынан сыртқа шыққан тапсырмалар, қайта тұжырымдалған. 50 сұрақтық жинақтар, 150 сұрақтық толық симулятор және әр қатені талдау. Қазақ және орыс тілдерінде.',
         adv1Title: 'НЦНЭ форматындағы сұрақтар',
@@ -147,7 +147,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         correctly: 'Дұрыс жауап',
         noAnswerChosen: 'Жауап таңдалмады',
         adminPanelOverline: 'Басқару панелі',
-        adminPanelTitle: 'Protocol әкімшілік панелі',
+        adminPanelTitle: 'Protocol75 әкімшілік панелі',
         collectionsSection: '1. Сұрақтар жинағы',
         createCollection: 'Жаңа жинақ құру',
         specialty: 'Мамандық',
@@ -207,7 +207,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         lightTheme: 'Light theme',
         darkTheme: 'Dark theme',
         loadingScreen: 'Loading screen...',
-        loadingSub: 'Synchronizing Protocol data',
+        loadingSub: 'Synchronizing Protocol75 data',
         heroTitleHtml: 'NCIE prep for medical students',
         heroDesc: 'Questions are paraphrased from leaks of the real NCIE question bank. 50-question collections, a full 150-question simulator and a review of every mistake. In Kazakh and Russian.',
         adv1Title: 'NCIE-style questions',
@@ -234,7 +234,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         correctly: 'Correct',
         noAnswerChosen: 'No answer selected',
         adminPanelOverline: 'Control Panel',
-        adminPanelTitle: 'Protocol Administration',
+        adminPanelTitle: 'Protocol75 Administration',
         collectionsSection: '1. Question Collections',
         createCollection: 'Create New Collection',
         specialty: 'Specialty',
@@ -274,7 +274,7 @@ Object.assign(I18N.en, { subscriptionOn: 'On', subscriptionOff: 'Off', confirmDe
 export const UI_EXTRA: Record<Locale, Record<string, string>> = {
       ru: {
         navHome: 'Главная', navCollections: 'Сборники', navPayment: 'Подписка', navAdmin: 'Админка',
-        benefitsHeading: 'Что есть на Protocol',
+        benefitsHeading: 'Что есть на Protocol75',
         authGoogle: 'Войти через Google', authErrorDemo: 'Проверить сообщение об ошибке',
         paymentIncluded: 'Что входит:', paymentDuration: 'Срок доступа: 30 дней',
         paymentDemo: 'Проверка статусов:', demoControls: 'Демо-контроль состояний:',
@@ -285,7 +285,7 @@ export const UI_EXTRA: Record<Locale, Record<string, string>> = {
       },
       kk: {
         navHome: 'Басты бет', navCollections: 'Жинақтар', navPayment: 'Жазылым', navAdmin: 'Әкімші панелі',
-        benefitsHeading: 'Protocol-да не бар',
+        benefitsHeading: 'Protocol75-те не бар',
         authGoogle: 'Google арқылы кіру', authErrorDemo: 'Қате хабарламасын тексеру',
         paymentIncluded: 'Құрамына кіреді:', paymentDuration: 'Қолжетімділік мерзімі: 30 күн',
         paymentDemo: 'Мәртебелерді тексеру:', demoControls: 'Күйді демо-бақылау:',
@@ -296,7 +296,7 @@ export const UI_EXTRA: Record<Locale, Record<string, string>> = {
       },
       en: {
         navHome: 'Home', navCollections: 'Collections', navPayment: 'Subscription', navAdmin: 'Admin',
-        benefitsHeading: 'What Protocol has',
+        benefitsHeading: 'What Protocol75 has',
         authGoogle: 'Continue with Google', authErrorDemo: 'Preview error message',
         paymentIncluded: 'Included:', paymentDuration: 'Access period: 30 days',
         paymentDemo: 'Status preview:', demoControls: 'Demo state controls:',
@@ -318,7 +318,7 @@ Object.assign(UI_EXTRA.ru, {
   aboutEyebrow: 'О проекте', aboutTitle: 'Сделано студентами для студентов',
   aboutText1: 'Мы сами недавно готовились к НЦНЭ. Вопросы были разбросаны по десяткам файлов, у половины не было ответов, а до экзамена оставалась пара недель. Поэтому мы собрали всё в одном месте.',
   aboutText2: 'Сайт не заменяет учебники и лекции. Он помогает проверить себя, найти слабые темы и привыкнуть к формату теста до экзамена.',
-  aboutSign: 'Команда Protocol',
+  aboutSign: 'Команда Protocol75',
   howTitle: 'Как начать',
   how1Title: 'Пройдите пробник', how1Desc: 'Так вы увидите, какие вопросы будут и как устроен тест.',
   how2Title: 'Зарегистрируйтесь', how2Desc: 'Аккаунт работает на телефоне и компьютере. VIP-доступ открывает администратор.',
@@ -334,7 +334,7 @@ Object.assign(UI_EXTRA.kk, {
   aboutEyebrow: 'Жоба туралы', aboutTitle: 'Студенттер жасаған, студенттер үшін',
   aboutText1: 'Біз де жақында ғана НЦНЭ-ге дайындалдық. Сұрақтар ондаған файлға шашылған, жартысының жауабы жоқ еді, ал емтиханға бірнеше апта ғана қалған. Сондықтан бәрін бір жерге жинадық.',
   aboutText2: 'Сайт оқулықтар мен дәрістерді алмастырмайды. Ол өзіңізді тексеруге, әлсіз тақырыптарды табуға және емтиханға дейін тест форматына үйренуге көмектеседі.',
-  aboutSign: 'Protocol командасы',
+  aboutSign: 'Protocol75 командасы',
   howTitle: 'Қалай бастау керек',
   how1Title: 'Сынақ тестті тапсырыңыз', how1Desc: 'Қандай сұрақтар болатынын және тест қалай құрылғанын көресіз.',
   how2Title: 'Тіркеліңіз', how2Desc: 'Аккаунт телефонда да, компьютерде де жұмыс істейді. VIP қолжетімділікті әкімші ашады.',
@@ -350,7 +350,7 @@ Object.assign(UI_EXTRA.en, {
   aboutEyebrow: 'About', aboutTitle: 'Made by students, for students',
   aboutText1: 'We prepared for the NCIE not long ago. The questions were scattered across dozens of files, half had no answers, and the exam was two weeks away. So we put it all in one place.',
   aboutText2: 'The site does not replace textbooks or lectures. It helps you test yourself, find weak topics and get used to the test format before exam day.',
-  aboutSign: 'The Protocol team',
+  aboutSign: 'The Protocol75 team',
   howTitle: 'How to start',
   how1Title: 'Try a practice test', how1Desc: 'You will see what the questions look like and how the test works.',
   how2Title: 'Sign up', how2Desc: 'Your account works on phone and computer. An administrator enables VIP access.',
@@ -548,11 +548,11 @@ Object.assign(UI_EXTRA.en, {
 
 // Оферта и политика конфиденциальности (окно из подвала сайта).
 Object.assign(I18N.ru, {
-  offerText: `Публичная оферта сайта Protocol
+  offerText: `Публичная оферта сайта Protocol75
 
-1. Что это. Protocol — сайт для самостоятельной подготовки к НЦНЭ. Пользуясь сайтом, вы соглашаетесь с этими условиями.
+1. Что это. Protocol75 — сайт для самостоятельной подготовки к НЦНЭ. Пользуясь сайтом, вы соглашаетесь с этими условиями.
 
-2. Материалы. Вопросы — перефразированные задания из сливов базы НЦНЭ, собранные и проверенные командой Protocol. Сайт не связан с НЦНЭ и не является официальным источником. Мы не гарантируем, что те же вопросы будут на вашем экзамене, и не отвечаем за результат экзамена.
+2. Материалы. Вопросы — перефразированные задания из сливов базы НЦНЭ, собранные и проверенные командой Protocol75. Сайт не связан с НЦНЭ и не является официальным источником. Мы не гарантируем, что те же вопросы будут на вашем экзамене, и не отвечаем за результат экзамена.
 
 3. Бесплатный доступ. Пробные сборники и пробный симулятор открыты всем, без регистрации.
 
@@ -563,7 +563,7 @@ Object.assign(I18N.ru, {
 6. Аккаунт. Один аккаунт — один человек и одно устройство одновременно: при входе с другого устройства прежнее отключается. Нельзя передавать аккаунт, копировать и распространять вопросы. За нарушения аккаунт блокируется без возврата оплаты.
 
 7. Изменения. Мы можем менять условия, состав сборников и цену. Действующая версия всегда здесь.`,
-  privacyText: `Политика конфиденциальности Protocol
+  privacyText: `Политика конфиденциальности Protocol75
 
 1. Что мы храним: email, имя (если указали или вошли через Google), роль и срок подписки, результаты пройденных сборников и симуляторов, время последнего входа.
 
@@ -571,18 +571,18 @@ Object.assign(I18N.ru, {
 
 3. Где: данные хранятся в Google Firebase (Authentication и Firestore). Пароль мы не видим — его хранит Firebase в зашифрованном виде. Незаконченные сборники, язык и тема сохраняются только в вашем браузере.
 
-4. Кому передаём: никому. Рекламы и сторонних счётчиков на сайте нет. Данные видят только администраторы Protocol.
+4. Кому передаём: никому. Рекламы и сторонних счётчиков на сайте нет. Данные видят только администраторы Protocol75.
 
 5. Удаление: напишите в Telegram @MedAccredADMIN, и мы удалим аккаунт и результаты.
 
 6. Изменения политики публикуются здесь.`,
 });
 Object.assign(I18N.kk, {
-  offerText: `Protocol сайтының жария офертасы
+  offerText: `Protocol75 сайтының жария офертасы
 
-1. Бұл не. Protocol — НЦНЭ-ге өз бетінше дайындалуға арналған сайт. Сайтты пайдалана отырып, сіз осы шарттармен келісесіз.
+1. Бұл не. Protocol75 — НЦНЭ-ге өз бетінше дайындалуға арналған сайт. Сайтты пайдалана отырып, сіз осы шарттармен келісесіз.
 
-2. Материалдар. Сұрақтар — НЦНЭ базасынан сыртқа шыққан тапсырмалар, Protocol командасы қайта тұжырымдап, тексерген. Сайт НЦНЭ-мен байланысты емес және ресми дереккөз емес. Дәл осы сұрақтардың емтиханыңызда болатынына кепілдік бермейміз және емтихан нәтижесіне жауап бермейміз.
+2. Материалдар. Сұрақтар — НЦНЭ базасынан сыртқа шыққан тапсырмалар, Protocol75 командасы қайта тұжырымдап, тексерген. Сайт НЦНЭ-мен байланысты емес және ресми дереккөз емес. Дәл осы сұрақтардың емтиханыңызда болатынына кепілдік бермейміз және емтихан нәтижесіне жауап бермейміз.
 
 3. Тегін қолжетімділік. Сынақ жинақтары мен сынақ симуляторы тіркелусіз бәріне ашық.
 
@@ -593,7 +593,7 @@ Object.assign(I18N.kk, {
 6. Аккаунт. Бір аккаунт — бір адам және бір уақытта бір құрылғы: басқа құрылғыдан кірсеңіз, алдыңғысы ажыратылады. Аккаунтты беруге, сұрақтарды көшіріп таратуға болмайды. Бұзушылық үшін аккаунт төлем қайтарылмай бұғатталады.
 
 7. Өзгерістер. Шарттарды, жинақтар құрамын және бағаны өзгерте аламыз. Қолданыстағы нұсқа әрқашан осында.`,
-  privacyText: `Protocol құпиялылық саясаты
+  privacyText: `Protocol75 құпиялылық саясаты
 
 1. Не сақтаймыз: email, аты (көрсетсеңіз немесе Google арқылы кірсеңіз), рөлі мен жазылым мерзімі, өтілген жинақтар мен симуляторлардың нәтижелері, соңғы кіру уақыты.
 
@@ -601,18 +601,18 @@ Object.assign(I18N.kk, {
 
 3. Қайда: деректер Google Firebase-те (Authentication және Firestore) сақталады. Құпиясөзді біз көрмейміз — оны Firebase шифрланған түрде сақтайды. Аяқталмаған жинақтар, тіл мен тақырып тек браузеріңізде сақталады.
 
-4. Кімге береміз: ешкімге. Сайтта жарнама және бөгде есептегіштер жоқ. Деректерді тек Protocol әкімшілері көреді.
+4. Кімге береміз: ешкімге. Сайтта жарнама және бөгде есептегіштер жоқ. Деректерді тек Protocol75 әкімшілері көреді.
 
 5. Жою: Telegram-ға жазыңыз @MedAccredADMIN, аккаунт пен нәтижелерді жоямыз.
 
 6. Саясаттың өзгерістері осында жарияланады.`,
 });
 Object.assign(I18N.en, {
-  offerText: `Protocol public offer
+  offerText: `Protocol75 public offer
 
-1. What this is. Protocol is a site for preparing for the NCIE on your own. By using the site you accept these terms.
+1. What this is. Protocol75 is a site for preparing for the NCIE on your own. By using the site you accept these terms.
 
-2. Materials. The questions are paraphrased items from leaks of the NCIE question bank, collected and checked by the Protocol team. The site is not affiliated with the NCIE and is not an official source. We do not guarantee the same questions will appear on your exam and are not responsible for your exam result.
+2. Materials. The questions are paraphrased items from leaks of the NCIE question bank, collected and checked by the Protocol75 team. The site is not affiliated with the NCIE and is not an official source. We do not guarantee the same questions will appear on your exam and are not responsible for your exam result.
 
 3. Free access. Practice sets and the practice simulator are open to everyone, without registration.
 
@@ -623,7 +623,7 @@ Object.assign(I18N.en, {
 6. Account. One account is for one person and one device at a time: signing in on another device signs out the previous one. Sharing the account and copying or distributing the questions is not allowed. Violations lead to a ban without refund.
 
 7. Changes. We may change the terms, the sets and the price. The current version is always here.`,
-  privacyText: `Protocol privacy policy
+  privacyText: `Protocol75 privacy policy
 
 1. What we store: email, name (if you entered it or signed in with Google), role and subscription period, results of sets and simulators you took, time of your last sign-in.
 
@@ -631,7 +631,7 @@ Object.assign(I18N.en, {
 
 3. Where: data is stored in Google Firebase (Authentication and Firestore). We never see your password — Firebase keeps it encrypted. Unfinished sets, language and theme are saved only in your browser.
 
-4. Who we share it with: no one. The site has no ads or third-party trackers. Only Protocol administrators can see the data.
+4. Who we share it with: no one. The site has no ads or third-party trackers. Only Protocol75 administrators can see the data.
 
 5. Deletion: message @MedAccredADMIN on Telegram and we will delete your account and results.
 

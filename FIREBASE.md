@@ -1,4 +1,4 @@
-# Настройка Firebase для Protocol
+# Настройка Firebase для Protocol75
 
 Сайт выкладывается на surge.sh как обычные файлы: `npm run build` → `cd dist` → `surge`.
 Вход, пользователи, VIP, сборники и вопросы хранятся в Firebase (бесплатный тариф Spark).
