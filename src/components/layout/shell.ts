@@ -95,13 +95,57 @@ export function renderLandingHeader(): void {
         </span>
         <button type="button" data-action="logout" class="btn-classic px-3 py-2 text-[13px]">${escapeHtml(t('logout'))}</button>`;
     } else {
-      authBox.innerHTML = `<button type="button" data-navigate="auth" class="btn-primary-classic px-4 py-2">${escapeHtml(t('login'))}</button>`;
+      // Гость: «Войти» — второстепенная, «Регистрация» — главная (новичку сразу видно, куда нажимать).
+      authBox.innerHTML = `<button type="button" data-action="open-auth" data-mode="login" class="btn-classic px-4 py-2">${escapeHtml(t('login'))}</button>
+        <button type="button" data-action="open-auth" data-mode="register" class="btn-primary-classic px-4 py-2">${escapeHtml(t('register'))}</button>`;
     }
   }
+  updateSignupHint();
   const showAdmin = isAdminUser();
   document.querySelectorAll<HTMLElement>('#navBtnAdmin, #footerAdminBtn').forEach((el) => {
     el.style.display = showAdmin ? '' : 'none';
   });
+}
+
+// ---------- подсказка новичку «Впервые здесь?» ----------
+// Показывается гостю на главной один раз (не мешает во время теста); отметка, что её закрыли, хранится в браузере.
+const SIGNUP_HINT_KEY = 'medaccred_signup_hint_seen';
+let signupHintTimer: number | undefined;
+
+function signupHintSeen(): boolean {
+  try {
+    return localStorage.getItem(SIGNUP_HINT_KEY) === '1';
+  } catch {
+    return true; // без localStorage не показываем, чтобы не надоедать на каждом заходе
+  }
+}
+
+export function updateSignupHint(): void {
+  const hint = document.getElementById('signupHint');
+  if (!hint) return;
+  const shouldShow = !state.isAuthenticated && !signupHintSeen() && state.currentScreen === 'landing';
+  if (!shouldShow) {
+    window.clearTimeout(signupHintTimer);
+    signupHintTimer = undefined;
+    hint.classList.add('hidden');
+    return;
+  }
+  // Небольшая пауза, чтобы подсказка не выскакивала одновременно с загрузкой страницы.
+  if (hint.classList.contains('hidden') && signupHintTimer === undefined) {
+    signupHintTimer = window.setTimeout(() => {
+      signupHintTimer = undefined;
+      if (!state.isAuthenticated && !signupHintSeen() && state.currentScreen === 'landing') hint.classList.remove('hidden');
+    }, 1500);
+  }
+}
+
+export function dismissSignupHint(): void {
+  try {
+    localStorage.setItem(SIGNUP_HINT_KEY, '1');
+  } catch {
+    /* ignore */
+  }
+  updateSignupHint();
 }
 
 export function showLoader(text: string, ms: number, cb?: () => void): void {

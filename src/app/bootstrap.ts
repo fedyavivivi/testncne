@@ -6,7 +6,7 @@ import { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE, typ
 import { refreshCatalog, applyUser, errorText } from './session.js';
 import { navigateTo } from './router.js';
 import { initAboutShowcase, setAboutScene } from '../components/landing/aboutShowcase.js';
-import { renderShell, toggleTheme, setLocale, closeInfoModal, openInfoModal, closeConfirmModal, isConfirmModalOpen } from '../components/layout/shell.js';
+import { renderShell, toggleTheme, setLocale, closeInfoModal, openInfoModal, closeConfirmModal, isConfirmModalOpen, dismissSignupHint } from '../components/layout/shell.js';
 import { t } from '../shared/i18n/index.js';
 import type { Locale } from './store.js';
 
@@ -99,6 +99,15 @@ export function bootstrap(): void {
         void import('../features/payment/index.js').then((m) => m.setPaymentStatus((actionEl.dataset.status as 'waiting' | 'success' | 'error') || 'waiting'));
       } else if (action === 'forgot-password') {
         void import('../features/auth/index.js').then((m) => m.forgotPassword());
+      } else if (action === 'open-auth') {
+        // «Войти» / «Регистрация» в шапке и в подсказке новичку: сразу нужная вкладка формы.
+        const mode = actionEl.dataset.mode === 'register' ? 'register' : 'login';
+        if (mode === 'register') dismissSignupHint();
+        state.authMode = mode;
+        if (state.currentScreen === 'auth') void import('../features/auth/index.js').then((m) => m.setAuthMode(mode));
+        else void navigateTo('auth', true);
+      } else if (action === 'dismiss-signup-hint') {
+        dismissSignupHint();
       } else if (action === 'set-auth-mode') {
         void import('../features/auth/index.js').then((m) => m.setAuthMode((actionEl.dataset.mode === 'register' ? 'register' : 'login') as 'login' | 'register'));
       } else if (action === 'open-offer') {

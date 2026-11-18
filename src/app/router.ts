@@ -1,5 +1,5 @@
 import { state, type ScreenId } from './store.js';
-import { updateActiveNavHighlight, openInfoModal, showLoader, isAdminUser, closeConfirmModal } from '../components/layout/shell.js';
+import { updateActiveNavHighlight, openInfoModal, showLoader, isAdminUser, closeConfirmModal, updateSignupHint } from '../components/layout/shell.js';
 import { t } from '../shared/i18n/index.js';
 import { updateWatermark } from '../components/layout/watermark.js';
 
@@ -41,6 +41,7 @@ export async function navigateTo(screenId: ScreenId, withLoader = true): Promise
     document.querySelectorAll('.screen-view').forEach((el) => el.classList.add('hidden'));
     document.getElementById(`screen-${screenId}`)?.classList.remove('hidden');
     updateWatermark();
+    updateSignupHint(); // подсказка новичку — только на главной
     if (screenId !== 'test') stopExamTimer();
     if (screenId === 'admin') {
       const { renderAdminScreen } = await import('../features/admin/index.js');

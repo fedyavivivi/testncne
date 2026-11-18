@@ -253,6 +253,56 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
   #headerAuthControls .btn-classic { padding: 7px 10px; font-size: 13px; }
 }
 
+/* Гость на телефоне: «Войти» + «Регистрация» не помещаются рядом с названием — оставляем только значок */
+@media (max-width: 480px) {
+  .topbar-row:has(#headerAuthControls [data-mode]) .portal-logo-text { display: none; }
+  #headerAuthControls [data-mode] { padding: 7px 10px; font-size: 13px; }
+}
+
+/* Подсказка новичку под кнопкой «Регистрация» */
+.signup-hint {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 45;
+  width: 288px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--panel-bg, #fff);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 16px 32px -12px rgba(15, 23, 42, 0.3);
+  animation: signup-hint-in 0.2s ease;
+}
+/* Стрелка к кнопке «Регистрация» */
+.signup-hint::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: 40px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border-left: 1px solid var(--panel-border);
+  border-top: 1px solid var(--panel-border);
+  transform: rotate(45deg);
+}
+.signup-hint-title { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.signup-hint-text { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-muted); }
+.signup-hint-actions { display: flex; gap: 8px; margin-top: 12px; }
+.signup-hint-actions button { padding: 8px 12px; font-size: 13px; }
+
+@keyframes signup-hint-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signup-hint { animation: none; }
+}
+@media (max-width: 420px) {
+  .signup-hint { width: calc(100vw - 32px); right: -8px; }
+  .signup-hint::before { right: 32px; }
+}
+
 /* ================= ОСНОВНАЯ ОБЛАСТЬ ================= */
 .content-area { flex: 1; }
 
