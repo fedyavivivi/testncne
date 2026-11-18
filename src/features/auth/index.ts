@@ -2,8 +2,8 @@
 import { state } from '../../app/store.js';
 import { navigateTo } from '../../app/router.js';
 import { renderLandingHeader } from '../../components/layout/shell.js';
-import { t } from '../../shared/i18n/index.js';
-import { BackendError, login as signIn, register, logout, resetPassword, toBackendError, setEmailLanguage } from '../../app/backend.js';
+import { t, x } from '../../shared/i18n/index.js';
+import { BackendError, login as signIn, loginWithGoogle, register, logout, resetPassword, toBackendError, setEmailLanguage } from '../../app/backend.js';
 import { applyUser, refreshCatalog } from '../../app/session.js';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -34,6 +34,9 @@ export function setAuthMode(mode: 'login' | 'register'): void {
   setLabel('authPasswordHint', 'authPasswordHint');
   setLabel('authDeviceNote', 'authDeviceNote');
   setLabel('authForgotBtn', 'authForgot');
+  setLabel('authOrLabel', 'authOr');
+  const google = $('authGoogleLabel');
+  if (google) google.textContent = x('authGoogle');
   $('authForgotBtn')?.classList.toggle('hidden', reg);
   const email = $<HTMLInputElement>('authEmail');
   if (email) {
@@ -71,6 +74,8 @@ const ERROR_KEYS: Record<string, string> = {
   network: 'authNetwork',
   user_disabled: 'errBlocked',
   permission_denied: 'errNoAccess',
+  popup_blocked: 'authGooglePopupBlocked',
+  google_password_account: 'authGooglePasswordAccount',
 };
 // wrong_credentials для Firebase: «неверный пароль» и «нет такого пользователя» — одна ошибка (так безопаснее)
 
@@ -126,6 +131,34 @@ export async function submitAuthForm(e: Event): Promise<void> {
       return;
     }
     showError(ERROR_KEYS[code] ? t(ERROR_KEYS[code]) : (err as Error).message);
+  } finally {
+    busy = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+/** Общий конец входа: профиль в состояние, каталог, переход в сборники (админа — в админку). */
+async function afterSignIn(user: Awaited<ReturnType<typeof signIn>>): Promise<void> {
+  applyUser(user);
+  await refreshCatalog().catch(() => {});
+  renderLandingHeader();
+  void navigateTo(state.currentUser?.role === 'admin' ? 'admin' : 'collections');
+}
+
+/** «Войти через Google»: и вход, и регистрация — при первом входе профиль создаётся сам. */
+export async function googleSignIn(): Promise<void> {
+  if (busy) return;
+  busy = true;
+  const btn = $<HTMLButtonElement>('authGoogleBtn');
+  if (btn) btn.disabled = true;
+  $('authErrorBox')?.classList.add('hidden');
+  setEmailLanguage(state.locale);
+  try {
+    await afterSignIn(await loginWithGoogle());
+  } catch (err) {
+    const e = toBackendError(err);
+    if (e.code === 'cancelled') return; // закрыли окно Google — это не ошибка
+    showError(ERROR_KEYS[e.code] ? t(ERROR_KEYS[e.code]) : e.message);
   } finally {
     busy = false;
     if (btn) btn.disabled = false;

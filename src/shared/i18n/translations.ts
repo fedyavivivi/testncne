@@ -368,6 +368,7 @@ Object.assign(UI_EXTRA.en, {
 
 // Регистрация и вход через сервер
 Object.assign(I18N.ru, {
+  authOr: 'или', authGooglePopupBlocked: 'Браузер заблокировал окно Google. Разрешите всплывающие окна для этого сайта и нажмите ещё раз.', authGooglePasswordAccount: 'Этот email уже зарегистрирован с паролем. Войдите по email и паролю.',
   adminAccessDenied: 'Админ-панель доступна только администраторам. Войдите под своим админ-аккаунтом.',
   authName: 'Имя', authLogin: 'Email или логин', authPassword2: 'Повторите пароль', authPasswordHint: 'Минимум 8 символов.',
   authNameInvalid: 'Введите имя (минимум 2 буквы).', authEmailInvalid: 'Введите корректный email.', authPasswordShort: 'Пароль — минимум 8 символов.',
@@ -382,6 +383,7 @@ Object.assign(I18N.ru, {
   authVerifyNeeded: 'Почта ещё не подтверждена. Мы снова отправили письмо на {email} — откройте ссылку из письма и войдите ещё раз. Письма нет — проверьте папку «Спам».',
 });
 Object.assign(I18N.kk, {
+  authOr: 'немесе', authGooglePopupBlocked: 'Браузер Google терезесін бұғаттады. Осы сайт үшін қалқымалы терезелерге рұқсат беріп, қайта басыңыз.', authGooglePasswordAccount: 'Бұл email құпия сөзбен тіркелген. Email мен құпия сөз арқылы кіріңіз.',
   adminAccessDenied: 'Әкімші панелі тек әкімшілерге қолжетімді. Әкімші аккаунтыңызбен кіріңіз.',
   authName: 'Аты', authLogin: 'Email немесе логин', authPassword2: 'Құпия сөзді қайталаңыз', authPasswordHint: 'Кемінде 8 таңба.',
   authNameInvalid: 'Атыңызды енгізіңіз (кемінде 2 әріп).', authEmailInvalid: 'Дұрыс email енгізіңіз.', authPasswordShort: 'Құпия сөз — кемінде 8 таңба.',
@@ -396,6 +398,7 @@ Object.assign(I18N.kk, {
   authVerifyNeeded: 'Пошта әлі расталмаған. {email} поштасына хатты қайта жібердік — хаттағы сілтемені ашып, қайта кіріңіз. Хат жоқ болса — «Спам» қалтасын тексеріңіз.',
 });
 Object.assign(I18N.en, {
+  authOr: 'or', authGooglePopupBlocked: 'Your browser blocked the Google window. Allow pop-ups for this site and try again.', authGooglePasswordAccount: 'This email is already registered with a password. Sign in with email and password.',
   adminAccessDenied: 'The admin panel is for administrators only. Sign in with your admin account.',
   authName: 'Name', authLogin: 'Email or username', authPassword2: 'Repeat password', authPasswordHint: 'At least 8 characters.',
   authNameInvalid: 'Enter your name (at least 2 letters).', authEmailInvalid: 'Enter a valid email.', authPasswordShort: 'Password must be at least 8 characters.',

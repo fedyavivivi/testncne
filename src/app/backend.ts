@@ -13,6 +13,7 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   signOut, sendPasswordResetEmail, sendEmailVerification, updatePassword, reauthenticateWithCredential, EmailAuthProvider,
+  GoogleAuthProvider, signInWithPopup,
   type Auth, type User,
 } from 'firebase/auth';
 import {
@@ -98,7 +99,18 @@ export function toBackendError(e: unknown): BackendError {
     return new BackendError('network', 'Нет связи с сервером. Проверьте интернет.');
   }
   if (code === 'auth/operation-not-allowed') {
-    return new BackendError('not_configured', 'В Firebase не включён вход по email и паролю (Authentication → Sign-in method).');
+    return new BackendError('not_configured', 'В Firebase не включён этот способ входа (Authentication → Sign-in method).');
+  }
+  // Вход через Google
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') {
+    return new BackendError('cancelled', 'Вход отменён');
+  }
+  if (code === 'auth/popup-blocked') return new BackendError('popup_blocked', 'Браузер заблокировал окно входа Google');
+  if (code === 'auth/account-exists-with-different-credential') {
+    return new BackendError('google_password_account', 'Этот email уже зарегистрирован с паролем');
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return new BackendError('not_configured', 'Домен сайта не добавлен в Firebase (Authentication → Settings → Authorized domains).');
   }
   return new BackendError('error', (e as Error)?.message || 'Ошибка');
 }
@@ -215,7 +227,7 @@ async function createProfile(user: User, authTime: number, name?: string): Promi
 }
 
 /** Записать «это устройство — текущее» и вернуть профиль. Создаёт профиль, если его нет (админ из консоли). */
-async function claimSession(user: User): Promise<ServerUser> {
+async function claimSession(user: User, name?: string): Promise<ServerUser> {
   const { db } = fb();
   myAuthTime = await authTimeOf(user);
   const ref = doc(db, 'users', user.uid);
@@ -227,7 +239,7 @@ async function claimSession(user: User): Promise<ServerUser> {
   if (snap.exists()) {
     await updateDoc(ref, { sessionAuthTime: myAuthTime, lastLoginAt: Date.now() });
   } else {
-    await createProfile(user, myAuthTime);
+    await createProfile(user, myAuthTime, name);
   }
   const fresh = await getDoc(ref);
   watchProfile(user.uid);
@@ -301,6 +313,27 @@ export async function login(loginOrEmail: string, password: string): Promise<Ser
       throw new BackendError('email_not_verified', String(cred.user.email || email));
     }
     return await claimSession(cred.user);
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}
+
+/**
+ * Вход через Google (окно Google поверх сайта). Первый вход создаёт профиль ученика с именем из Google.
+ * Почта у Google уже подтверждена, поэтому письмо не нужно. Если этот email раньше зарегистрировали с паролем,
+ * Firebase не даст войти через Google (google_password_account) — тогда входят по паролю.
+ */
+export async function loginWithGoogle(): Promise<ServerUser> {
+  const { auth } = fb();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    if (needsVerification(cred.user)) {
+      await signOut(auth);
+      throw new BackendError('email_not_verified', String(cred.user.email || ''));
+    }
+    return await claimSession(cred.user, String(cred.user.displayName || '').trim() || undefined);
   } catch (e) {
     throw toBackendError(e);
   }

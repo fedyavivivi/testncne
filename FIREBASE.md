@@ -11,6 +11,8 @@
 ## 2. Включить вход по email и паролю
 1. Слева **Build → Authentication** → **Get started**.
 2. Вкладка **Sign-in method** → **Email/Password** → включить первый переключатель → **Save**.
+3. Вход через Google: там же **Add new provider** → **Google** → включить → выбрать **Support email** (вашу почту) → **Save**.
+   Без этого кнопка «Войти через Google» на сайте покажет ошибку «не включён этот способ входа».
 
 ## 3. Создать трёх админов — сразу, до публикации сайта
 **Authentication → Users → Add user**, три раза:
