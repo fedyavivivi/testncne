@@ -83,7 +83,7 @@ const btn = (label: string, act: string, data: Record<string, string | number> =
   return `<button type="button" class="${cls} py-1 px-2.5 text-[12.5px]${danger}" data-adm="${act}"${attrs}>${label}</button>`;
 };
 const pill = (text: string, tone: 'green' | 'blue' | 'gray' | 'amber' | 'purple') => {
-  const c = { green: 'bg-emerald-700', blue: 'bg-sky-700', gray: 'bg-gray-500', amber: 'bg-amber-600', purple: 'bg-stone-700' }[tone];
+  const c = { green: 'bg-emerald-700', blue: 'bg-sky-700', gray: 'bg-gray-500', amber: 'bg-amber-600', purple: 'bg-violet-700' }[tone];
   return `<span class="px-1.5 py-0.5 ${c} text-white text-[11.5px] font-bold whitespace-nowrap">${text}</span>`;
 };
 

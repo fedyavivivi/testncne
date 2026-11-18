@@ -9,8 +9,8 @@
    анимируем только transform/opacity, не дольше 200 мс, ease-out. */
 
 :root {
-  --font-text: 'Golos Text', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-  --font-display: 'Literata', Georgia, 'Times New Roman', serif;
+  --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display: var(--font-text);
 }
 
 .hidden { display: none !important; }
@@ -32,7 +32,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
 
 ::selection { background: var(--brand-soft); color: var(--text-primary); }
 
@@ -90,12 +90,10 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  background: var(--brand);
+  background: var(--hero-grad);
   display: inline-grid;
   place-items: center;
 }
-
-html.dark .brand-mark svg { fill: #171614; }
 
 .brand-tagline {
   display: block;
@@ -174,7 +172,7 @@ html.dark .brand-mark svg { fill: #171614; }
 .sub-chip .dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
 
 .sub-chip.on { background: var(--accent-soft); color: var(--accent); }
-.sub-chip.off { background: rgba(180, 83, 9, 0.10); color: #92400e; }
+.sub-chip.off { background: rgba(217, 119, 6, 0.10); color: #b45309; }
 html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); }
 
 /* ================= НАВИГАЦИЯ ================= */
@@ -329,7 +327,7 @@ div.classic-box[data-action]:hover { border-color: var(--brand-border); }
   color: #ffffff;
 }
 
-html.dark .btn-primary-classic { color: #171614; }
+html.dark .btn-primary-classic { color: #0a1022; }
 
 .btn-primary-classic:hover:not(:disabled) { background: var(--brand-strong); }
 
@@ -475,7 +473,7 @@ html.dark .btn-primary-classic { color: #171614; }
   color: #fff;
 }
 
-html.dark #testOptionsContainer button.font-bold > span:first-child { color: #171614; }
+html.dark #testOptionsContainer button.font-bold > span:first-child { color: #0a1022; }
 
 /* Текст вопроса — текстовым шрифтом: его читают долго, засечки тут мешают */
 #testQuestionText { font-family: var(--font-text); font-size: 18px; line-height: 1.5; letter-spacing: 0; max-width: 65ch; }

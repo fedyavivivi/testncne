@@ -1,7 +1,6 @@
 /** @type {import('tailwindcss').Config} */
-// Golos Text — текст, Literata — заголовки. Оба с казахской кириллицей (ә, ғ, қ, ң, ө, ұ, ү, һ, і).
-const sans = ['Golos Text', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'];
-const display = ['Literata', 'Georgia', 'Times New Roman', 'serif'];
+const sans = ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif'];
+const display = sans;
 export default {
   darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,html}'],
