@@ -1,4 +1,4 @@
-# Настройка Firebase для MedAccred
+# Настройка Firebase для Protocol
 
 Сайт выкладывается на surge.sh как обычные файлы: `npm run build` → `cd dist` → `surge`.
 Вход, пользователи, VIP, сборники и вопросы хранятся в Firebase (бесплатный тариф Spark).

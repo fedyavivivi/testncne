@@ -5,19 +5,19 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231e40af'/%3E%3Cstop offset='.5' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='white'/%3E%3C/svg%3E" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#2563eb" />
-    <meta name="description" content="MedAccred — подготовка к НЦНЭ для студентов-медиков: сборники вопросов на казахском и русском, симулятор экзамена на 150 вопросов и разбор ошибок." />
+    <meta name="description" content="Protocol — подготовка к НЦНЭ для студентов-медиков: сборники вопросов на казахском и русском, симулятор экзамена на 150 вопросов и разбор ошибок." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <title>MedAccred — подготовка к НЦНЭ</title>
+    <title>Protocol — подготовка к НЦНЭ</title>
   </head>
   <body>
-    <noscript><div style="padding:16px;background:#fff3cd;border:1px solid #e6c200;font-family:Arial">Для работы MedAccred нужен включённый JavaScript. · MedAccred жұмыс істеуі үшін JavaScript қосулы болуы керек. · MedAccred needs JavaScript enabled.</div></noscript>
+    <noscript><div style="padding:16px;background:#fff3cd;border:1px solid #e6c200;font-family:Arial">Для работы Protocol нужен включённый JavaScript. · Protocol жұмыс істеуі үшін JavaScript қосулы болуы керек. · Protocol needs JavaScript enabled.</div></noscript>
     <div id="loadingOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/40 p-4">
       <div class="classic-box max-w-xs w-full text-center space-y-2">
         <div class="mx-auto w-9 h-9 rounded-full border-[3px] border-[color:var(--brand-soft)] border-t-[color:var(--brand)] animate-spin"></div>
         <p id="loadingText" class="font-bold text-sm text-[color:var(--text-primary)]">Загрузка экрана...</p>
-        <p id="loadingSubText" class="text-xs text-[color:var(--text-muted)]">Синхронизация данных MedAccred</p>
+        <p id="loadingSubText" class="text-xs text-[color:var(--text-muted)]">Синхронизация данных Protocol</p>
       </div>
     </div>
 
@@ -51,12 +51,12 @@
       <header class="topbar">
         <div class="page-container">
           <div class="topbar-row">
-            <button type="button" data-navigate="landing" class="portal-logo" aria-label="MedAccred">
+            <button type="button" data-navigate="landing" class="portal-logo" aria-label="Protocol">
               <span class="brand-mark" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" /></svg>
               </span>
               <span class="portal-logo-text">
-                MedAccred
+                Protocol
                 <span id="headerSubtitle" class="brand-tagline">Портал подготовки студентов-медиков к НЦНЭ</span>
               </span>
             </button>
@@ -155,7 +155,7 @@
                 <h2 class="about-title" data-x="aboutTitle">Сделано студентами для студентов</h2>
                 <p class="about-text" data-x="aboutText1">Мы сами недавно готовились к НЦНЭ.</p>
                 <p class="about-text" data-x="aboutText2">Сайт не заменяет учебники и лекции.</p>
-                <p class="about-sign" data-x="aboutSign">Команда MedAccred</p>
+                <p class="about-sign" data-x="aboutSign">Команда Protocol</p>
               </div>
               <!-- Иллюстрация, которая меняется при прокрутке (src/components/landing/aboutShowcase.ts) -->
               <div id="aboutShowcase" class="showcase">
@@ -200,7 +200,7 @@
 
             <!-- Что есть на сайте -->
             <div>
-              <h2 id="benefitsHeading" class="section-heading">Что есть на MedAccred</h2>
+              <h2 id="benefitsHeading" class="section-heading">Что есть на Protocol</h2>
               <ol class="num-list">
                 <li><span class="n">01</span><h3 id="adv1Title">Вопросы в формате НЦНЭ</h3><p id="adv1Desc"></p></li>
                 <li><span class="n">02</span><h3 id="adv2Title">Симулятор экзамена</h3><p id="adv2Desc"></p></li>
@@ -414,7 +414,7 @@
               <span class="brand-mark" style="width: 28px; height: 28px; border-radius: 8px" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" /></svg>
               </span>
-              MedAccred <span class="font-normal text-white/60">© 2024–2026</span>
+              Protocol <span class="font-normal text-white/60">© 2024–2026</span>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
               <button type="button" id="footerOfferBtn" data-action="open-offer">Оферта</button>
