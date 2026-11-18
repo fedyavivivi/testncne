@@ -4,16 +4,25 @@ import { state } from '../../app/store.js';
 import { saveAttempt } from '../../app/session.js';
 import { navigateTo, stopExamTimer } from '../../app/router.js';
 import { applyLocale } from '../../components/layout/shell.js';
-import { t, tf, qt } from '../../shared/i18n/index.js';
+import { t, tf, x, qt } from '../../shared/i18n/index.js';
 import { escapeHtml, escapeAttr } from '../../shared/utils/escape.js';
 import { getActiveTestQuestions, getQuestionsByCollection } from '../../shared/examRules.js';
 import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { isSafeImageUrl } from '../../shared/utils/validation.js';
 
+// Кнопка «Разбор ошибок» всегда открывает разбор и прокручивает к нему. Раньше она переключала
+// видимость: разбор уже был открыт (ниже экрана), и первое нажатие его прятало — казалось, что не работает.
 export function toggleMistakesReview(): void {
-  state.showMistakes = !state.showMistakes;
   const reviewContainer = document.getElementById('mistakesReviewContainer');
-  if (reviewContainer) reviewContainer.classList.toggle('hidden', !state.showMistakes);
+  if (!reviewContainer) return;
+  state.showMistakes = true;
+  reviewContainer.classList.remove('hidden');
+  reviewContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateMistakesButton(count: number): void {
+  const btn = document.getElementById('toggleMistakesBtn');
+  if (btn) btn.textContent = count > 0 ? `${t('mistakes')} (${count})` : t('mistakes');
 }
 
 export function renderResultScreen(): void {
@@ -61,31 +70,45 @@ export function renderResultScreen(): void {
     .filter((item) => item.userAns !== item.q.correct);
 
   if (mistakes.length === 0) {
-    reviewContainer.innerHTML = `<div class="classic-box text-center text-xs text-emerald-700 dark:text-emerald-300 font-bold">✓ 100%</div>`;
+    reviewContainer.innerHTML = `<div class="classic-box text-center text-sm text-emerald-700 dark:text-emerald-300 font-bold">✓ ${escapeHtml(x('mistakesNone'))}</div>`;
   } else {
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
     reviewContainer.innerHTML = mistakes
       .map(({ q, idx, userAns }) => {
         const localized = qt(q);
-        const userText = userAns !== null && userAns !== undefined ? localized.options[userAns] : t('noAnswerChosen');
-        const rightText = localized.options[q.correct];
-        return `<div class="classic-box space-y-2 text-xs">
-          <div class="font-bold text-red-700 dark:text-red-400">${t('question')} №${idx + 1}</div>
-          <p class="font-bold text-[color:var(--text-primary)] whitespace-pre-line">${escapeHtml(localized.text)}</p>
-          ${q.image && isSafeImageUrl(q.image) ? `<img src="${escapeAttr(q.image)}" alt="${escapeAttr(`${t('question')} №${idx + 1}`)}" class="max-h-40 border border-[color:var(--panel-border)]" />` : ''}
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div class="p-2 border border-red-600 bg-red-50 dark:bg-red-950/30 text-red-900 dark:text-red-200">
-              <span class="block text-[11.5px] font-bold uppercase mb-0.5">${t('yourAnswer')}:</span>
-              ${escapeHtml(userText)}
-            </div>
-            <div class="p-2 border border-emerald-700 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200">
-              <span class="block text-[11.5px] font-bold uppercase mb-0.5">${t('correctAnswer')}:</span>
-              ${escapeHtml(rightText)}
-            </div>
+        // порядок вариантов — тот же, что был на экране теста
+        const order = state.questionOptionOrder[q.id] || localized.options.map((_, i) => i);
+        const opts = order
+          .map((optIdx, dispIdx) => {
+            const isRight = optIdx === q.correct;
+            const isUser = optIdx === userAns;
+            const cls = isRight
+              ? 'border-emerald-700 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200 font-bold'
+              : isUser
+                ? 'border-red-600 bg-red-50 dark:bg-red-950/30 text-red-900 dark:text-red-200 font-bold'
+                : 'border-[color:var(--sub-border)] bg-[color:var(--panel-alt)] text-[color:var(--text-primary)]';
+            const tag = isRight ? `✓ ${t('correctAnswer')}` : isUser ? `✗ ${t('yourAnswer')}` : '';
+            return `<div class="p-2.5 border rounded-lg flex items-start gap-2.5 ${cls}">
+              <span class="font-bold shrink-0">${letters[dispIdx] || dispIdx + 1}.</span>
+              <span class="flex-1 leading-snug">${escapeHtml(localized.options[optIdx] ?? '')}</span>
+              ${tag ? `<span class="shrink-0 text-[11px] uppercase tracking-wide">${escapeHtml(tag)}</span>` : ''}
+            </div>`;
+          })
+          .join('');
+        const noAnswer = userAns === null || userAns === undefined;
+        return `<div class="classic-box space-y-3 text-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-red-700 dark:text-red-400">${t('question')} №${idx + 1}</span>
+            ${noAnswer ? `<span class="text-[12px] font-bold text-amber-700 dark:text-amber-300">${escapeHtml(t('noAnswerChosen'))}</span>` : ''}
           </div>
-          ${localized.explanation ? `<p class="text-[12.5px] text-[color:var(--text-muted)] pt-1 leading-relaxed">${escapeHtml(localized.explanation)}</p>` : ''}
+          <p class="font-bold text-[color:var(--text-primary)] whitespace-pre-line">${escapeHtml(localized.text)}</p>
+          ${q.image && isSafeImageUrl(q.image) ? `<img src="${escapeAttr(q.image)}" alt="${escapeAttr(`${t('question')} №${idx + 1}`)}" class="max-h-56 max-w-full rounded-lg border border-[color:var(--panel-border)]" />` : ''}
+          <div class="space-y-1.5">${opts}</div>
+          ${localized.explanation ? `<p class="text-[13px] text-[color:var(--text-muted)] pt-1 leading-relaxed">${escapeHtml(localized.explanation)}</p>` : ''}
         </div>`;
       })
       .join('');
   }
   reviewContainer.classList.toggle('hidden', !state.showMistakes);
+  updateMistakesButton(mistakes.length);
 }

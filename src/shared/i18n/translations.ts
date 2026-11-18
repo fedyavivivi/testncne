@@ -647,3 +647,8 @@ Object.assign(UI_EXTRA.en, { soonBadge: 'Soon', soonTitle: 'New collections', so
 Object.assign(UI_EXTRA.ru, { navExamShort: 'НЦНЭ', navAdminShort: 'Админ' });
 Object.assign(UI_EXTRA.kk, { navExamShort: 'НЦНЭ', navAdminShort: 'Әкімші' });
 Object.assign(UI_EXTRA.en, { navExamShort: 'NCIE', navAdminShort: 'Admin' });
+
+// Разбор ошибок на экране результата.
+Object.assign(UI_EXTRA.ru, { mistakesNone: 'Ошибок нет — все ответы верные' });
+Object.assign(UI_EXTRA.kk, { mistakesNone: 'Қате жоқ — барлық жауап дұрыс' });
+Object.assign(UI_EXTRA.en, { mistakesNone: 'No mistakes — every answer is correct' });
