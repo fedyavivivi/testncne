@@ -273,7 +273,7 @@ Object.assign(I18N.en, { subscriptionOn: 'On', subscriptionOff: 'Off', confirmDe
 
 export const UI_EXTRA: Record<Locale, Record<string, string>> = {
       ru: {
-        navHome: 'Главная', navCollections: 'Сборники', navPayment: 'Подписка', navAdmin: 'Админка',
+        navHome: 'Главная', navCollections: 'Тесты', navPayment: 'Подписка', navAdmin: 'Админка',
         benefitsHeading: 'Что есть на Protocol75',
         authGoogle: 'Войти через Google', authErrorDemo: 'Проверить сообщение об ошибке',
         paymentIncluded: 'Что входит:', paymentDuration: 'Срок доступа: 30 дней',
@@ -284,7 +284,7 @@ export const UI_EXTRA: Record<Locale, Record<string, string>> = {
         noQuestions: 'В этом разделе пока нет сборников.', errorRetry: 'Повторить', errorHome: 'На главную'
       },
       kk: {
-        navHome: 'Басты бет', navCollections: 'Жинақтар', navPayment: 'Жазылым', navAdmin: 'Әкімші панелі',
+        navHome: 'Басты бет', navCollections: 'Тесттер', navPayment: 'Жазылым', navAdmin: 'Әкімші панелі',
         benefitsHeading: 'Protocol75-те не бар',
         authGoogle: 'Google арқылы кіру', authErrorDemo: 'Қате хабарламасын тексеру',
         paymentIncluded: 'Құрамына кіреді:', paymentDuration: 'Қолжетімділік мерзімі: 30 күн',
@@ -295,7 +295,7 @@ export const UI_EXTRA: Record<Locale, Record<string, string>> = {
         noQuestions: 'Бұл бөлімде әзірге жинақтар жоқ.', errorRetry: 'Қайталау', errorHome: 'Басты бетке'
       },
       en: {
-        navHome: 'Home', navCollections: 'Collections', navPayment: 'Subscription', navAdmin: 'Admin',
+        navHome: 'Home', navCollections: 'Tests', navPayment: 'Subscription', navAdmin: 'Admin',
         benefitsHeading: 'What Protocol75 has',
         authGoogle: 'Continue with Google', authErrorDemo: 'Preview error message',
         paymentIncluded: 'Included:', paymentDuration: 'Access period: 30 days',
@@ -407,7 +407,7 @@ Object.assign(I18N.en, {
 // Симулятор, тест, результат, оплата, экран ошибки и прочие тексты, которые раньше были только на русском.
 // {n}, {min}, {count}, {total}, {email}, {date}, {link} подставляются в коде.
 Object.assign(I18N.ru, {
-  navExam: 'Симулятор экзамена', examBadge: 'Формат НЦНЭ', examTitle: 'Симулятор экзамена',
+  navExam: 'НЦНЭ', examBadge: 'Формат НЦНЭ', examTitle: 'Симулятор экзамена',
   examDesc: '150 вопросов за 180 минут, как на НЦНЭ. Проходите без пауз, как на экзамене.',
   examBackBtn: '← К сборникам по 50', examFactQuestions: 'вопросов', examFactMinutes: '180 минут',
   examFactReview: 'Разбор ошибок после финиша',
@@ -433,7 +433,7 @@ Object.assign(I18N.ru, {
   errNoAccess: 'Нет доступа. Войдите в аккаунт заново.', errBlocked: 'Аккаунт заблокирован. Напишите администратору.',
 });
 Object.assign(I18N.kk, {
-  navExam: 'Емтихан симуляторы', examBadge: 'НЦНЭ форматы', examTitle: 'Емтихан симуляторы',
+  navExam: 'НЦНЭ', examBadge: 'НЦНЭ форматы', examTitle: 'Емтихан симуляторы',
   examDesc: '180 минутта 150 сұрақ, НЦНЭ-дегідей. Емтихандағыдай үзіліссіз өтіңіз.',
   examBackBtn: '← 50 сұрақтық жинақтарға', examFactQuestions: 'сұрақ', examFactMinutes: '180 минут',
   examFactReview: 'Қателерді талдау соңында',
@@ -459,7 +459,7 @@ Object.assign(I18N.kk, {
   errNoAccess: 'Қолжетімділік жоқ. Аккаунтқа қайта кіріңіз.', errBlocked: 'Аккаунт бұғатталған. Әкімшіге жазыңыз.',
 });
 Object.assign(I18N.en, {
-  navExam: 'Exam simulator', examBadge: 'NCIE format', examTitle: 'Exam simulator',
+  navExam: 'NCIE', examBadge: 'NCIE format', examTitle: 'Exam simulator',
   examDesc: '150 questions in 180 minutes, as on the NCIE. Go through it without breaks, as on the exam.',
   examBackBtn: '← Back to 50-question sets', examFactQuestions: 'questions', examFactMinutes: '180 minutes',
   examFactReview: 'Mistake review after you finish',
@@ -642,3 +642,8 @@ Object.assign(I18N.en, {
 Object.assign(UI_EXTRA.ru, { soonBadge: 'Скоро', soonTitle: 'Новые сборники', soonText: 'Готовим и проверяем новые сборники. Они появятся здесь, следите за обновлениями.' });
 Object.assign(UI_EXTRA.kk, { soonBadge: 'Жақында', soonTitle: 'Жаңа жинақтар', soonText: 'Жаңа жинақтарды дайындап, тексеріп жатырмыз. Олар осында пайда болады, жаңартуларды қадағалаңыз.' });
 Object.assign(UI_EXTRA.en, { soonBadge: 'Soon', soonTitle: 'New collections', soonText: 'We are preparing and checking new collections. They will appear here, stay tuned.' });
+
+// Короткие подписи для нижней панели разделов на телефоне.
+Object.assign(UI_EXTRA.ru, { navExamShort: 'НЦНЭ', navAdminShort: 'Админ' });
+Object.assign(UI_EXTRA.kk, { navExamShort: 'НЦНЭ', navAdminShort: 'Әкімші' });
+Object.assign(UI_EXTRA.en, { navExamShort: 'NCIE', navAdminShort: 'Admin' });

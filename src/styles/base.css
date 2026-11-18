@@ -228,6 +228,69 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
 
 .nav-link-btn.active { color: var(--text-primary); font-weight: 600; text-decoration-color: var(--brand); }
 
+/* Эмодзи в разделах: inline-block — чтобы подчёркивание активного раздела не шло под значком */
+.nav-ico { display: inline-block; margin-right: 6px; font-size: 15px; line-height: 1; text-decoration: none; }
+.nav-lbl-short { display: none; }
+
+/* ===== Телефон: разделы — нижняя панель, как в приложениях ===== */
+@media (max-width: 640px) {
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .portal-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--panel-border);
+    background: var(--topbar-bg);
+  }
+  .portal-nav .sub-chip { display: none; }
+  .nav-links { flex: 1; margin-left: 0; gap: 0; overflow: visible; }
+  .nav-link-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 2px;
+    font-size: 11px;
+    line-height: 1.2;
+    text-decoration: none;
+    border-radius: 8px;
+  }
+  .nav-link-btn > span:not(.nav-ico) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .nav-ico { margin: 0; font-size: 20px; }
+  .nav-link-btn.active { color: var(--brand); background: var(--brand-soft); }
+  .nav-lbl-full { display: none; }
+  .nav-lbl-short { display: inline; }
+
+  /* Во время теста панели нет, а «Назад / Далее» закреплены внизу экрана */
+  body[data-screen='test'] { padding-bottom: env(safe-area-inset-bottom); }
+  body[data-screen='test'] .portal-nav { display: none; }
+  .test-nav-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin: 0 -16px -16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--panel-bg);
+  }
+  .test-nav-bar button { flex: 1; padding-top: 12px; padding-bottom: 12px; }
+}
+/* Номера вопросов на телефоне: 8 в ряд и две строки видно, остальное прокручивается */
+@media (max-width: 520px) {
+  #questionNumberGrid { grid-template-columns: repeat(8, minmax(0, 1fr)); max-height: 72px; gap: 4px; }
+  .portal-main #questionNumberGrid button { height: 32px; padding: 0; min-width: 0; font-size: 12.5px; }
+}
+@media (min-width: 521px) and (max-width: 640px) {
+  .test-nav-bar { margin: 0 -20px -20px; padding-left: 20px; padding-right: 20px; }
+}
+@media (max-width: 640px) {
+  .test-nav-bar { border-radius: 0 0 10px 10px; }
+}
+
 .sub-chip:empty { display: none; }
 
 @media (max-width: 860px) {

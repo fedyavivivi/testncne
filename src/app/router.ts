@@ -37,6 +37,8 @@ export async function navigateTo(screenId: ScreenId, withLoader = true): Promise
   const performSwitch = async () => {
     if (screenId !== 'error') state.previousScreen = state.currentScreen;
     state.currentScreen = screenId;
+    // для CSS: на телефоне во время теста нижняя панель разделов скрыта
+    document.body.dataset.screen = screenId;
     updateActiveNavHighlight(screenId);
     document.querySelectorAll('.screen-view').forEach((el) => el.classList.add('hidden'));
     document.getElementById(`screen-${screenId}`)?.classList.remove('hidden');

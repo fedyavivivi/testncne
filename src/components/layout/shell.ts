@@ -246,10 +246,10 @@ export function applyLocale(): void {
 
       setText('loadingText', t('loadingScreen'));
       setText('loadingSubText', t('loadingSub'));
-      setText('navBtnLanding', x('navHome'));
-      setText('navBtnCollections', x('navCollections'));
-      setText('navBtnPayment', x('navPayment'));
-      setText('navBtnAdmin', x('navAdmin'));
+      setText('navLblLanding', x('navHome'));
+      setText('navLblCollections', x('navCollections'));
+      setText('navLblPayment', x('navPayment'));
+      setText('navLblAdmin', x('navAdmin'));
       setText('benefitsHeading', x('benefitsHeading'));
       setText('paymentHeading', t('paymentTitle'));
       setText('paymentIncludedLabel', x('paymentIncluded'));
@@ -268,7 +268,7 @@ export function applyLocale(): void {
       setText('errorHeading', t('errorHeading'));
       setText('errorDesc', t('errorDesc'));
 
-      setText('navBtnExam', t('navExam'));
+      setText('navLblExam', t('navExam'));
       setText('examBadge', t('examBadge'));
       setText('examTitle', t('examTitle'));
       setText('examDesc', t('examDesc'));

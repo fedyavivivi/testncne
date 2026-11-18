@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2563eb" />
     <meta name="description" content="Protocol75 — подготовка к НЦНЭ для студентов-медиков: сборники вопросов на казахском и русском, симулятор экзамена на 150 вопросов и разбор ошибок." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -79,12 +79,13 @@
           <!-- Вторая строка: разделы и статус подписки -->
           <nav id="portalNav" class="portal-nav" aria-label="Разделы">
             <div class="nav-links">
-              <button type="button" data-navigate="landing" class="nav-link-btn" id="navBtnLanding">Главная</button>
-              <button type="button" data-navigate="collections" class="nav-link-btn" id="navBtnCollections">Сборники</button>
-              <button type="button" data-navigate="exam" class="nav-link-btn" id="navBtnExam">Симулятор экзамена</button>
-              <button type="button" data-navigate="profile" class="nav-link-btn" id="navBtnProfile" data-x="profileNav">Прогресс</button>
-              <button type="button" data-navigate="payment" class="nav-link-btn" id="navBtnPayment">Подписка</button>
-              <button type="button" data-navigate="admin" class="nav-link-btn" id="navBtnAdmin">Админка</button>
+              <!-- Эмодзи — отдельным span, подписи переводятся по id/data-x внутреннего span -->
+              <button type="button" data-navigate="landing" class="nav-link-btn" id="navBtnLanding"><span class="nav-ico" aria-hidden="true">🏠</span><span id="navLblLanding">Главная</span></button>
+              <button type="button" data-navigate="collections" class="nav-link-btn" id="navBtnCollections"><span class="nav-ico" aria-hidden="true">📚</span><span id="navLblCollections">Тесты</span></button>
+              <button type="button" data-navigate="exam" class="nav-link-btn" id="navBtnExam"><span class="nav-ico" aria-hidden="true">⏱️</span><span id="navLblExam" class="nav-lbl-full">НЦНЭ</span><span class="nav-lbl-short" data-x="navExamShort">НЦНЭ</span></button>
+              <button type="button" data-navigate="profile" class="nav-link-btn" id="navBtnProfile"><span class="nav-ico" aria-hidden="true">📊</span><span data-x="profileNav">Прогресс</span></button>
+              <button type="button" data-navigate="payment" class="nav-link-btn" id="navBtnPayment"><span class="nav-ico" aria-hidden="true">💳</span><span id="navLblPayment">Подписка</span></button>
+              <button type="button" data-navigate="admin" class="nav-link-btn" id="navBtnAdmin"><span class="nav-ico" aria-hidden="true">🛠️</span><span id="navLblAdmin" class="nav-lbl-full">Админка</span><span class="nav-lbl-short" data-x="navAdminShort">Админ</span></button>
             </div>
             <span id="headerSubBadge" class="sub-chip"></span>
           </nav>
@@ -333,7 +334,7 @@
               <div id="testUnansweredWarning" class="hidden border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-900 dark:text-amber-200">
                 <strong>!</strong> <span id="testUnansweredText">Ответ не выбран.</span>
               </div>
-              <div class="pt-3 border-t border-[color:var(--sub-border)] flex items-center justify-between gap-2">
+              <div id="testNavBar" class="test-nav-bar pt-3 border-t border-[color:var(--sub-border)] flex items-center justify-between gap-2">
                 <button type="button" id="testPrevBtn" data-action="prev-question" class="btn-classic">&laquo; Назад</button>
                 <button type="button" id="testNextBtn" data-action="next-question" class="btn-primary-classic px-6">Далее &raquo;</button>
               </div>
