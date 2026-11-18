@@ -13,6 +13,7 @@ import {
   makeSplitCollection,
   collectionFillInfo,
   formatExamTime,
+  shuffleQuestionOrder,
 } from '../src/shared/examRules.js';
 
 const q = (id: number, collectionIds: string[]): Question => ({
@@ -33,6 +34,7 @@ beforeEach(() => {
   state.testMode = 'collection';
   state.activeCollectionId = 'c1';
   state.activeExamBundleId = null;
+  state.questionOrder = [];
 });
 
 describe('sizes', () => {
@@ -111,5 +113,37 @@ describe('formatExamTime', () => {
     expect(formatExamTime(-5)).toBe('00:00');
     expect(formatExamTime(61_000)).toBe('01:01');
     expect(formatExamTime(3_661_000)).toBe('01:01:01');
+  });
+});
+
+describe('shuffleQuestionOrder — случайный порядок внутри сборника', () => {
+  const many = (prefix: string, colId: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({ ...q(i, [colId]), id: `${prefix}${i}` }) as unknown as Question);
+
+  beforeEach(() => {
+    state.questions = [...many('a', 'A', 50), ...many('b', 'B', 50), ...many('c', 'C', 50)];
+    state.collections = [col('A'), col('B'), col('C')];
+    state.examBundles = [{ id: 'X', specialtyId: 'spec-general', language: 'ru', title: 'X', collectionIds: ['A', 'B', 'C'], isFree: false } as ExamBundle];
+    state.questionOrder = [];
+  });
+
+  it('сборник: те же вопросы, другой порядок', () => {
+    state.testMode = 'collection';
+    state.activeCollectionId = 'B';
+    shuffleQuestionOrder();
+    const ids = getActiveTestQuestions().map((x) => String(x.id));
+    expect([...ids].sort()).toEqual(getQuestionsByCollection('B').map((x) => String(x.id)).sort());
+    expect(ids).not.toEqual(getQuestionsByCollection('B').map((x) => String(x.id)));
+  });
+
+  it('симулятор: вопросы не перескакивают между сборниками', () => {
+    state.testMode = 'exam';
+    state.activeExamBundleId = 'X';
+    shuffleQuestionOrder();
+    const ids = getActiveTestQuestions().map((x) => String(x.id));
+    expect(ids).toHaveLength(150);
+    expect(ids.slice(0, 50).every((id) => id.startsWith('a'))).toBe(true);
+    expect(ids.slice(50, 100).every((id) => id.startsWith('b'))).toBe(true);
+    expect(ids.slice(100).every((id) => id.startsWith('c'))).toBe(true);
   });
 });

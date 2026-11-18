@@ -3,13 +3,14 @@
 // чтобы не тратить записи Firestore и чтобы работало и без входа (пробники).
 // Ответы привязаны к id вопроса, а не к номеру: если админ поменяет сборник, ответы не съедут.
 import { state } from './store.js';
-import { getQuestionsByCollection } from '../shared/examRules.js';
+import { getQuestionsByCollection, getActiveTestQuestions } from '../shared/examRules.js';
 
 interface SavedProgress {
   v: 1;
   answers: Record<string, number>; // id вопроса → индекс выбранного варианта
   optionOrder: Record<string, number[]>; // id вопроса → порядок вариантов на экране
   currentQid: string;
+  order?: string[]; // порядок вопросов на экране (id)
   savedAt: number;
 }
 
@@ -41,7 +42,7 @@ function read(collectionId: string): SavedProgress | null {
 export function saveCollectionProgress(): void {
   const colId = state.activeCollectionId;
   if (state.testMode !== 'collection' || !colId) return;
-  const questions = getQuestionsByCollection(colId);
+  const questions = getActiveTestQuestions();
   const answers: Record<string, number> = {};
   questions.forEach((q, i) => {
     const a = state.answers[i];
@@ -60,6 +61,7 @@ export function saveCollectionProgress(): void {
     answers,
     optionOrder,
     currentQid: questions[state.currentQuestionIndex]?.id || '',
+    order: state.questionOrder.slice(),
     savedAt: Date.now(),
   };
   try {
@@ -83,7 +85,9 @@ export function getCollectionProgress(collectionId: string): ProgressSummary | n
 export function restoreCollectionProgress(collectionId: string): boolean {
   const p = read(collectionId);
   if (!p) return false;
-  const questions = getQuestionsByCollection(collectionId);
+  // Порядок вопросов — тот же, что был, когда студент вышел.
+  if (Array.isArray(p.order) && p.order.length) state.questionOrder = p.order.filter((id) => typeof id === 'string');
+  const questions = getActiveTestQuestions();
   state.answers = {};
   questions.forEach((q, i) => {
     if (q.id in p.answers) state.answers[i] = p.answers[q.id];

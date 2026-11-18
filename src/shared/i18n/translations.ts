@@ -35,18 +35,18 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Загрузка экрана...',
         loadingSub: 'Синхронизация данных Protocol',
         heroTitleHtml: 'Подготовка студентов-медиков к НЦНЭ',
-        heroDesc: 'Тренируйтесь на вопросах в формате экзамена: сборники по 50, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.',
+        heroDesc: 'Вопросы — перефразированные задания из сливов реальной базы НЦНЭ. Сборники по 50, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.',
         adv1Title: 'Вопросы в формате НЦНЭ',
-        adv1Desc: 'Перефразированные вопросы по темам экзамена для медицины и педиатрии, на казахском и русском. Новые вопросы добавляем по мере проверки.',
+        adv1Desc: 'Каждый вопрос мы перефразировали и сверили ответ, у многих есть пояснение. Новые вопросы добавляем по мере проверки.',
         adv2Title: 'Симулятор экзамена',
-        adv2Desc: '150 вопросов и таймер на 180 минут. Можно пропустить вопрос и вернуться к нему, номера отвеченных видны сверху.',
+        adv2Desc: 'Можно пропустить вопрос и вернуться к нему, номера отвеченных видны сверху. Когда время выходит, тест завершается сам.',
         adv3Title: 'Разбор ошибок',
         adv3Desc: 'После теста видно каждый неверный ответ рядом с правильным и пояснение, если оно есть.',
         tariffLabel: 'Тариф',
         tariffTitle: 'Полный доступ к тестам',
         perMonth: '/ мес',
         tariffFeat1: 'Все сборники и симуляторы, без ограничения попыток',
-        tariffFeat2: 'Разбор ошибок после каждой попытки',
+        tariffFeat2: 'Статистика и прогресс по каждому сборнику',
         tariffFeat3: 'Новые вопросы по мере пополнения банка',
         offer: 'Оферта',
         privacy: 'Политика конфиденциальности',
@@ -122,18 +122,18 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Экран жүктелуде...',
         loadingSub: 'Protocol деректерін синхрондау',
         heroTitleHtml: 'Медицина студенттерін НЦНЭ-ге дайындау',
-        heroDesc: 'Емтихан форматындағы сұрақтармен жаттығыңыз: 50 сұрақтық жинақтар, 150 сұрақтық толық симулятор және әр қатені талдау. Қазақ және орыс тілдерінде.',
+        heroDesc: 'Сұрақтар — нақты НЦНЭ базасынан сыртқа шыққан тапсырмалар, қайта тұжырымдалған. 50 сұрақтық жинақтар, 150 сұрақтық толық симулятор және әр қатені талдау. Қазақ және орыс тілдерінде.',
         adv1Title: 'НЦНЭ форматындағы сұрақтар',
-        adv1Desc: 'Медицина мен педиатрия бойынша емтихан тақырыптарына қайта тұжырымдалған сұрақтар, қазақ және орыс тілдерінде. Жаңа сұрақтарды тексерілген сайын қосамыз.',
+        adv1Desc: 'Әр сұрақты қайта тұжырымдап, жауабын тексердік, көбінде түсіндірме бар. Жаңа сұрақтарды тексерілген сайын қосамыз.',
         adv2Title: 'Емтихан симуляторы',
-        adv2Desc: '150 сұрақ және 180 минуттық таймер. Сұрақты өткізіп, кейін оған оралуға болады, жауап берілгендердің нөмірлері жоғарыда көрінеді.',
+        adv2Desc: 'Сұрақты өткізіп, кейін оған оралуға болады, жауап берілгендердің нөмірлері жоғарыда көрінеді. Уақыт біткенде тест өзі аяқталады.',
         adv3Title: 'Қателерді талдау',
         adv3Desc: 'Тесттен кейін әр қате жауап дұрыс жауаппен қатар көрінеді, түсіндірме болса, ол да.',
         tariffLabel: 'Тариф',
         tariffTitle: 'Тесттерге толық қолжетімділік',
         perMonth: '/ ай',
         tariffFeat1: 'Барлық жинақтар мен симуляторлар, талпыныс саны шектелмейді',
-        tariffFeat2: 'Әр талпыныстан кейін қателерді талдау',
+        tariffFeat2: 'Әр жинақ бойынша статистика мен прогресс',
         tariffFeat3: 'Банк толыққан сайын жаңа сұрақтар',
         offer: 'Оферта',
         privacy: 'Құпиялылық саясаты',
@@ -209,18 +209,18 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Loading screen...',
         loadingSub: 'Synchronizing Protocol data',
         heroTitleHtml: 'NCIE prep for medical students',
-        heroDesc: 'Practise on exam-format questions: 50-question collections, a full 150-question simulator and a review of every mistake. In Kazakh and Russian.',
+        heroDesc: 'Questions are paraphrased from leaks of the real NCIE question bank. 50-question collections, a full 150-question simulator and a review of every mistake. In Kazakh and Russian.',
         adv1Title: 'NCIE-style questions',
-        adv1Desc: 'Paraphrased questions on exam topics for Medicine and Pediatrics, in Kazakh and Russian. New questions are added once they are checked.',
+        adv1Desc: 'We paraphrased every question and checked its answer; many come with an explanation. New questions are added once they are checked.',
         adv2Title: 'Exam simulator',
-        adv2Desc: '150 questions and a 180-minute timer. Skip a question and come back to it later; answered numbers are marked at the top.',
+        adv2Desc: 'Skip a question and come back to it later; answered numbers are marked at the top. When time runs out, the test ends by itself.',
         adv3Title: 'Mistake review',
         adv3Desc: 'After the test you see each wrong answer next to the right one, with an explanation where there is one.',
         tariffLabel: 'Plan',
         tariffTitle: 'Full access to tests',
         perMonth: '/ mo',
         tariffFeat1: 'All collections and simulators, unlimited attempts',
-        tariffFeat2: 'Mistake review after every attempt',
+        tariffFeat2: 'Statistics and progress for every collection',
         tariffFeat3: 'New questions as the bank grows',
         offer: 'Terms of Offer',
         privacy: 'Privacy Policy',
@@ -316,16 +316,13 @@ Object.assign(UI_EXTRA.ru, {
   signupHintText: 'Пробники открыты без регистрации. Аккаунт нужен для полного доступа и сохранения результатов.',
   hiddenColBadge: 'Скрыт', hiddenColHint: 'Сборник скрыт: его видят только админы',
   aboutEyebrow: 'О проекте', aboutTitle: 'Сделано студентами для студентов',
-  aboutText1: 'Мы сами недавно готовились к НЦНЭ. Вопросы были разбросаны по десяткам файлов, у половины не было ответов, а до экзамена оставалась пара недель. Поэтому мы собрали всё в одном месте: сборники, симулятор экзамена и разбор ошибок.',
+  aboutText1: 'Мы сами недавно готовились к НЦНЭ. Вопросы были разбросаны по десяткам файлов, у половины не было ответов, а до экзамена оставалась пара недель. Поэтому мы собрали всё в одном месте.',
   aboutText2: 'Сайт не заменяет учебники и лекции. Он помогает проверить себя, найти слабые темы и привыкнуть к формату теста до экзамена.',
-  aboutPoint1: 'Вопросы на казахском и русском, язык можно переключить посреди теста',
-  aboutPoint2: 'Формат НЦНЭ: 150 вопросов, 180 минут, таймер',
-  aboutPoint3: 'Пробные сборники открыты без регистрации',
   aboutSign: 'Команда Protocol',
   howTitle: 'Как начать',
-  how1Title: 'Пройдите пробник', how1Desc: 'Без регистрации. Так вы увидите вопросы и формат.',
+  how1Title: 'Пройдите пробник', how1Desc: 'Так вы увидите, какие вопросы будут и как устроен тест.',
   how2Title: 'Зарегистрируйтесь', how2Desc: 'Аккаунт работает на телефоне и компьютере. VIP-доступ открывает администратор.',
-  how3Title: 'Тренируйтесь', how3Desc: 'Сначала сборники по 50 вопросов, потом полный симулятор на 150.',
+  how3Title: 'Тренируйтесь', how3Desc: 'Сначала сборники по темам, ближе к экзамену — полный симулятор. Прогресс виден в профиле.',
 });
 Object.assign(UI_EXTRA.kk, {
   heroEyebrow: 'НЦНЭ · медицина және педиатрия', heroExamBtn: 'Емтихан симуляторы', heroNote: 'Сынақ тесттер — тегін әрі тіркелусіз',
@@ -335,16 +332,13 @@ Object.assign(UI_EXTRA.kk, {
   signupHintText: 'Сынақ тесттер тіркелусіз ашық. Толық қолжетімділік пен нәтижелерді сақтау үшін аккаунт керек.',
   hiddenColBadge: 'Жасырын', hiddenColHint: 'Жинақ жасырылған: оны тек әкімшілер көреді',
   aboutEyebrow: 'Жоба туралы', aboutTitle: 'Студенттер жасаған, студенттер үшін',
-  aboutText1: 'Біз де жақында ғана НЦНЭ-ге дайындалдық. Сұрақтар ондаған файлға шашылған, жартысының жауабы жоқ еді, ал емтиханға бірнеше апта ғана қалған. Сондықтан бәрін бір жерге жинадық: жинақтар, емтихан симуляторы және қателерді талдау.',
+  aboutText1: 'Біз де жақында ғана НЦНЭ-ге дайындалдық. Сұрақтар ондаған файлға шашылған, жартысының жауабы жоқ еді, ал емтиханға бірнеше апта ғана қалған. Сондықтан бәрін бір жерге жинадық.',
   aboutText2: 'Сайт оқулықтар мен дәрістерді алмастырмайды. Ол өзіңізді тексеруге, әлсіз тақырыптарды табуға және емтиханға дейін тест форматына үйренуге көмектеседі.',
-  aboutPoint1: 'Сұрақтар қазақ және орыс тілдерінде, тілді тест ортасында ауыстыруға болады',
-  aboutPoint2: 'НЦНЭ форматы: 150 сұрақ, 180 минут, таймер',
-  aboutPoint3: 'Сынақ жинақтар тіркелусіз ашық',
   aboutSign: 'Protocol командасы',
   howTitle: 'Қалай бастау керек',
-  how1Title: 'Сынақ тестті тапсырыңыз', how1Desc: 'Тіркелусіз. Сұрақтар мен форматты көресіз.',
+  how1Title: 'Сынақ тестті тапсырыңыз', how1Desc: 'Қандай сұрақтар болатынын және тест қалай құрылғанын көресіз.',
   how2Title: 'Тіркеліңіз', how2Desc: 'Аккаунт телефонда да, компьютерде де жұмыс істейді. VIP қолжетімділікті әкімші ашады.',
-  how3Title: 'Жаттығыңыз', how3Desc: '50 сұрақтық жинақтарды шешіп, кейін 150 сұрақтық толық симуляторды тапсырыңыз.',
+  how3Title: 'Жаттығыңыз', how3Desc: 'Алдымен тақырып бойынша жинақтар, емтиханға жақын — толық симулятор. Прогресс профильде көрінеді.',
 });
 Object.assign(UI_EXTRA.en, {
   heroEyebrow: 'NCIE · medicine & pediatrics', heroExamBtn: 'Exam simulator', heroNote: 'Practice tests — free, no sign-up',
@@ -354,16 +348,13 @@ Object.assign(UI_EXTRA.en, {
   signupHintText: 'Practice tests are open without sign-up. An account gives full access and saves your results.',
   hiddenColBadge: 'Hidden', hiddenColHint: 'This set is hidden: only admins can see it',
   aboutEyebrow: 'About', aboutTitle: 'Made by students, for students',
-  aboutText1: 'We prepared for the NCIE not long ago. The questions were scattered across dozens of files, half had no answers, and the exam was two weeks away. So we put it all in one place: collections, an exam simulator and a review of your mistakes.',
+  aboutText1: 'We prepared for the NCIE not long ago. The questions were scattered across dozens of files, half had no answers, and the exam was two weeks away. So we put it all in one place.',
   aboutText2: 'The site does not replace textbooks or lectures. It helps you test yourself, find weak topics and get used to the test format before exam day.',
-  aboutPoint1: 'Questions in Kazakh and Russian, switchable mid-test',
-  aboutPoint2: 'NCIE format: 150 questions, 180 minutes, timer',
-  aboutPoint3: 'Practice sets open without sign-up',
   aboutSign: 'The Protocol team',
   howTitle: 'How to start',
-  how1Title: 'Try a practice test', how1Desc: 'No sign-up. You will see the questions and the format.',
+  how1Title: 'Try a practice test', how1Desc: 'You will see what the questions look like and how the test works.',
   how2Title: 'Sign up', how2Desc: 'Your account works on phone and computer. An administrator enables VIP access.',
-  how3Title: 'Practice', how3Desc: 'Start with 50-question collections, then take the full 150-question simulator.',
+  how3Title: 'Practice', how3Desc: 'Start with topic collections, then take the full simulator closer to the exam. Your progress is in your profile.',
 });
 
 // Регистрация и вход через сервер
@@ -417,8 +408,8 @@ Object.assign(I18N.en, {
 // {n}, {min}, {count}, {total}, {email}, {date}, {link} подставляются в коде.
 Object.assign(I18N.ru, {
   navExam: 'Симулятор экзамена', examBadge: 'Формат НЦНЭ', examTitle: 'Симулятор экзамена',
-  examDesc: '150 вопросов за 180 минут, как на НЦНЭ. Каждый симулятор собран из 3 сборников по 50 вопросов. Проходите без пауз, как на экзамене.',
-  examBackBtn: '← К сборникам по 50', examFactQuestions: 'вопросов', examFactMinutes: '180 минут', examFactParts: '3 сборника × 50',
+  examDesc: '150 вопросов за 180 минут, как на НЦНЭ. Проходите без пауз, как на экзамене.',
+  examBackBtn: '← К сборникам по 50', examFactQuestions: 'вопросов', examFactMinutes: '180 минут',
   examFactReview: 'Разбор ошибок после финиша',
   examTimerHint: '150 вопросов · 180 минут · когда время выйдет, тест завершится сам',
   examNone: 'Пока нет симуляторов.', examEmptyBundle: 'В этом симуляторе пока нет вопросов.',
@@ -443,8 +434,8 @@ Object.assign(I18N.ru, {
 });
 Object.assign(I18N.kk, {
   navExam: 'Емтихан симуляторы', examBadge: 'НЦНЭ форматы', examTitle: 'Емтихан симуляторы',
-  examDesc: '180 минутта 150 сұрақ, НЦНЭ-дегідей. Әр симулятор 50 сұрақтан тұратын 3 жинақтан құралған. Емтихандағыдай үзіліссіз өтіңіз.',
-  examBackBtn: '← 50 сұрақтық жинақтарға', examFactQuestions: 'сұрақ', examFactMinutes: '180 минут', examFactParts: '3 жинақ × 50',
+  examDesc: '180 минутта 150 сұрақ, НЦНЭ-дегідей. Емтихандағыдай үзіліссіз өтіңіз.',
+  examBackBtn: '← 50 сұрақтық жинақтарға', examFactQuestions: 'сұрақ', examFactMinutes: '180 минут',
   examFactReview: 'Қателерді талдау соңында',
   examTimerHint: '150 сұрақ · 180 минут · уақыт біткенде тест өздігінен аяқталады',
   examNone: 'Әзірге симуляторлар жоқ.', examEmptyBundle: 'Бұл симуляторда әзірге сұрақтар жоқ.',
@@ -469,8 +460,8 @@ Object.assign(I18N.kk, {
 });
 Object.assign(I18N.en, {
   navExam: 'Exam simulator', examBadge: 'NCIE format', examTitle: 'Exam simulator',
-  examDesc: '150 questions in 180 minutes, as on the NCIE. Each simulator is built from 3 sets of 50 questions. Go through it without breaks, as on the exam.',
-  examBackBtn: '← Back to 50-question sets', examFactQuestions: 'questions', examFactMinutes: '180 minutes', examFactParts: '3 sets × 50',
+  examDesc: '150 questions in 180 minutes, as on the NCIE. Go through it without breaks, as on the exam.',
+  examBackBtn: '← Back to 50-question sets', examFactQuestions: 'questions', examFactMinutes: '180 minutes',
   examFactReview: 'Mistake review after you finish',
   examTimerHint: '150 questions · 180 minutes · the test ends automatically when time runs out',
   examNone: 'No simulators yet.', examEmptyBundle: 'This simulator has no questions yet.',
@@ -554,3 +545,100 @@ Object.assign(UI_EXTRA.en, {
   pfKindCollection: 'Set', pfKindExam: 'Simulator', pfDeleted: 'Deleted set', pfToCollections: 'Go to sets',
   cardBest: 'Best: {n} / {t}', cardAttempts: 'Attempts: {n}',
 });
+
+// Оферта и политика конфиденциальности (окно из подвала сайта).
+Object.assign(I18N.ru, {
+  offerText: `Публичная оферта сайта Protocol
+
+1. Что это. Protocol — сайт для самостоятельной подготовки к НЦНЭ. Пользуясь сайтом, вы соглашаетесь с этими условиями.
+
+2. Материалы. Вопросы — перефразированные задания из сливов базы НЦНЭ, собранные и проверенные командой Protocol. Сайт не связан с НЦНЭ и не является официальным источником. Мы не гарантируем, что те же вопросы будут на вашем экзамене, и не отвечаем за результат экзамена.
+
+3. Бесплатный доступ. Пробные сборники и пробный симулятор открыты всем, без регистрации.
+
+4. Подписка. Полный доступ стоит 4 990 ₸ за 30 дней. Пока онлайн-оплаты нет, подписку включает администратор после оплаты — напишите в Telegram @MedAccredADMIN. Срок отсчитывается с момента включения.
+
+5. Возврат. Если доступ не открылся по нашей вине, вернём деньги или продлим срок. Вопросы по оплате — в Telegram @MedAccredADMIN.
+
+6. Аккаунт. Один аккаунт — один человек и одно устройство одновременно: при входе с другого устройства прежнее отключается. Нельзя передавать аккаунт, копировать и распространять вопросы. За нарушения аккаунт блокируется без возврата оплаты.
+
+7. Изменения. Мы можем менять условия, состав сборников и цену. Действующая версия всегда здесь.`,
+  privacyText: `Политика конфиденциальности Protocol
+
+1. Что мы храним: email, имя (если указали или вошли через Google), роль и срок подписки, результаты пройденных сборников и симуляторов, время последнего входа.
+
+2. Зачем: чтобы вы могли войти, открыть оплаченные сборники, видеть свой прогресс, и чтобы один аккаунт работал на одном устройстве.
+
+3. Где: данные хранятся в Google Firebase (Authentication и Firestore). Пароль мы не видим — его хранит Firebase в зашифрованном виде. Незаконченные сборники, язык и тема сохраняются только в вашем браузере.
+
+4. Кому передаём: никому. Рекламы и сторонних счётчиков на сайте нет. Данные видят только администраторы Protocol.
+
+5. Удаление: напишите в Telegram @MedAccredADMIN, и мы удалим аккаунт и результаты.
+
+6. Изменения политики публикуются здесь.`,
+});
+Object.assign(I18N.kk, {
+  offerText: `Protocol сайтының жария офертасы
+
+1. Бұл не. Protocol — НЦНЭ-ге өз бетінше дайындалуға арналған сайт. Сайтты пайдалана отырып, сіз осы шарттармен келісесіз.
+
+2. Материалдар. Сұрақтар — НЦНЭ базасынан сыртқа шыққан тапсырмалар, Protocol командасы қайта тұжырымдап, тексерген. Сайт НЦНЭ-мен байланысты емес және ресми дереккөз емес. Дәл осы сұрақтардың емтиханыңызда болатынына кепілдік бермейміз және емтихан нәтижесіне жауап бермейміз.
+
+3. Тегін қолжетімділік. Сынақ жинақтары мен сынақ симуляторы тіркелусіз бәріне ашық.
+
+4. Жазылым. Толық қолжетімділік — 30 күнге 4 990 ₸. Онлайн төлем қосылғанша жазылымды төлемнен кейін әкімші қосады — Telegram-ға жазыңыз: @MedAccredADMIN. Мерзім қосылған сәттен басталады.
+
+5. Қайтару. Қолжетімділік біздің кінәмізбен ашылмаса, ақшаны қайтарамыз немесе мерзімді ұзартамыз. Төлем сұрақтары — Telegram @MedAccredADMIN.
+
+6. Аккаунт. Бір аккаунт — бір адам және бір уақытта бір құрылғы: басқа құрылғыдан кірсеңіз, алдыңғысы ажыратылады. Аккаунтты беруге, сұрақтарды көшіріп таратуға болмайды. Бұзушылық үшін аккаунт төлем қайтарылмай бұғатталады.
+
+7. Өзгерістер. Шарттарды, жинақтар құрамын және бағаны өзгерте аламыз. Қолданыстағы нұсқа әрқашан осында.`,
+  privacyText: `Protocol құпиялылық саясаты
+
+1. Не сақтаймыз: email, аты (көрсетсеңіз немесе Google арқылы кірсеңіз), рөлі мен жазылым мерзімі, өтілген жинақтар мен симуляторлардың нәтижелері, соңғы кіру уақыты.
+
+2. Не үшін: кіру, төленген жинақтарды ашу, прогресті көру үшін және бір аккаунт бір құрылғыда жұмыс істеуі үшін.
+
+3. Қайда: деректер Google Firebase-те (Authentication және Firestore) сақталады. Құпиясөзді біз көрмейміз — оны Firebase шифрланған түрде сақтайды. Аяқталмаған жинақтар, тіл мен тақырып тек браузеріңізде сақталады.
+
+4. Кімге береміз: ешкімге. Сайтта жарнама және бөгде есептегіштер жоқ. Деректерді тек Protocol әкімшілері көреді.
+
+5. Жою: Telegram-ға жазыңыз @MedAccredADMIN, аккаунт пен нәтижелерді жоямыз.
+
+6. Саясаттың өзгерістері осында жарияланады.`,
+});
+Object.assign(I18N.en, {
+  offerText: `Protocol public offer
+
+1. What this is. Protocol is a site for preparing for the NCIE on your own. By using the site you accept these terms.
+
+2. Materials. The questions are paraphrased items from leaks of the NCIE question bank, collected and checked by the Protocol team. The site is not affiliated with the NCIE and is not an official source. We do not guarantee the same questions will appear on your exam and are not responsible for your exam result.
+
+3. Free access. Practice sets and the practice simulator are open to everyone, without registration.
+
+4. Subscription. Full access costs 4,990 ₸ for 30 days. Until online payment is available, an administrator enables the subscription after payment — message @MedAccredADMIN on Telegram. The period starts when access is enabled.
+
+5. Refunds. If access did not open through our fault, we refund the money or extend the period. Payment questions — Telegram @MedAccredADMIN.
+
+6. Account. One account is for one person and one device at a time: signing in on another device signs out the previous one. Sharing the account and copying or distributing the questions is not allowed. Violations lead to a ban without refund.
+
+7. Changes. We may change the terms, the sets and the price. The current version is always here.`,
+  privacyText: `Protocol privacy policy
+
+1. What we store: email, name (if you entered it or signed in with Google), role and subscription period, results of sets and simulators you took, time of your last sign-in.
+
+2. Why: so you can sign in, open paid sets, see your progress, and so one account works on one device.
+
+3. Where: data is stored in Google Firebase (Authentication and Firestore). We never see your password — Firebase keeps it encrypted. Unfinished sets, language and theme are saved only in your browser.
+
+4. Who we share it with: no one. The site has no ads or third-party trackers. Only Protocol administrators can see the data.
+
+5. Deletion: message @MedAccredADMIN on Telegram and we will delete your account and results.
+
+6. Changes to this policy are published here.`,
+});
+
+// Карточка «Скоро новые сборники» в конце списка сборников.
+Object.assign(UI_EXTRA.ru, { soonBadge: 'Скоро', soonTitle: 'Новые сборники', soonText: 'Готовим и проверяем новые сборники. Они появятся здесь, следите за обновлениями.' });
+Object.assign(UI_EXTRA.kk, { soonBadge: 'Жақында', soonTitle: 'Жаңа жинақтар', soonText: 'Жаңа жинақтарды дайындап, тексеріп жатырмыз. Олар осында пайда болады, жаңартуларды қадағалаңыз.' });
+Object.assign(UI_EXTRA.en, { soonBadge: 'Soon', soonTitle: 'New collections', soonText: 'We are preparing and checking new collections. They will appear here, stay tuned.' });

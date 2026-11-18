@@ -693,7 +693,7 @@ html.dark #testOptionsContainer button.font-bold > span:first-child { color: #0a
 /* Блок «О проекте» — открытая типографика, без карточки */
 .about-card {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
   gap: 56px;
   align-items: start;
 }
@@ -702,92 +702,6 @@ html.dark #testOptionsContainer button.font-bold > span:first-child { color: #0a
 .about-text { color: var(--text-muted); font-size: 16px; line-height: 1.7; max-width: 65ch; }
 .about-text + .about-text { margin-top: 12px; }
 .about-sign { margin-top: 18px; font-weight: 600; font-size: 14px; }
-
-/* «О проекте», справа: иллюстрация со сценами, которые сменяются при прокрутке, и пункты под ней */
-.showcase { display: flex; flex-direction: column; gap: 16px; }
-
-.showcase-stage {
-  position: relative;
-  height: 264px;
-  border-radius: 16px;
-  overflow: hidden;
-  background:
-    radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
-    var(--hero-grad);
-}
-
-.showcase-scene {
-  position: absolute;
-  inset: 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 12px;
-  padding: 24px;
-  border-radius: 12px;
-  background: #f8fafc;
-  color: #334155;
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 0.22s ease, transform 0.22s ease;
-  pointer-events: none;
-}
-.showcase-scene.is-active { opacity: 1; transform: none; }
-
-/* Сцена 1: языки */
-.showcase-lang { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; border-radius: 8px; background: #e2e8f0; font-size: 12px; font-weight: 700; }
-.showcase-lang span { padding: 4px 8px; border-radius: 6px; color: #64748b; }
-.showcase-lang .is-on { background: #fff; color: #1e3a8a; }
-.showcase-q { display: flex; align-items: baseline; gap: 8px; }
-.showcase-q p { margin: 0; font-size: 15px; font-weight: 700; color: #0f172a; }
-.showcase-q.is-muted p { font-weight: 500; color: #94a3b8; }
-.showcase-q-tag { flex-shrink: 0; width: 32px; font-size: 11px; font-weight: 700; color: #2563eb; }
-.showcase-q.is-muted .showcase-q-tag { color: #94a3b8; }
-.showcase-opts { display: grid; gap: 8px; margin-top: 4px; }
-.showcase-opts i { display: block; height: 16px; border-radius: 6px; background: #e2e8f0; }
-.showcase-opts i.is-right { background: #a7f3d0; }
-
-/* Сцена 2: таймер и сетка вопросов */
-.showcase-timer { align-self: flex-start; padding: 4px 8px; border-radius: 8px; background: #fee2e2; color: #dc2626; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.showcase-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
-.showcase-grid i { display: block; height: 16px; border-radius: 4px; background: #e2e8f0; }
-.showcase-grid i.is-done { background: #a7f3d0; }
-.showcase-grid i.is-now { background: #2563eb; }
-.showcase-meta { font-size: 13px; color: #64748b; }
-.showcase-meta b { color: #0f172a; }
-
-/* Сцена 3: бесплатно */
-.showcase-price { font-size: 48px; font-weight: 800; line-height: 1; color: #0f172a; }
-.showcase-check { display: flex; gap: 8px; font-size: 14px; font-weight: 600; color: #047857; }
-.showcase-btn { width: 160px; height: 40px; border-radius: 8px; background: #2563eb; }
-
-/* Пункты под иллюстрацией: активный — тёмный текст и синяя метка слева */
-.showcase-steps { list-style: none; padding: 0; margin: 0; }
-.showcase-steps button {
-  display: flex;
-  gap: 16px;
-  width: 100%;
-  padding: 12px 0 12px 16px;
-  border-left: 2px solid var(--panel-border);
-  text-align: left;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--text-muted);
-  transition: opacity 0.2s ease;
-}
-.showcase-steps button.is-active { border-left-color: var(--brand); color: var(--text-primary); }
-.showcase-steps button:hover { color: var(--text-primary); }
-.showcase-steps button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.showcase-step-n { flex-shrink: 0; font-size: 12px; font-weight: 700; line-height: 24px; font-variant-numeric: tabular-nums; color: var(--brand); }
-
-@media (prefers-reduced-motion: reduce) {
-  .showcase-scene { transition: none; }
-}
-
-@media (max-width: 520px) {
-  .showcase-stage { height: 248px; }
-  .showcase-scene { inset: 16px; padding: 16px; }
-}
 
 @media (max-width: 860px) {
   .about-card { grid-template-columns: 1fr; gap: 24px; }
@@ -803,6 +717,13 @@ html.dark #testOptionsContainer button.font-bold > span:first-child { color: #0a
 @media (max-width: 720px) {
   .num-list li { grid-template-columns: 2.25rem minmax(0, 1fr); }
   .num-list p { grid-column: 2; }
+}
+
+/* Без номеров («Что есть на сайте»): название слева, описание справа. Номера — только в «Как начать». */
+.num-list.plain li { grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); }
+@media (max-width: 720px) {
+  .num-list.plain li { grid-template-columns: minmax(0, 1fr); }
+  .num-list.plain p { grid-column: 1; }
 }
 
 /* Шаги — компактнее, в колонке рядом с тарифом */

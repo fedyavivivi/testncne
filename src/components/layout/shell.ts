@@ -18,7 +18,7 @@ export function applyTheme(): void {
   }
   const btn = document.getElementById('themeToggleBtn');
   if (btn) {
-    btn.textContent = state.theme === 'dark' ? '☀' : '☾';
+    btn.textContent = state.theme === 'dark' ? '☀️' : '🌙';
     btn.title = state.theme === 'dark' ? t('lightTheme') : t('darkTheme');
   }
 }
@@ -275,7 +275,6 @@ export function applyLocale(): void {
       setText('examBackBtn', t('examBackBtn'));
       setText('examFactQuestions', t('examFactQuestions'));
       setText('examFactMinutes', t('examFactMinutes'));
-      setText('examFactParts', t('examFactParts'));
       setText('examFactReview', t('examFactReview'));
       setText('examTimerTitle', t('examTitle'));
       setText('examTimerHint', t('examTimerHint'));

@@ -2,7 +2,7 @@
 // 1:1 из монолита, только onclick -> data-action.
 import { state } from '../../app/store.js';
 import { navigateTo, stopExamTimer } from '../../app/router.js';
-import { applyLocale } from '../../components/layout/shell.js';
+import { applyLocale, isAdminUser } from '../../components/layout/shell.js';
 import { t, tf, specialtyName, collectionTitle, langBadgeText, qt, bundleTitle } from '../../shared/i18n/index.js';
 import { errorText } from '../../app/session.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
@@ -15,7 +15,7 @@ import {
   getQuestionsByCollection,
   getBundleQuestionCount,
 } from '../../shared/examRules.js';
-import { formatExamTime } from '../../shared/examRules.js';
+import { formatExamTime, shuffleQuestionOrder } from '../../shared/examRules.js';
 
 export function selectExamSpecialtyTab(specialtyId: string): void {
   state.activeSpecialtyId = specialtyId;
@@ -68,6 +68,7 @@ export async function openExamBundle(bundleId: string): Promise<void> {
   state.showMistakes = false;
   state.questionOptionOrder = {};
   state.examEndsAt = Date.now() + EXAM_DURATION_MINUTES * 60 * 1000;
+  shuffleQuestionOrder();
   qList.forEach((q) => {
     const arr = qt(q).options.map((_, i) => i);
     for (let i = arr.length - 1; i > 0; i--) {
@@ -131,6 +132,7 @@ export function renderExamScreen(): void {
       const badge = b.isFree
         ? `<span class="px-2.5 py-0.5 bg-[color:var(--accent-soft)] text-[color:var(--accent)] text-[11.5px] font-bold">${t('freeAccess')}</span>`
         : `<span class="px-2.5 py-0.5 bg-[color:var(--brand-soft)] text-[color:var(--brand)] text-[11.5px] font-bold">${t('availableBySub')}</span>`;
+      // Из каких сборников собран симулятор — видят только админы, студентам это не нужно.
       const parts = (b.collectionIds || [])
         .map((cid) => {
           const c = state.collections.find((x) => x.id === cid);
@@ -145,7 +147,7 @@ export function renderExamScreen(): void {
             <span class="text-[12.5px] font-bold ${isFull ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}">${escapeHtml(tf('examCardCount', { count, total: EXAM_BUNDLE_SIZE }))} ${isFull ? '✓' : `⚠ ${escapeHtml(t('examNotFull'))}`}</span>
           </div>
           <h2 class="font-bold text-lg tracking-tight text-[color:var(--text-primary)]">${escapeHtml(bundleTitle(b.title))}</h2>
-          <ul class="text-[12.5px] text-[color:var(--text-muted)] space-y-0.5 border-t border-[color:var(--sub-border)] pt-2">${parts}</ul>
+          ${isAdminUser() ? `<ul class="text-[12.5px] text-[color:var(--text-muted)] space-y-0.5 border-t border-[color:var(--sub-border)] pt-2">${parts}</ul>` : ''}
           <p class="text-[12.5px] text-[color:var(--text-muted)]">${escapeHtml(tf('examCardMeta', { min: EXAM_DURATION_MINUTES, n: EXAM_BUNDLE_SIZE }))}</p>
           ${!isFull ? `<p class="text-[12.5px] font-bold text-amber-700 dark:text-amber-300">${escapeHtml(tf('examIncomplete', { count, total: EXAM_BUNDLE_SIZE }))}</p>` : ''}
         </div>

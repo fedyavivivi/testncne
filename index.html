@@ -27,7 +27,7 @@
           <h3 id="infoModalTitle" class="font-bold text-base text-[color:var(--text-primary)]">Информация</h3>
           <button type="button" id="infoModalCloseBtn" data-action="close-modal" class="icon-btn" aria-label="Закрыть">✕</button>
         </div>
-        <p id="infoModalBody" class="text-sm text-[color:var(--text-muted)] leading-relaxed"></p>
+        <p id="infoModalBody" class="text-sm text-[color:var(--text-muted)] leading-relaxed whitespace-pre-line max-h-[60vh] overflow-y-auto"></p>
         <div class="pt-1 flex justify-end">
           <button type="button" id="infoModalOkBtn" data-action="close-modal" class="btn-primary-classic">OK</button>
         </div>
@@ -63,7 +63,7 @@
 
             <div class="topbar-tools">
               <div id="localeSwitcher" class="segmented"></div>
-              <button id="themeToggleBtn" type="button" data-action="toggle-theme" aria-label="Toggle theme" class="icon-btn">☾</button>
+              <button id="themeToggleBtn" type="button" data-action="toggle-theme" aria-label="Toggle theme" class="icon-btn">🌙</button>
               <div class="relative">
                 <div id="headerAuthControls" class="flex items-center gap-2"></div>
                 <!-- Подсказка новичку под кнопкой «Регистрация»: один раз, пока не нажмут «Позже» или не войдут -->
@@ -117,7 +117,7 @@
                   <span class="hero-kicker"><span class="hero-kicker-dot" aria-hidden="true"></span><span data-x="heroEyebrow">НЦНЭ · медицина и педиатрия</span></span>
                   <h1 id="landingHeroTitle" class="hero-title">Подготовка студентов-медиков к НЦНЭ</h1>
                   <p id="landingHeroDesc" class="hero-desc">
-                    Тренируйтесь на вопросах в формате экзамена: сборники по 50, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.
+                    Вопросы — перефразированные задания из сливов реальной базы НЦНЭ. Сборники по 50, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.
                   </p>
                   <div class="hero-actions">
                     <button type="button" id="landingStartBtn" data-action="start-preparation" class="hero-btn-primary">Начать подготовку »</button>
@@ -148,64 +148,27 @@
               </dl>
             </div>
 
-            <!-- О проекте -->
+            <!-- О проекте: только история команды; факты об экзамене уже есть в hero -->
             <div class="about-card">
               <div>
                 <span class="eyebrow" data-x="aboutEyebrow">О проекте</span>
                 <h2 class="about-title" data-x="aboutTitle">Сделано студентами для студентов</h2>
+              </div>
+              <div>
                 <p class="about-text" data-x="aboutText1">Мы сами недавно готовились к НЦНЭ.</p>
                 <p class="about-text" data-x="aboutText2">Сайт не заменяет учебники и лекции.</p>
                 <p class="about-sign" data-x="aboutSign">Команда Protocol</p>
-              </div>
-              <!-- Иллюстрация, которая меняется при прокрутке (src/components/landing/aboutShowcase.ts) -->
-              <div id="aboutShowcase" class="showcase">
-                <div class="showcase-stage" aria-hidden="true">
-                  <!-- Сцена 1: два языка -->
-                  <div class="showcase-scene is-active" data-scene="0">
-                    <div class="showcase-lang"><span class="is-on">ҚАЗ</span><span>RU</span></div>
-                    <div class="showcase-q">
-                      <span class="showcase-q-tag">ҚАЗ</span>
-                      <p>Шаперон ақуыздарының қызметі:</p>
-                    </div>
-                    <div class="showcase-q is-muted">
-                      <span class="showcase-q-tag">RU</span>
-                      <p>Функция белков-шаперонов — это:</p>
-                    </div>
-                    <div class="showcase-opts"><i></i><i class="is-right"></i><i></i></div>
-                  </div>
-                  <!-- Сцена 2: формат экзамена -->
-                  <div class="showcase-scene" data-scene="1">
-                    <div class="showcase-timer">02:59:59</div>
-                    <div class="showcase-grid">
-                      <i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-done"></i><i class="is-now"></i>
-                      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-                      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-                    </div>
-                    <div class="showcase-meta"><b>10</b> / 150</div>
-                  </div>
-                  <!-- Сцена 3: пробники бесплатно -->
-                  <div class="showcase-scene" data-scene="2">
-                    <div class="showcase-price">0 ₸</div>
-                    <div class="showcase-check"><span>✓</span><span data-x="heroNote">Пробники — бесплатно и без регистрации</span></div>
-                    <div class="showcase-btn"></div>
-                  </div>
-                </div>
-                <ol class="showcase-steps">
-                  <li><button type="button" class="is-active" data-action="about-scene" data-scene="0"><span class="showcase-step-n">01</span><span data-x="aboutPoint1"></span></button></li>
-                  <li><button type="button" data-action="about-scene" data-scene="1"><span class="showcase-step-n">02</span><span data-x="aboutPoint2"></span></button></li>
-                  <li><button type="button" data-action="about-scene" data-scene="2"><span class="showcase-step-n">03</span><span data-x="aboutPoint3"></span></button></li>
-                </ol>
               </div>
             </div>
 
             <!-- Что есть на сайте -->
             <div>
               <h2 id="benefitsHeading" class="section-heading">Что есть на Protocol</h2>
-              <ol class="num-list">
-                <li><span class="n">01</span><h3 id="adv1Title">Вопросы в формате НЦНЭ</h3><p id="adv1Desc"></p></li>
-                <li><span class="n">02</span><h3 id="adv2Title">Симулятор экзамена</h3><p id="adv2Desc"></p></li>
-                <li><span class="n">03</span><h3 id="adv3Title">Разбор ошибок</h3><p id="adv3Desc"></p></li>
-              </ol>
+              <ul class="num-list plain">
+                <li><h3 id="adv1Title">Вопросы в формате НЦНЭ</h3><p id="adv1Desc"></p></li>
+                <li><h3 id="adv2Title">Симулятор экзамена</h3><p id="adv2Desc"></p></li>
+                <li><h3 id="adv3Title">Разбор ошибок</h3><p id="adv3Desc"></p></li>
+              </ul>
             </div>
 
             <!-- Как начать + тариф -->
@@ -324,14 +287,14 @@
                   <span id="examBadge" class="license-badge">Реальный экзамен</span>
                   <h1 id="examTitle" class="font-extrabold text-2xl tracking-tight text-[color:var(--text-primary)] mt-2">Симулятор реального экзамена</h1>
                   <p id="examDesc" class="text-sm text-[color:var(--text-muted)] mt-2 leading-relaxed">
-                    150 вопросов за 180 минут — как на настоящем НЦНЭ. Каждый симулятор собран из 3 обычных сборников по 50 вопросов.
+                    150 вопросов за 180 минут — как на настоящем НЦНЭ.
                     Выберите симулятор и проходите без пауз, как на экзамене.
                   </p>
                 </div>
                 <button type="button" id="examBackBtn" data-navigate="collections" class="btn-classic">← К сборникам по 50</button>
               </div>
               <div class="classic-box-alt text-sm flex flex-wrap gap-x-4 gap-y-1">
-                <span><b>150</b> <span id="examFactQuestions">вопросов</span></span><span class="text-[color:var(--text-muted)]">•</span><span><b id="examFactMinutes">180 минут</b></span><span class="text-[color:var(--text-muted)]">•</span><span><b id="examFactParts">3 сборника × 50</b></span><span class="text-[color:var(--text-muted)]">•</span><span id="examFactReview">Разбор ошибок — после финиша</span>
+                <span><b>150</b> <span id="examFactQuestions">вопросов</span></span><span class="text-[color:var(--text-muted)]">•</span><span><b id="examFactMinutes">180 минут</b></span><span class="text-[color:var(--text-muted)]">•</span><span id="examFactReview">Разбор ошибок — после финиша</span>
               </div>
             </div>
             <div id="examNoticeBox" class="hidden classic-box-alt text-sm text-[color:var(--text-muted)]"></div>

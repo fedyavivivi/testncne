@@ -5,7 +5,6 @@ import { state, dropLegacyBrowserData } from './store.js';
 import { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE, type ServerUser, type SignOutReason } from './backend.js';
 import { refreshCatalog, applyUser, errorText } from './session.js';
 import { navigateTo } from './router.js';
-import { initAboutShowcase, setAboutScene } from '../components/landing/aboutShowcase.js';
 import { initProgressAutosave } from './progress.js';
 import { renderShell, toggleTheme, setLocale, closeInfoModal, openInfoModal, closeConfirmModal, isConfirmModalOpen, dismissSignupHint } from '../components/layout/shell.js';
 import { t } from '../shared/i18n/index.js';
@@ -23,7 +22,6 @@ export function bootstrap(): void {
   }
   dropLegacyBrowserData();
   renderShell();
-  initAboutShowcase();
   initProgressAutosave();
   void initFromServer();
 
@@ -94,8 +92,7 @@ export function bootstrap(): void {
       if (action === 'toggle-theme') toggleTheme();
       else if (action === 'logout') {
         void import('../features/auth/index.js').then((m) => m.logoutUser());
-      } else if (action === 'about-scene') setAboutScene(Number(actionEl.dataset.scene));
-      else if (action === 'confirm-ok') closeConfirmModal('ok');
+      } else if (action === 'confirm-ok') closeConfirmModal('ok');
       else if (action === 'confirm-cancel') closeConfirmModal('cancel');
       else if (action === 'confirm-alt') closeConfirmModal('alt');
       else if (action === 'close-modal') closeInfoModal();
@@ -127,13 +124,13 @@ export function bootstrap(): void {
         const tt = document.getElementById('infoModalTitle');
         if (tt) tt.textContent = t('offer');
         const bb = document.getElementById('infoModalBody');
-        if (bb) bb.textContent = t('offer');
+        if (bb) bb.textContent = t('offerText');
       } else if (action === 'open-privacy') {
         openInfoModal('privacy');
         const tt = document.getElementById('infoModalTitle');
         if (tt) tt.textContent = t('privacy');
         const bb = document.getElementById('infoModalBody');
-        if (bb) bb.textContent = t('privacy');
+        if (bb) bb.textContent = t('privacyText');
       } else if (action === 'open-contacts') {
         openInfoModal('contacts');
         const tt = document.getElementById('infoModalTitle');

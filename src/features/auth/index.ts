@@ -197,6 +197,7 @@ export function resetLocalSession(): void {
   state.activeCollectionId = null;
   state.activeExamBundleId = null;
   state.answers = {};
+  state.questionOrder = [];
   state.questions = state.questions.filter((q) => state.collections.some((c) => c.isFree && q.collectionIds.includes(c.id)));
   renderLandingHeader();
 }

@@ -14,6 +14,7 @@ import {
   COLLECTION_SIZE,
   getQuestionsByCollection,
   getSpecialtyCollections,
+  shuffleQuestionOrder,
 } from '../../shared/examRules.js';
 
 // «Начать подготовку»: сборники открыты всем — пробный вариант бесплатный, остальное попросит вход/подписку.
@@ -122,6 +123,7 @@ export async function openCollection(collectionId: string): Promise<void> {
   state.showMistakes = false;
   state.questionOptionOrder = {};
   shuffleOptionsFor(qList);
+  shuffleQuestionOrder();
   if (resume) restoreCollectionProgress(collectionId);
   void navigateTo('test');
 }
@@ -205,5 +207,18 @@ export function renderCollectionsScreen(): void {
         </div>
       </div>`;
     })
-    .join('');
+    .join('') + comingSoonCard();
+}
+
+/** Последняя карточка в сетке: «скоро новые сборники». Не кликается. */
+function comingSoonCard(): string {
+  return `<div class="classic-box flex flex-col justify-between gap-4 border-dashed">
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2.5 py-0.5 bg-[color:var(--panel-alt)] border border-[color:var(--panel-border)] text-[color:var(--text-muted)] text-[11.5px] font-bold">${x('soonBadge')}</span>
+          </div>
+          <h2 class="font-bold text-lg tracking-tight text-[color:var(--text-primary)]">${x('soonTitle')}</h2>
+          <p class="text-[13px] leading-relaxed text-[color:var(--text-muted)]">${x('soonText')}</p>
+        </div>
+      </div>`;
 }

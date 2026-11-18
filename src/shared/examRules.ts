@@ -30,9 +30,50 @@ export function getQuestionsByBundle(bundleId: string): Question[] {
   return out;
 }
 
-export function getActiveTestQuestions(): Question[] {
+function getActiveBaseQuestions(): Question[] {
   if (state.testMode === 'exam' && state.activeExamBundleId) return getQuestionsByBundle(state.activeExamBundleId);
   return getQuestionsByCollection(state.activeCollectionId);
+}
+
+/** Вопросы текущей попытки в том порядке, в каком их видит студент (state.questionOrder). */
+export function getActiveTestQuestions(): Question[] {
+  const base = getActiveBaseQuestions();
+  if (!state.questionOrder.length) return base;
+  const rank = new Map(state.questionOrder.map((id, i) => [id, i]));
+  // Вопросы, добавленные админом после начала попытки, — в конец.
+  return base
+    .map((q, i) => ({ q, r: rank.get(q.id) ?? state.questionOrder.length + i }))
+    .sort((a, b) => a.r - b.r)
+    .map((x) => x.q);
+}
+
+function shuffled<T>(arr: T[]): T[] {
+  const out = arr.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/**
+ * Новый случайный порядок вопросов для каждой попытки.
+ * Перемешиваем только внутри сборника: в симуляторе вопросы одного сборника
+ * не перескакивают в другой, сборники идут друг за другом.
+ */
+export function shuffleQuestionOrder(): void {
+  state.questionOrder = [];
+  const groups: Question[][] = [];
+  const bundle = state.testMode === 'exam' ? state.examBundles.find((b) => b.id === state.activeExamBundleId) : null;
+  if (bundle) {
+    const seen = new Set<string>();
+    (bundle.collectionIds || []).forEach((cid) => {
+      groups.push(getQuestionsByCollection(cid).filter((q) => !seen.has(q.id) && seen.add(q.id)));
+    });
+  } else {
+    groups.push(getQuestionsByCollection(state.activeCollectionId));
+  }
+  state.questionOrder = groups.flatMap((g) => shuffled(g).map((q) => q.id));
 }
 
 export function getBundleQuestionCount(bundle: ExamBundle | null | undefined): number {

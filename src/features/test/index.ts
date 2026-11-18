@@ -5,7 +5,7 @@ import { navigateTo } from '../../app/router.js';
 import { t, tf, x, qt } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { isSafeImageUrl } from '../../shared/utils/validation.js';
-import { getActiveTestQuestions } from '../../shared/examRules.js';
+import { getActiveTestQuestions, shuffleQuestionOrder } from '../../shared/examRules.js';
 import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { updateExamTimer } from '../exam/index.js';
 import { askConfirm, askChoice } from '../../components/layout/shell.js';
@@ -125,6 +125,7 @@ export function restartTest(): void {
   state.attemptStartedAt = Date.now();
   state.showMistakes = false;
   if (state.testMode === 'exam') state.examEndsAt = Date.now() + EXAM_DURATION_MINUTES * 60 * 1000;
+  shuffleQuestionOrder();
   const qList = getActiveTestQuestions();
   state.questionOptionOrder = {};
   qList.forEach((q) => {

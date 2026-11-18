@@ -96,6 +96,8 @@ export interface AppState {
   currentQuestionIndex: number;
   answers: Record<number, number>;
   questionOptionOrder: Record<string, number[]>;
+  /** Порядок вопросов текущей попытки (id). Пусто — порядок как в сборнике. */
+  questionOrder: string[];
   showMistakes: boolean;
   /** Когда начато текущее прохождение — чтобы результат сохранялся на сервере один раз. */
   attemptStartedAt: number;
@@ -134,6 +136,7 @@ export const state: AppState = {
   currentQuestionIndex: 0,
   answers: {},
   questionOptionOrder: {},
+  questionOrder: [],
   showMistakes: false,
   attemptStartedAt: 0,
   savedAttemptKey: '',
