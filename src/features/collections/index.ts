@@ -2,8 +2,9 @@
 // 1:1 из монолита, только onclick -> data-action (делегирование в bootstrap.ts).
 import { state } from '../../app/store.js';
 import { navigateTo } from '../../app/router.js';
-import { applyLocale } from '../../components/layout/shell.js';
-import { t, x, specialtyName, collectionTitle, langBadgeText, qt } from '../../shared/i18n/index.js';
+import { applyLocale, askChoice } from '../../components/layout/shell.js';
+import { getCollectionProgress, restoreCollectionProgress, clearCollectionProgress } from '../../app/progress.js';
+import { t, tf, x, specialtyName, collectionTitle, langBadgeText, qt } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { SPECIALTIES_SHARED } from '../../shared/config.js';
 import { loadCollectionQuestions, isNeedLogin, isNeedVip, errorText } from '../../app/session.js';
@@ -90,6 +91,21 @@ export async function openCollection(collectionId: string): Promise<void> {
     }
     return;
   }
+  // Есть сохранённая незаконченная попытка — спрашиваем: продолжить или начать заново.
+  let resume = false;
+  const saved = getCollectionProgress(collectionId);
+  if (saved) {
+    const choice = await askChoice({
+      title: t('resumeTitle'),
+      body: tf('resumeBody', { n: saved.answered, total: saved.total, date: new Date(saved.savedAt).toLocaleString(dateLocale()) }),
+      okLabel: t('resumeContinue'),
+      altLabel: t('resumeRestart'),
+      cancelLabel: t('confirmCancel'),
+    });
+    if (choice === 'cancel' || state.currentScreen !== 'collections') return;
+    resume = choice === 'ok';
+    if (!resume) clearCollectionProgress(collectionId);
+  }
   state.testMode = 'collection';
   state.activeExamBundleId = null;
   state.examEndsAt = null;
@@ -104,7 +120,12 @@ export async function openCollection(collectionId: string): Promise<void> {
   state.showMistakes = false;
   state.questionOptionOrder = {};
   shuffleOptionsFor(qList);
+  if (resume) restoreCollectionProgress(collectionId);
   void navigateTo('test');
+}
+
+function dateLocale(): string {
+  return state.locale === 'kk' ? 'kk-KZ' : state.locale === 'en' ? 'en-GB' : 'ru-RU';
 }
 
 export function renderCollectionsScreen(): void {

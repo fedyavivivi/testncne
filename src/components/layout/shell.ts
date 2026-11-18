@@ -174,13 +174,15 @@ export function closeInfoModal(): void {
   modal.classList.remove('flex');
 }
 
-// Окно подтверждения на странице вместо window.confirm. Возвращает true, если нажали «OK».
-let confirmResolve: ((ok: boolean) => void) | null = null;
+// Окно подтверждения на странице вместо window.confirm.
+// 'ok' — главная кнопка, 'alt' — необязательная вторая, 'cancel' — «Отмена», Esc или клик мимо окна.
+export type ConfirmResult = 'ok' | 'alt' | 'cancel';
+let confirmResolve: ((r: ConfirmResult) => void) | null = null;
 
-export function askConfirm(opts: { title: string; body: string; okLabel: string; cancelLabel: string }): Promise<boolean> {
+export function askChoice(opts: { title: string; body: string; okLabel: string; cancelLabel: string; altLabel?: string }): Promise<ConfirmResult> {
   const modal = document.getElementById('confirmModal');
-  if (!modal) return Promise.resolve(window.confirm(opts.body));
-  closeConfirmModal(false); // предыдущий вопрос, если был, считаем отменённым
+  if (!modal) return Promise.resolve(window.confirm(opts.body) ? 'ok' : 'cancel');
+  closeConfirmModal('cancel'); // предыдущий вопрос, если был, считаем отменённым
   const set = (id: string, text: string) => {
     const el = document.getElementById(id);
     if (el) el.textContent = text;
@@ -189,6 +191,11 @@ export function askConfirm(opts: { title: string; body: string; okLabel: string;
   set('confirmModalBody', opts.body);
   set('confirmModalOkBtn', opts.okLabel);
   set('confirmModalCancelBtn', opts.cancelLabel);
+  const alt = document.getElementById('confirmModalAltBtn');
+  if (alt) {
+    alt.textContent = opts.altLabel || '';
+    alt.classList.toggle('hidden', !opts.altLabel);
+  }
   modal.classList.remove('hidden');
   modal.classList.add('flex');
   document.getElementById('confirmModalCancelBtn')?.focus();
@@ -197,11 +204,16 @@ export function askConfirm(opts: { title: string; body: string; okLabel: string;
   });
 }
 
+/** Да/нет: true, если нажали главную кнопку. */
+export async function askConfirm(opts: { title: string; body: string; okLabel: string; cancelLabel: string }): Promise<boolean> {
+  return (await askChoice(opts)) === 'ok';
+}
+
 export function isConfirmModalOpen(): boolean {
   return confirmResolve !== null;
 }
 
-export function closeConfirmModal(ok: boolean): void {
+export function closeConfirmModal(result: ConfirmResult): void {
   const modal = document.getElementById('confirmModal');
   if (modal) {
     modal.classList.add('hidden');
@@ -209,7 +221,7 @@ export function closeConfirmModal(ok: boolean): void {
   }
   const resolve = confirmResolve;
   confirmResolve = null;
-  resolve?.(ok);
+  resolve?.(result);
 }
 
 export function renderShell(): void {

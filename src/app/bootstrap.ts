@@ -28,7 +28,7 @@ export function bootstrap(): void {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (isConfirmModalOpen()) {
-        closeConfirmModal(false);
+        closeConfirmModal('cancel');
         return;
       }
       const m = document.getElementById('infoModal');
@@ -48,7 +48,7 @@ export function bootstrap(): void {
     const target = e.target as HTMLElement | null;
     // Клик по затемнению вокруг окна подтверждения = «Отмена».
     if (target?.id === 'confirmModal') {
-      closeConfirmModal(false);
+      closeConfirmModal('cancel');
       return;
     }
     const navEl = target?.closest?.('[data-navigate]') as HTMLElement | null;
@@ -87,8 +87,9 @@ export function bootstrap(): void {
       else if (action === 'logout') {
         void import('../features/auth/index.js').then((m) => m.logoutUser());
       } else if (action === 'about-scene') setAboutScene(Number(actionEl.dataset.scene));
-      else if (action === 'confirm-ok') closeConfirmModal(true);
-      else if (action === 'confirm-cancel') closeConfirmModal(false);
+      else if (action === 'confirm-ok') closeConfirmModal('ok');
+      else if (action === 'confirm-cancel') closeConfirmModal('cancel');
+      else if (action === 'confirm-alt') closeConfirmModal('alt');
       else if (action === 'close-modal') closeInfoModal();
       else if (action === 'close-modal-backdrop') closeInfoModal();
       else if (action === 'retry-from-error') {

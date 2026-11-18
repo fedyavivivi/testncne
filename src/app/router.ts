@@ -20,7 +20,7 @@ export function retryFromError(): void {
 // Рендеры грузятся динамически, чтобы features могли статически импортировать navigateTo без цикла на этапе загрузки.
 export async function navigateTo(screenId: ScreenId, withLoader = true): Promise<void> {
   // Открытое окно подтверждения относится к старому экрану (например, таймер экзамена вышел) — закрываем как «Отмена».
-  closeConfirmModal(false);
+  closeConfirmModal('cancel');
   if (screenId === 'admin' && !isAdminUser()) {
     openInfoModal('admin');
     const tt = document.getElementById('infoModalTitle');

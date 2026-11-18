@@ -8,7 +8,8 @@ import { isSafeImageUrl } from '../../shared/utils/validation.js';
 import { getActiveTestQuestions } from '../../shared/examRules.js';
 import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { updateExamTimer } from '../exam/index.js';
-import { askConfirm } from '../../components/layout/shell.js';
+import { askConfirm, askChoice } from '../../components/layout/shell.js';
+import { saveCollectionProgress, clearCollectionProgress } from '../../app/progress.js';
 
 export function selectAnswer(optIdx: number): void {
   state.answers[state.currentQuestionIndex] = optIdx;
@@ -72,6 +73,8 @@ function confirmFinish(body: string): Promise<boolean> {
 
 // После завершения сразу открываем разбор ошибок.
 function finishAttempt(): void {
+  // Попытка завершена — сохранённый прогресс сборника больше не нужен.
+  if (state.testMode === 'collection') clearCollectionProgress(state.activeCollectionId);
   state.showMistakes = true;
   void navigateTo('result');
 }
@@ -93,10 +96,27 @@ export async function handleExitTest(): Promise<void> {
     }
     return;
   }
+  // Сборник: если ответы уже есть — спрашиваем, сохранить ли их, чтобы продолжить позже.
+  const questions = getActiveTestQuestions();
+  const answered = questions.filter((_, i) => state.answers[i] !== null && state.answers[i] !== undefined).length;
+  if (answered > 0) {
+    const choice = await askChoice({
+      title: t('exitSaveTitle'),
+      body: tf('exitSaveBody', { n: answered, total: questions.length }),
+      okLabel: t('exitSaveYes'),
+      altLabel: t('exitSaveNo'),
+      cancelLabel: t('exitSaveStay'),
+    });
+    if (choice === 'cancel' || state.currentScreen !== 'test') return;
+    if (choice === 'ok') saveCollectionProgress();
+    else clearCollectionProgress(state.activeCollectionId);
+  }
   void navigateTo('collections');
 }
 
 export function restartTest(): void {
+  // «Пройти ещё раз» — новая попытка, старый сохранённый прогресс больше не нужен.
+  if (state.testMode === 'collection') clearCollectionProgress(state.activeCollectionId);
   state.currentQuestionIndex = 0;
   state.answers = {};
   state.attemptStartedAt = Date.now();
