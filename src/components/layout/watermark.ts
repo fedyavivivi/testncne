@@ -3,6 +3,7 @@
 // Полностью защитить нельзя (знак можно убрать через инструменты разработчика), но обычный скриншот
 // или фото экрана телефона его сохраняют.
 import { state } from '../../app/store.js';
+import { setContentProtection } from './contentProtection.js';
 
 const SCREENS_WITH_QUESTIONS = new Set(['test', 'result']);
 const ID = 'userWatermark';
@@ -82,6 +83,9 @@ function hide(): void {
 /** Показать или спрятать знак по текущему экрану и пользователю. Вызывать при смене экрана и входе/выходе. */
 export function updateWatermark(): void {
   if (typeof document === 'undefined') return;
-  if (SCREENS_WITH_QUESTIONS.has(state.currentScreen)) show();
+  const on = SCREENS_WITH_QUESTIONS.has(state.currentScreen);
+  if (on) show();
   else hide();
+  // Запрет копирования/печати и пелена при скриншоте — на тех же экранах.
+  setContentProtection(on);
 }

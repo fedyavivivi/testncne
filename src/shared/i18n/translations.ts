@@ -454,3 +454,17 @@ Object.assign(I18N.en, {
   vipUntilDate: 'until {date}', adminSuffix: 'admin', loading: 'Loading…', closeLabel: 'Close', navLabel: 'Sections', infoTitle: 'Information',
   errNoAccess: 'No access. Please sign in again.', errBlocked: 'This account is blocked. Contact the administrator.',
 });
+
+// Защита вопросов: пелена при скриншоте / уходе со вкладки, запрет печати
+Object.assign(I18N.ru, {
+  shieldTitle: 'Вопрос скрыт', shieldText: 'Копировать и делать скриншоты вопросов нельзя. На каждом скриншоте есть ваш ID — по нему аккаунт блокируется. Вернитесь в окно, чтобы продолжить.',
+  printBlocked: 'Печать вопросов запрещена.',
+});
+Object.assign(I18N.kk, {
+  shieldTitle: 'Сұрақ жасырылды', shieldText: 'Сұрақтарды көшіруге және скриншот жасауға болмайды. Әр скриншотта сіздің ID бар — сол арқылы аккаунт бұғатталады. Жалғастыру үшін терезеге оралыңыз.',
+  printBlocked: 'Сұрақтарды басып шығаруға тыйым салынған.',
+});
+Object.assign(I18N.en, {
+  shieldTitle: 'Question hidden', shieldText: 'Copying and screenshots of questions are not allowed. Every screenshot carries your ID, and the account gets blocked. Return to the window to continue.',
+  printBlocked: 'Printing questions is not allowed.',
+});
