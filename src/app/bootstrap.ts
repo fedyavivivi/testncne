@@ -6,9 +6,10 @@ import { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE, typ
 import { refreshCatalog, applyUser, errorText } from './session.js';
 import { navigateTo } from './router.js';
 import { initAboutShowcase, setAboutScene } from '../components/landing/aboutShowcase.js';
+import { initProgressAutosave } from './progress.js';
 import { renderShell, toggleTheme, setLocale, closeInfoModal, openInfoModal, closeConfirmModal, isConfirmModalOpen, dismissSignupHint } from '../components/layout/shell.js';
 import { t } from '../shared/i18n/index.js';
-import type { Locale } from './store.js';
+import type { Locale, ScreenId } from './store.js';
 
 export function bootstrap(): void {
   // Порядок важен: сначала localStorage, потом миграция dentistry -> медицина, потом рендер оболочки.
@@ -23,6 +24,7 @@ export function bootstrap(): void {
   dropLegacyBrowserData();
   renderShell();
   initAboutShowcase();
+  initProgressAutosave();
   void initFromServer();
 
   document.addEventListener('keydown', (e) => {
@@ -54,7 +56,13 @@ export function bootstrap(): void {
     const navEl = target?.closest?.('[data-navigate]') as HTMLElement | null;
     if (navEl) {
       e.preventDefault();
-      void navigateTo(navEl.dataset.navigate as never, true);
+      const dest = navEl.dataset.navigate as ScreenId;
+      // Уходим с идущего теста через меню или логотип — сначала спрашиваем (сохранить ответы / завершить симулятор).
+      if (state.currentScreen === 'test' && dest !== 'test') {
+        void import('../features/test/index.js').then((m) => m.handleExitTest(dest));
+        return;
+      }
+      void navigateTo(dest, true);
       return;
     }
     const localeEl = target?.closest?.('[data-locale]') as HTMLElement | null;
@@ -106,6 +114,7 @@ export function bootstrap(): void {
         if (mode === 'register') dismissSignupHint();
         state.authMode = mode;
         if (state.currentScreen === 'auth') void import('../features/auth/index.js').then((m) => m.setAuthMode(mode));
+        else if (state.currentScreen === 'test') void import('../features/test/index.js').then((m) => m.handleExitTest('auth'));
         else void navigateTo('auth', true);
       } else if (action === 'dismiss-signup-hint') {
         dismissSignupHint();

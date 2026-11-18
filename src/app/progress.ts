@@ -98,6 +98,20 @@ export function restoreCollectionProgress(collectionId: string): boolean {
   return true;
 }
 
+// Страница ушла в фон или закрывается, пока идёт сборник (переключили приложение на телефоне,
+// закрыли вкладку, обновили страницу): сохраняем молча — браузер может выгрузить страницу,
+// и без этого ответы пропали бы. При следующем открытии сборника спросим «Продолжить / Начать заново».
+function autosave(): void {
+  if (state.currentScreen === 'test' && state.testMode === 'collection') saveCollectionProgress();
+}
+
+export function initProgressAutosave(): void {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') autosave();
+  });
+  window.addEventListener('pagehide', autosave);
+}
+
 export function clearCollectionProgress(collectionId: string | null | undefined): void {
   if (!collectionId) return;
   try {

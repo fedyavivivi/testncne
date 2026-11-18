@@ -1,6 +1,6 @@
 // Порция 3. Тест: рендер вопроса, выбор ответа, навигация, финиш, рестарт.
 // 1:1 из монолита, только onclick/setAttribute('onclick') -> data-action.
-import { state } from '../../app/store.js';
+import { state, type ScreenId } from '../../app/store.js';
 import { navigateTo } from '../../app/router.js';
 import { t, tf, x, qt } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
@@ -89,7 +89,10 @@ function scrollQuestionIntoView(): void {
   }
 }
 
-export async function handleExitTest(): Promise<void> {
+// Выход из теста: кнопка «Выйти», а также переход по меню сверху, логотипу, «Войти» —
+// раньше меню уводило с теста молча, и ответы пропадали.
+// target — куда идти после выхода из сборника (у симулятора выход = завершение, идём на результат).
+export async function handleExitTest(target: ScreenId = 'collections'): Promise<void> {
   if (state.testMode === 'exam') {
     if ((await confirmFinish(t('examExitConfirm'))) && state.currentScreen === 'test') {
       void navigateTo('result', false);
@@ -111,7 +114,7 @@ export async function handleExitTest(): Promise<void> {
     if (choice === 'ok') saveCollectionProgress();
     else clearCollectionProgress(state.activeCollectionId);
   }
-  void navigateTo('collections');
+  void navigateTo(target);
 }
 
 export function restartTest(): void {
