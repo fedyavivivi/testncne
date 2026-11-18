@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23a3401b'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='white'/%3E%3C/svg%3E" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f4ef" />
+    <meta name="description" content="MedAccred — подготовка к НЦНЭ для студентов-медиков: сборники вопросов на казахском и русском, симулятор экзамена на 150 вопросов и разбор ошибок." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..700&family=Literata:opsz,wght@7..72,500..800&display=swap" rel="stylesheet" />
+    <title>MedAccred — подготовка к НЦНЭ</title>
+  </head>
+  <body>
+    <noscript><div style="padding:16px;background:#fff3cd;border:1px solid #e6c200;font-family:Arial">Для работы MedAccred нужен включённый JavaScript. · MedAccred жұмыс істеуі үшін JavaScript қосулы болуы керек. · MedAccred needs JavaScript enabled.</div></noscript>
+    <div id="loadingOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/40 p-4">
+      <div class="classic-box max-w-xs w-full text-center space-y-2">
+        <div class="mx-auto w-9 h-9 rounded-full border-[3px] border-[color:var(--brand-soft)] border-t-[color:var(--brand)] animate-spin"></div>
+        <p id="loadingText" class="font-bold text-sm text-[color:var(--text-primary)]">Загрузка экрана...</p>
+        <p id="loadingSubText" class="text-xs text-[color:var(--text-muted)]">Синхронизация данных MedAccred</p>
+      </div>
+    </div>
+
+    <div id="infoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle" data-action="close-modal-backdrop">
+      <div class="classic-box max-w-lg w-full space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <h3 id="infoModalTitle" class="font-bold text-base text-[color:var(--text-primary)]">Информация</h3>
+          <button type="button" id="infoModalCloseBtn" data-action="close-modal" class="icon-btn" aria-label="Закрыть">✕</button>
+        </div>
+        <p id="infoModalBody" class="text-sm text-[color:var(--text-muted)] leading-relaxed"></p>
+        <div class="pt-1 flex justify-end">
+          <button type="button" id="infoModalOkBtn" data-action="close-modal" class="btn-primary-classic">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="portal-wrapper">
+      <header class="topbar">
+        <div class="page-container">
+          <div class="topbar-row">
+            <button type="button" data-navigate="landing" class="portal-logo" aria-label="MedAccred">
+              <span class="brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" /></svg>
+              </span>
+              <span>
+                MedAccred
+                <span id="headerSubtitle" class="brand-tagline">Портал подготовки студентов-медиков к НЦНЭ</span>
+              </span>
+            </button>
+
+            <div class="topbar-tools">
+              <div id="localeSwitcher" class="segmented"></div>
+              <button id="themeToggleBtn" type="button" data-action="toggle-theme" aria-label="Toggle theme" class="icon-btn">☾</button>
+              <div id="headerAuthControls" class="flex items-center gap-2"></div>
+            </div>
+          </div>
+          <!-- Вторая строка: разделы и статус подписки -->
+          <nav id="portalNav" class="portal-nav" aria-label="Разделы">
+            <div class="nav-links">
+              <button type="button" data-navigate="landing" class="nav-link-btn" id="navBtnLanding">Главная</button>
+              <button type="button" data-navigate="collections" class="nav-link-btn" id="navBtnCollections">Сборники</button>
+              <button type="button" data-navigate="exam" class="nav-link-btn" id="navBtnExam">Симулятор экзамена</button>
+              <button type="button" data-navigate="payment" class="nav-link-btn" id="navBtnPayment">Подписка</button>
+              <button type="button" data-navigate="admin" class="nav-link-btn" id="navBtnAdmin">Админка</button>
+            </div>
+            <span id="headerSubBadge" class="sub-chip"></span>
+          </nav>
+        </div>
+      </header>
+
+      <div class="content-area" id="contentArea">
+        <main id="appRoot" class="portal-main page-container">
+          <section id="screen-error" class="screen-view hidden space-y-4">
+            <div class="classic-box border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/30 space-y-3 max-w-2xl mx-auto">
+              <span class="license-badge bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">503 · Connection error</span>
+              <h1 id="errorHeading" class="font-bold text-xl text-red-800 dark:text-red-300">Ошибка загрузки данных</h1>
+              <p id="errorDesc" class="text-sm text-[color:var(--text-primary)] leading-relaxed">
+                Не удалось получить ответ от сервера. Проверьте подключение к интернету и повторите попытку.
+              </p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button type="button" id="errorRetryBtn" data-action="retry-from-error" class="btn-primary-classic">Повторить</button>
+                <button type="button" id="errorHomeBtn" data-navigate="landing" class="btn-classic">На главную</button>
+              </div>
+            </div>
+          </section>
+
+          <section id="screen-landing" class="screen-view space-y-12 sm:space-y-16">
+            <!-- Hero -->
+            <div class="hero">
+              <div>
+                <span class="hero-kicker" data-x="heroEyebrow">НЦНЭ · медицина и педиатрия</span>
+                <h1 id="landingHeroTitle" class="hero-title">Подготовка студентов-медиков к НЦНЭ</h1>
+                <p id="landingHeroDesc" class="hero-desc">
+                  Сборники по 50 вопросов, полный симулятор на 150 и разбор каждой ошибки. На казахском и русском.
+                </p>
+                <div class="hero-actions">
+                  <button type="button" id="landingStartBtn" data-action="start-preparation" class="btn-primary-classic btn-lg">Начать подготовку »</button>
+                  <button type="button" id="landingExamBtn" data-navigate="exam" class="text-link"><span data-x="heroExamBtn">Симулятор экзамена</span></button>
+                </div>
+                <p class="hero-note" data-x="heroNote">Пробники бесплатны и открываются без регистрации.</p>
+              </div>
+
+              <!-- Факты об экзамене: таблица, а не плитки -->
+              <dl class="facts">
+                <div><dt>150</dt><dd data-x="stat1Label">вопросов в симуляторе, как на экзамене</dd></div>
+                <div><dt>180</dt><dd data-x="stat4Label">минут на весь тест, с таймером</dd></div>
+                <div><dt>ҚАЗ · RU</dt><dd data-x="stat2Label">язык переключается во время теста</dd></div>
+                <div><dt>0 ₸</dt><dd data-x="stat3Label">за пробные сборники</dd></div>
+              </dl>
+            </div>
+
+            <!-- О проекте -->
+            <div class="about-card">
+              <div>
+                <span class="eyebrow" data-x="aboutEyebrow">О проекте</span>
+                <h2 class="about-title" data-x="aboutTitle">Сделано студентами для студентов</h2>
+                <p class="about-text" data-x="aboutText1">Мы сами недавно готовились к НЦНЭ.</p>
+                <p class="about-text" data-x="aboutText2">Сайт не заменяет учебники и лекции.</p>
+                <p class="about-sign" data-x="aboutSign">Команда MedAccred</p>
+              </div>
+              <ul class="plain-list">
+                <li data-x="aboutPoint1"></li>
+                <li data-x="aboutPoint2"></li>
+                <li data-x="aboutPoint3"></li>
+              </ul>
+            </div>
+
+            <!-- Что есть на сайте -->
+            <div>
+              <h2 id="benefitsHeading" class="section-heading">Что есть на MedAccred</h2>
+              <ol class="num-list">
+                <li><span class="n">01</span><h3 id="adv1Title">Вопросы в формате НЦНЭ</h3><p id="adv1Desc"></p></li>
+                <li><span class="n">02</span><h3 id="adv2Title">Симулятор экзамена</h3><p id="adv2Desc"></p></li>
+                <li><span class="n">03</span><h3 id="adv3Title">Разбор ошибок</h3><p id="adv3Desc"></p></li>
+              </ol>
+            </div>
+
+            <!-- Как начать + тариф -->
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-10 lg:gap-14 items-start">
+              <div class="lg:col-span-3">
+                <h2 class="section-heading" data-x="howTitle">Как начать</h2>
+                <ol class="num-list compact">
+                  <li><span class="n">1</span><h3 data-x="how1Title"></h3><p data-x="how1Desc"></p></li>
+                  <li><span class="n">2</span><h3 data-x="how2Title"></h3><p data-x="how2Desc"></p></li>
+                  <li><span class="n">3</span><h3 data-x="how3Title"></h3><p data-x="how3Desc"></p></li>
+                </ol>
+              </div>
+
+              <div class="lg:col-span-2">
+                <div class="classic-box flex flex-col gap-4">
+                  <div>
+                    <span id="tariffBadgeLabel" class="license-badge">Тариф</span>
+                    <div id="tariffTitle" class="font-display font-bold text-xl mt-2">Полный доступ к тестам</div>
+                    <div class="mt-1"><span id="tariffPrice" class="font-display text-4xl font-bold">4 990 ₸</span><span id="tariffPerMonth" class="text-sm text-[color:var(--text-muted)]"> / мес</span></div>
+                  </div>
+                  <ul class="tariff-list">
+                    <li id="tariffFeat1"></li>
+                    <li id="tariffFeat2"></li>
+                    <li id="tariffFeat3"></li>
+                  </ul>
+                  <button type="button" id="landingPayBtn" data-navigate="payment" class="btn-primary-classic w-full">Оплатить</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="screen-collections" class="screen-view hidden space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h1 id="collectionsHeading" class="font-extrabold text-2xl tracking-tight text-[color:var(--text-primary)]">Выберите сборник</h1>
+              <button type="button" id="collectionsBackBtn" data-navigate="landing" class="btn-classic">← На главную</button>
+            </div>
+            <div id="collectionsNoticeBox" class="hidden border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-900 dark:text-amber-200"></div>
+            <div id="specialtyTabsContainer" class="flex flex-wrap items-center gap-1.5 empty:hidden"></div>
+            <div id="collectionsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </section>
+
+          <section id="screen-auth" class="screen-view hidden space-y-5">
+            <div class="flex items-center justify-between gap-3 max-w-md mx-auto">
+              <h1 id="authHeading" class="font-extrabold text-2xl tracking-tight text-[color:var(--text-primary)]">Вход в аккаунт</h1>
+              <button type="button" id="authBackBtn" data-navigate="landing" class="btn-classic">← На главную</button>
+            </div>
+            <div class="classic-box max-w-md mx-auto space-y-4">
+              <div class="tab-group">
+                <button type="button" id="authTabLogin" data-action="set-auth-mode" data-mode="login" class="classic-tab active flex-1">Вход</button>
+                <button type="button" id="authTabRegister" data-action="set-auth-mode" data-mode="register" class="classic-tab flex-1">Регистрация</button>
+              </div>
+              <div id="authErrorBox" class="hidden border border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-800 dark:text-red-200">
+                <strong>!</strong> <span id="authErrorText">Неверный email или пароль.</span>
+              </div>
+              <form id="authForm" class="space-y-4" novalidate>
+                <div id="authNameRow" class="hidden">
+                  <label id="authNameLabel" for="authName" class="block text-sm font-semibold mb-1.5">Имя</label>
+                  <input id="authName" type="text" maxlength="60" placeholder="Айгерим" autocomplete="name" class="classic-input w-full" />
+                </div>
+                <div>
+                  <label id="authEmailLabel" for="authEmail" class="block text-sm font-semibold mb-1.5">Email или логин</label>
+                  <input id="authEmail" type="text" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="student@mail.kz" autocomplete="username" class="classic-input w-full" />
+                </div>
+                <div>
+                  <label id="authPasswordLabel" for="authPassword" class="block text-sm font-semibold mb-1.5">Пароль</label>
+                  <input id="authPassword" type="password" placeholder="••••••••" autocomplete="current-password" class="classic-input w-full" />
+                  <p id="authPasswordHint" class="hidden text-xs text-[color:var(--text-muted)] mt-1.5">Минимум 8 символов.</p>
+                </div>
+                <div id="authPassword2Row" class="hidden">
+                  <label id="authPassword2Label" for="authPassword2" class="block text-sm font-semibold mb-1.5">Повторите пароль</label>
+                  <input id="authPassword2" type="password" placeholder="••••••••" autocomplete="new-password" class="classic-input w-full" />
+                </div>
+                <button id="authSubmitBtn" type="submit" class="btn-primary-classic btn-lg w-full">Войти</button>
+                <button id="authForgotBtn" type="button" data-action="forgot-password" class="block mx-auto text-sm underline text-[color:var(--text-muted)] bg-transparent border-0 cursor-pointer">Забыли пароль?</button>
+              </form>
+              <p id="authDeviceNote" class="text-xs text-[color:var(--text-muted)] border-t border-[color:var(--sub-border)] pt-3">Один аккаунт — одно устройство: при входе на новом устройстве на старом произойдёт выход.</p>
+            </div>
+          </section>
+
+          <section id="screen-payment" class="screen-view hidden space-y-5">
+            <div class="flex items-center justify-between gap-3 max-w-lg mx-auto">
+              <h1 id="paymentHeading" class="font-extrabold text-2xl tracking-tight text-[color:var(--text-primary)]">Оплата подписки</h1>
+              <button type="button" id="paymentBackBtn" data-navigate="landing" class="btn-classic">← Назад</button>
+            </div>
+            <div class="classic-box max-w-lg mx-auto space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div id="paymentPlanTitle" class="font-bold text-lg text-[color:var(--text-primary)]">Полный доступ к тестам</div>
+                  <div id="paymentPlanDuration" class="text-sm font-semibold text-[color:var(--accent)] mt-0.5">Срок доступа: 30 дней</div>
+                </div>
+                <div id="paymentPrice" class="font-extrabold text-2xl tracking-tight text-[color:var(--text-primary)] whitespace-nowrap">4 990 ₸</div>
+              </div>
+              <div class="border-t border-[color:var(--sub-border)] pt-3">
+                <div id="paymentIncludedLabel" class="text-sm font-bold mb-2">Что входит:</div>
+                <ul class="space-y-1.5 text-sm text-[color:var(--text-muted)]">
+                  <li id="paymentInc1">• Полный банк тестов для подготовки к НЦНЭ</li>
+                  <li id="paymentInc2">• Режим тренировки с быстрой навигацией по всем вопросам</li>
+                  <li id="paymentInc3">• Подробный разбор ошибок после завершения теста</li>
+                </ul>
+              </div>
+              <div id="paymentStatusBox" class="p-3 border text-sm"></div>
+            </div>
+          </section>
+
+          <section id="screen-exam" class="screen-view hidden space-y-5">
+            <div class="classic-box space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="max-w-2xl">
+                  <span id="examBadge" class="license-badge">Реальный экзамен</span>
+                  <h1 id="examTitle" class="font-extrabold text-2xl tracking-tight text-[color:var(--text-primary)] mt-2">Симулятор реального экзамена</h1>
+                  <p id="examDesc" class="text-sm text-[color:var(--text-muted)] mt-2 leading-relaxed">
+                    150 вопросов за 180 минут — как на настоящем НЦНЭ. Каждый симулятор собран из 3 обычных сборников по 50 вопросов.
+                    Выберите симулятор и проходите без пауз, как на экзамене.
+                  </p>
+                </div>
+                <button type="button" id="examBackBtn" data-navigate="collections" class="btn-classic">← К сборникам по 50</button>
+              </div>
+              <div class="classic-box-alt text-sm flex flex-wrap gap-x-4 gap-y-1">
+                <span><b>150</b> <span id="examFactQuestions">вопросов</span></span><span class="text-[color:var(--text-muted)]">•</span><span><b id="examFactMinutes">180 минут</b></span><span class="text-[color:var(--text-muted)]">•</span><span><b id="examFactParts">3 сборника × 50</b></span><span class="text-[color:var(--text-muted)]">•</span><span id="examFactReview">Разбор ошибок — после финиша</span>
+              </div>
+            </div>
+            <div id="examNoticeBox" class="hidden classic-box-alt text-sm text-[color:var(--text-muted)]"></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="examSpecialtyTabs" class="flex flex-wrap gap-1 empty:hidden"></div>
+            </div>
+            <div id="examBundlesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </section>
+
+          <section id="screen-test" class="screen-view hidden space-y-3 max-w-4xl mx-auto">
+            <div id="examTimerBar" class="hidden classic-box-alt flex flex-wrap items-center justify-between gap-2 border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30">
+              <div class="flex items-center gap-2 text-sm font-bold text-red-800 dark:text-red-200">
+                <span><span id="examTimerTitle">Симулятор реального экзамена</span></span>
+                <span id="examTimerText" class="px-2.5 py-0.5 bg-red-600 text-white tabular-nums">03:00:00</span>
+              </div>
+              <span id="examTimerHint" class="text-xs text-red-800 dark:text-red-200">150 вопросов · 180 минут · время выйдет — тест завершится автоматически</span>
+            </div>
+            <div class="classic-box-alt flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="testProgressText" class="font-bold text-sm text-[color:var(--text-primary)]">Вопрос 1 из 20</span>
+                <span id="answerStatusBadge" class="px-2 py-0.5 border text-[11px] font-bold"></span>
+              </div>
+              <button type="button" id="testExitBtn" data-action="exit-test" class="btn-classic">Выйти</button>
+            </div>
+            <div class="classic-box p-3">
+              <div id="questionNumberGrid" class="grid grid-cols-6 sm:grid-cols-10 gap-1.5 max-h-40 overflow-y-auto p-0.5"></div>
+            </div>
+            <div class="classic-box space-y-4">
+              <h2 id="testQuestionText" class="font-bold text-[color:var(--text-primary)] whitespace-pre-line"></h2>
+              <div id="testQuestionImageWrap" class="hidden border border-[color:var(--sub-border)] bg-[color:var(--panel-alt)] p-2 text-center">
+                <img id="testQuestionImage" src="" alt="Иллюстрация к вопросу" class="max-h-72 max-w-full h-auto mx-auto rounded-lg" />
+              </div>
+              <div id="testOptionsContainer" class="space-y-2"></div>
+              <div id="testUnansweredWarning" class="hidden border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-900 dark:text-amber-200">
+                <strong>!</strong> <span id="testUnansweredText">Ответ не выбран.</span>
+              </div>
+              <div class="pt-3 border-t border-[color:var(--sub-border)] flex items-center justify-between gap-2">
+                <button type="button" id="testPrevBtn" data-action="prev-question" class="btn-classic">&laquo; Назад</button>
+                <button type="button" id="testNextBtn" data-action="next-question" class="btn-primary-classic px-6">Далее &raquo;</button>
+              </div>
+            </div>
+          </section>
+
+          <section id="screen-result" class="screen-view hidden space-y-4 max-w-4xl mx-auto">
+            <div class="classic-box text-center space-y-3 py-8">
+              <div id="resultOverline" class="inline-flex px-3 py-1 rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent)] text-xs font-bold uppercase tracking-wide">Тестирование завершено</div>
+              <h1 id="resultScoreHeading" class="font-extrabold text-3xl tracking-tight text-[color:var(--text-primary)]">Правильно 18 из 20</h1>
+              <p id="resultSubtext" class="text-sm text-[color:var(--text-muted)]">Результат тестирования по выбранному сборнику.</p>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+                <button type="button" id="resultRetryBtn" data-action="restart-test" class="btn-primary-classic">Пройти ещё раз</button>
+                <button type="button" id="toggleMistakesBtn" data-action="toggle-mistakes" class="btn-classic">Разбор ошибок</button>
+                <button type="button" id="resultHomeBtn" data-navigate="landing" class="btn-classic">На главную</button>
+              </div>
+            </div>
+            <div id="mistakesReviewContainer" class="hidden space-y-3"></div>
+          </section>
+
+          <section id="screen-admin" class="screen-view hidden space-y-4">
+            <div id="adminRoot"></div>
+          </section>
+        </main>
+      </div>
+
+      <footer class="portal-footer">
+        <div class="page-container space-y-4">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-white font-bold">
+              <span class="brand-mark" style="width: 28px; height: 28px; border-radius: 8px" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" /></svg>
+              </span>
+              MedAccred <span class="font-normal text-white/60">© 2024–2026</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+              <button type="button" id="footerOfferBtn" data-action="open-offer">Оферта</button>
+              <button type="button" id="footerPrivacyBtn" data-action="open-privacy">Политика конфиденциальности</button>
+              <button type="button" id="footerContactsBtn" data-action="open-contacts">Контакты</button>
+              <button type="button" id="footerAdminBtn" data-navigate="admin" class="font-bold">Админка →</button>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

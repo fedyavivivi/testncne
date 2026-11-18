@@ -1,0 +1,7 @@
+node_modules/
+# сборка сайта (npm run build) — то, что выкладывается на surge
+dist/
+# кэш TypeScript
+tsconfig.tsbuildinfo
+# личные настройки Claude Code на этом компьютере
+.claude/settings.local.json

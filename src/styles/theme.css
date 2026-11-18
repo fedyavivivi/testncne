@@ -1,0 +1,45 @@
+/* Цвета сайта. Светлая тема — :root / html.light, тёмная — html.dark.
+   Все компоненты берут цвета отсюда: меняйте здесь, а не по коду.
+   Правило: одно семейство фонов (тёплая «бумага»), один цвет текста, один акцент (терракота).
+   --accent — не второй бренд-цвет, а смысловой «зелёный»: бесплатно / готово / верно.
+   Контраст проверен по WCAG AA: текст ≥ 4.5:1 на --page-bg и --panel-bg. */
+:root,
+html.light {
+  color-scheme: light;
+  --page-bg: #f6f4ef;
+  --panel-bg: #fbfaf7;
+  --panel-alt: #efece5;
+  --panel-border: #dcd7cc;
+  --sub-border: #e7e3da;
+  --text-primary: #23211e; /* 14.6:1 на фоне */
+  --text-muted: #5d5850; /* 6.4:1 */
+  --brand: #a3401b; /* 5.9:1 на фоне, белый текст на нём — 6.4:1 */
+  --brand-strong: #85330f;
+  --brand-soft: #f3e3da;
+  --brand-border: #dcb4a2;
+  --accent: #2f6b45; /* 5.9:1 */
+  --accent-soft: #e2ece4;
+  --input-bg: #fffefb;
+  --topbar-bg: #f6f4ef;
+  --footer-bg: #23211e;
+}
+
+html.dark {
+  color-scheme: dark;
+  --page-bg: #171614;
+  --panel-bg: #1d1c19;
+  --panel-alt: #25231f;
+  --panel-border: #38352f;
+  --sub-border: #2c2a25;
+  --text-primary: #e9e5dc; /* 14:1 */
+  --text-muted: #a7a197; /* 6.9:1 */
+  --brand: #e48a63; /* 7:1, тёмный текст на нём — 7:1 */
+  --brand-strong: #eda283;
+  --brand-soft: rgba(228, 138, 99, 0.13);
+  --brand-border: rgba(228, 138, 99, 0.42);
+  --accent: #7fbf91; /* 8.6:1 */
+  --accent-soft: rgba(127, 191, 145, 0.13);
+  --input-bg: #141311;
+  --topbar-bg: #171614;
+  --footer-bg: #100f0e;
+}

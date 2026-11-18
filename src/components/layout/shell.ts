@@ -1,0 +1,294 @@
+// Порция 2. Оболочка: тема, язык, шапка, нав, футер, лоадер, модалка.
+// Все onclick из монолита заменены на data-action / data-navigate + делегирование в bootstrap.ts.
+// id сохранены.
+
+import { state, type Locale } from '../../app/store.js';
+import { t, x, tf, fmtDate } from '../../shared/i18n/index.js';
+import { escapeHtml } from '../../shared/utils/escape.js';
+import { formatPriceKzt } from '../../shared/config.js';
+
+export function applyTheme(): void {
+  const htmlEl = document.documentElement;
+  if (state.theme === 'dark') {
+    htmlEl.classList.remove('light');
+    htmlEl.classList.add('dark');
+  } else {
+    htmlEl.classList.remove('dark');
+    htmlEl.classList.add('light');
+  }
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) {
+    btn.textContent = state.theme === 'dark' ? '☀' : '☾';
+    btn.title = state.theme === 'dark' ? t('lightTheme') : t('darkTheme');
+  }
+}
+
+export function toggleTheme(): void {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  try {
+    localStorage.setItem('medaccred_theme', state.theme);
+  } catch {
+    /* ignore */
+  }
+  applyTheme();
+}
+
+export function renderLocaleSwitcher(): void {
+  const container = document.getElementById('localeSwitcher');
+  if (!container) return;
+  const locales: { code: Locale; label: string }[] = [
+    { code: 'ru', label: 'RU' },
+    { code: 'kk', label: 'ҚАЗ' },
+    { code: 'en', label: 'EN' },
+  ];
+  container.innerHTML = locales
+    .map((item) => {
+      const active = state.locale === item.code;
+      return `<button type="button" data-locale="${item.code}" class="seg-btn${active ? ' active' : ''}" aria-pressed="${active}">${item.label}</button>`;
+    })
+    .join('');
+}
+
+export function setLocale(locale: Locale): void {
+  state.locale = locale;
+  try {
+    localStorage.setItem('medaccred_locale', locale);
+  } catch {
+    /* ignore */
+  }
+  renderLocaleSwitcher();
+  applyLocale();
+}
+
+export function isAdminUser(): boolean {
+  return Boolean(state.isAuthenticated && state.currentUser?.role === 'admin');
+}
+
+export function renderLandingHeader(): void {
+  // Статус подписки показываем только вошедшим: гостю он ничего не говорит.
+  let badgeClass = '';
+  let badgeHtml = '';
+  if (state.isAuthenticated) {
+    if (state.subscriptionActive) {
+      const until = state.currentUser?.role === 'admin' ? '' : state.currentUser?.vipUntil ? ` · ${tf('vipUntilDate', { date: fmtDate(state.currentUser.vipUntil) })}` : '';
+      badgeClass = 'on';
+      badgeHtml = `<span class="dot"></span>${escapeHtml(t('subscriptionActive') + until)}`;
+    } else {
+      badgeClass = 'off';
+      badgeHtml = `<span class="dot"></span>${escapeHtml(t('subscriptionInactive'))}`;
+    }
+  }
+  const badge = document.getElementById('headerSubBadge');
+  if (badge) {
+    badge.className = `sub-chip ${badgeClass}`;
+    badge.innerHTML = badgeHtml;
+    badge.title = badge.textContent || '';
+  }
+  const authBox = document.getElementById('headerAuthControls');
+  if (authBox) {
+    if (state.isAuthenticated) {
+      const name = state.currentUser?.name || state.currentUserEmail;
+      const initial = escapeHtml((name || '?').trim().charAt(0).toUpperCase());
+      authBox.innerHTML = `<span class="flex items-center gap-2 min-w-0" title="${escapeHtml(state.currentUserEmail)}">
+          <span class="w-8 h-8 shrink-0 rounded-full grid place-items-center text-[13px] font-bold bg-[color:var(--brand-soft)] text-[color:var(--brand)]">${initial}</span>
+          <span id="headerAuthName" class="text-sm font-semibold text-[color:var(--text-primary)] truncate max-w-[140px]">${escapeHtml(name)}${state.currentUser?.role === 'admin' ? ` · ${escapeHtml(t('adminSuffix'))}` : ''}</span>
+        </span>
+        <button type="button" data-action="logout" class="btn-classic px-3 py-2 text-[13px]">${escapeHtml(t('logout'))}</button>`;
+    } else {
+      authBox.innerHTML = `<button type="button" data-navigate="auth" class="btn-primary-classic px-4 py-2">${escapeHtml(t('login'))}</button>`;
+    }
+  }
+  const showAdmin = isAdminUser();
+  document.querySelectorAll<HTMLElement>('#navBtnAdmin, #footerAdminBtn').forEach((el) => {
+    el.style.display = showAdmin ? '' : 'none';
+  });
+}
+
+export function showLoader(text: string, ms: number, cb?: () => void): void {
+  const overlay = document.getElementById('loadingOverlay');
+  const textEl = document.getElementById('loadingText');
+  if (textEl) textEl.textContent = text;
+  // flex — чтобы окно загрузки стояло по центру, а не в левом верхнем углу
+  if (overlay) overlay.classList.replace('hidden', 'flex');
+  window.setTimeout(() => {
+    if (overlay) overlay.classList.replace('flex', 'hidden');
+    cb?.();
+  }, ms);
+}
+
+export function openInfoModal(_kind: string): void {
+  const modal = document.getElementById('infoModal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+export function closeInfoModal(): void {
+  const modal = document.getElementById('infoModal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+export function renderShell(): void {
+  applyTheme();
+  renderLocaleSwitcher();
+  applyLocale();
+  renderLandingHeader();
+}
+
+export function applyLocale(): void {
+      document.documentElement.lang = state.locale;
+      const setText = (id: string, text: string): void => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+      const setHtml = (id: string, html: string): void => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+      };
+
+      setText('headerSubtitle', t('headerSubtitle'));
+
+      setText('loadingText', t('loadingScreen'));
+      setText('loadingSubText', t('loadingSub'));
+      setText('navBtnLanding', x('navHome'));
+      setText('navBtnCollections', x('navCollections'));
+      setText('navBtnPayment', x('navPayment'));
+      setText('navBtnAdmin', x('navAdmin'));
+      setText('benefitsHeading', x('benefitsHeading'));
+      setText('paymentHeading', t('paymentTitle'));
+      setText('paymentIncludedLabel', x('paymentIncluded'));
+      setText('paymentPlanDuration', x('paymentDuration'));
+      setText('tariffPrice', formatPriceKzt());
+      setText('paymentPrice', formatPriceKzt());
+      setText('paymentInc1', t('paymentInc1'));
+      setText('paymentInc2', t('paymentInc2'));
+      setText('paymentInc3', t('paymentInc3'));
+      setText('paymentDemoLabel', x('paymentDemo'));
+      setText('payDemoWait', x('payWait'));
+      setText('payDemoOk', x('paySuccess'));
+      setText('payDemoErr', x('payError'));
+      setText('errorRetryBtn', x('errorRetry'));
+      setText('errorHomeBtn', x('errorHome'));
+      setText('errorHeading', t('errorHeading'));
+      setText('errorDesc', t('errorDesc'));
+
+      setText('navBtnExam', t('navExam'));
+      setText('examBadge', t('examBadge'));
+      setText('examTitle', t('examTitle'));
+      setText('examDesc', t('examDesc'));
+      setText('examBackBtn', t('examBackBtn'));
+      setText('examFactQuestions', t('examFactQuestions'));
+      setText('examFactMinutes', t('examFactMinutes'));
+      setText('examFactParts', t('examFactParts'));
+      setText('examFactReview', t('examFactReview'));
+      setText('examTimerTitle', t('examTitle'));
+      setText('examTimerHint', t('examTimerHint'));
+      setText('testPrevBtn', t('testPrev'));
+      const setAttr = (id: string, attr: string, value: string): void => {
+        document.getElementById(id)?.setAttribute(attr, value);
+      };
+      setAttr('testQuestionImage', 'alt', t('questionImageAlt'));
+      setAttr('infoModalCloseBtn', 'aria-label', t('closeLabel'));
+      setAttr('portalNav', 'aria-label', t('navLabel'));
+
+      setHtml('landingHeroTitle', t('heroTitleHtml'));
+      setText('landingHeroDesc', t('heroDesc'));
+      setText('landingStartBtn', `${t('start')} »`);
+      setText('adv1Title', t('adv1Title'));
+      setText('adv1Desc', t('adv1Desc'));
+      setText('adv2Title', t('adv2Title'));
+      setText('adv2Desc', t('adv2Desc'));
+      setText('adv3Title', t('adv3Title'));
+      setText('adv3Desc', t('adv3Desc'));
+      setText('tariffBadgeLabel', t('tariffLabel'));
+      setText('tariffTitle', t('tariffTitle'));
+      setText('tariffPerMonth', ` ${t('perMonth')}`);
+      setText('tariffFeat1', t('tariffFeat1'));
+      setText('tariffFeat2', t('tariffFeat2'));
+      setText('tariffFeat3', t('tariffFeat3'));
+      setText('landingPayBtn', t('pay'));
+      setText('footerOfferBtn', t('offer'));
+      setText('footerPrivacyBtn', t('privacy'));
+      setText('footerContactsBtn', t('contacts'));
+      setText('footerAdminBtn', t('adminLink'));
+
+      setText('collectionsHeading', t('chooseCollection'));
+      setText('collectionsBackBtn', t('backHome'));
+
+      setText('authBackBtn', t('backHome'));
+      setText('authTabLogin', t('signIn'));
+      setText('authTabRegister', t('register'));
+      setText('authPasswordLabel', t('password'));
+
+      setText('paymentBackBtn', t('back'));
+      setText('paymentPlanTitle', t('tariffTitle'));
+      setText('paymentPayBtn', t('pay'));
+
+      setText('testExitBtn', x('testExit'));
+      setText('testUnansweredText', t('unansweredWarning'));
+
+      setText('resultOverline', t('testFinished'));
+      setText('resultRetryBtn', t('retry'));
+      setText('toggleMistakesBtn', t('mistakes'));
+      setText('resultHomeBtn', t('backHome'));
+
+      setText('adminBackBtn', t('backHome'));
+      setText('adminOverline', t('adminPanelOverline'));
+      setText('adminTitle', t('adminPanelTitle'));
+      setText('adminCollectionsHeading', t('collectionsSection'));
+      setText('adminCreateColTitle', t('createCollection'));
+      setText('adminColSpecLabel', t('specialty'));
+      setText('adminColFreeLabel', t('isFreeLabel'));
+      setText('adminColCreateBtn', t('create'));
+      setText('adminColThSpec', t('specialty'));
+      setText('adminColThCount', t('questionsCol'));
+      setText('adminColThAction', t('action'));
+      setText('adminAddHeading', t('addQuestionHeading'));
+      setText('adminCorrectLabel', t('correctAnswerLabel'));
+      setText('adminQTextLabel', t('questionText'));
+      setText('adminQOptionsLabel', t('optionsLabel'));
+      setText('adminQExplanationLabel', t('explanationLabel'));
+      setText('adminAddBtn', t('addQuestionBtn'));
+      setText('adminQuestionsHeading', t('questionsTableHeading'));
+      setText('adminFilterColLabel', `${t('collection')}:`);
+      setText('adminThQText', t('questionText'));
+      setText('adminThSpec2', t('specialty'));
+      setText('adminThCollections', t('collectionsCol'));
+      setText('adminThAction', t('action'));
+      setText('adminUsersHeading', t('usersTableHeading'));
+      setText('adminThSpec1', t('specialty'));
+      setText('adminThStatus', t('status'));
+      setText('adminThToggle', t('subToggleCol'));
+
+      // Тексты главной, размеченные data-x="ключ" (UI_EXTRA)
+      document.querySelectorAll<HTMLElement>('[data-x]').forEach((el) => {
+        el.textContent = x(el.dataset.x || '');
+      });
+
+      renderLocaleSwitcher();
+      renderLandingHeader();
+      applyTheme();
+    }
+
+    export function updateActiveNavHighlight(screenId: string): void {
+      const map: Record<string, string> = {
+        landing: 'navBtnLanding',
+        collections: 'navBtnCollections',
+        exam: 'navBtnExam',
+        test: state.testMode === 'exam' ? 'navBtnExam' : 'navBtnCollections',
+        result: state.testMode === 'exam' ? 'navBtnExam' : 'navBtnCollections',
+        payment: 'navBtnPayment',
+        admin: 'navBtnAdmin'
+      };
+      const activeId = map[screenId];
+      document.querySelectorAll<HTMLElement>('.nav-link-btn').forEach((btn) => {
+        btn.classList.toggle('active', Boolean(activeId) && btn.id === activeId);
+      });
+    }
+
+    
+export function triggerLoaderDemo(): void {
+  showLoader(t('loadingScreen'), 900);
+}

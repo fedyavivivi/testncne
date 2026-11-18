@@ -1,0 +1,244 @@
+// Порция 3. Bootstrap: init + делегирование.
+// Все клики — через data-navigate / data-action / data-locale / data-admin-*.
+// Никаких inline onclick.
+import { state, dropLegacyBrowserData } from './store.js';
+import { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE, type ServerUser } from './backend.js';
+import { refreshCatalog, applyUser, errorText } from './session.js';
+import { navigateTo } from './router.js';
+import { renderShell, toggleTheme, setLocale, closeInfoModal, openInfoModal } from '../components/layout/shell.js';
+import { t } from '../shared/i18n/index.js';
+import type { Locale } from './store.js';
+
+export function bootstrap(): void {
+  // Порядок важен: сначала localStorage, потом миграция dentistry -> медицина, потом рендер оболочки.
+  try {
+    const savedLocale = localStorage.getItem('medaccred_locale');
+    if (savedLocale === 'ru' || savedLocale === 'kk' || savedLocale === 'en') state.locale = savedLocale as Locale;
+    const savedTheme = localStorage.getItem('medaccred_theme');
+    if (savedTheme === 'dark' || savedTheme === 'light') state.theme = savedTheme;
+  } catch {
+    /* ignore */
+  }
+  dropLegacyBrowserData();
+  renderShell();
+  void initFromServer();
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const m = document.getElementById('infoModal');
+      if (m && !m.classList.contains('hidden')) closeInfoModal();
+      return;
+    }
+    // Карточка сборника: Enter / Space — как клик (в монолите handleCollectionCardKey).
+    const card = (e.target as HTMLElement | null)?.closest?.('[data-action="open-collection"]') as HTMLElement | null;
+    if (card && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      void import('../features/collections/index.js').then((m) => m.openCollection(card.dataset.collection || ''));
+    }
+  });
+
+  // Делегирование кликов
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    const navEl = target?.closest?.('[data-navigate]') as HTMLElement | null;
+    if (navEl) {
+      e.preventDefault();
+      void navigateTo(navEl.dataset.navigate as never, true);
+      return;
+    }
+    const localeEl = target?.closest?.('[data-locale]') as HTMLElement | null;
+    if (localeEl) {
+      setLocale(localeEl.dataset.locale as Locale);
+      // В монолите setLocale на экране входа перевызывал setAuthMode — иначе заголовок/кнопка остаются на старом языке.
+      if (state.currentScreen === 'auth') {
+        void import('../features/auth/index.js').then((m) => m.setAuthMode(state.authMode));
+      }
+      // В монолите setLocale на экране оплаты перевызывал renderPaymentScreen — иначе статус-бокс остаётся на старом языке.
+      if (state.currentScreen === 'payment') {
+        void import('../features/payment/index.js').then((m) => m.renderPaymentScreen());
+      }
+      // Вопросы двуязычные: при смене языка перерисовываем тест, результат и списки — иначе текст остаётся на старом языке.
+      if (state.currentScreen === 'test') {
+        void import('../features/test/index.js').then((m) => m.renderTestScreen());
+      } else if (state.currentScreen === 'result') {
+        void import('../features/result/index.js').then((m) => m.renderResultScreen());
+      } else if (state.currentScreen === 'collections') {
+        void import('../features/collections/index.js').then((m) => m.renderCollectionsScreen());
+      } else if (state.currentScreen === 'exam') {
+        void import('../features/exam/index.js').then((m) => m.renderExamScreen());
+      }
+      return;
+    }
+    const actionEl = target?.closest?.('[data-action]') as HTMLElement | null;
+    if (actionEl) {
+      const action = actionEl.dataset.action;
+      if (action === 'toggle-theme') toggleTheme();
+      else if (action === 'logout') {
+        void import('../features/auth/index.js').then((m) => m.logoutUser());
+      } else if (action === 'close-modal') closeInfoModal();
+      else if (action === 'close-modal-backdrop') closeInfoModal();
+      else if (action === 'retry-from-error') {
+        void import('./router.js').then((m) => m.retryFromError());
+      } else if (action === 'process-payment') {
+        void import('../features/payment/index.js').then((m) => m.processSubscriptionPayment());
+      } else if (action === 'set-payment-status') {
+        void import('../features/payment/index.js').then((m) => m.setPaymentStatus((actionEl.dataset.status as 'waiting' | 'success' | 'error') || 'waiting'));
+      } else if (action === 'forgot-password') {
+        void import('../features/auth/index.js').then((m) => m.forgotPassword());
+      } else if (action === 'set-auth-mode') {
+        void import('../features/auth/index.js').then((m) => m.setAuthMode((actionEl.dataset.mode === 'register' ? 'register' : 'login') as 'login' | 'register'));
+      } else if (action === 'open-offer') {
+        openInfoModal('offer');
+        const tt = document.getElementById('infoModalTitle');
+        if (tt) tt.textContent = t('offer');
+        const bb = document.getElementById('infoModalBody');
+        if (bb) bb.textContent = t('offer');
+      } else if (action === 'open-privacy') {
+        openInfoModal('privacy');
+        const tt = document.getElementById('infoModalTitle');
+        if (tt) tt.textContent = t('privacy');
+        const bb = document.getElementById('infoModalBody');
+        if (bb) bb.textContent = t('privacy');
+      } else if (action === 'open-contacts') {
+        openInfoModal('contacts');
+        const tt = document.getElementById('infoModalTitle');
+        if (tt) tt.textContent = t('contacts');
+        const bb = document.getElementById('infoModalBody');
+        if (bb) bb.textContent = t('contacts');
+      } else if (action === 'start-preparation') {
+        void import('../features/collections/index.js').then((m) => m.handleStartPreparation());
+      } else if (action === 'select-specialty') {
+        void import('../features/collections/index.js').then((m) => m.selectSpecialtyTab(actionEl.dataset.specialty || ''));
+      } else if (action === 'open-collection') {
+        void import('../features/collections/index.js').then((m) => m.openCollection(actionEl.dataset.collection || ''));
+      } else if (action === 'select-exam-specialty') {
+        void import('../features/exam/index.js').then((m) => m.selectExamSpecialtyTab(actionEl.dataset.specialty || ''));
+      } else if (action === 'open-exam-bundle') {
+        void import('../features/exam/index.js').then((m) => m.openExamBundle(actionEl.dataset.bundle || ''));
+      } else if (action === 'select-answer') {
+        void import('../features/test/index.js').then((m) => m.selectAnswer(Number(actionEl.dataset.option)));
+      } else if (action === 'jump-question') {
+        void import('../features/test/index.js').then((m) => m.jumpToQuestion(Number(actionEl.dataset.index)));
+      } else if (action === 'prev-question') {
+        void import('../features/test/index.js').then((m) => m.handlePrevQuestion());
+      } else if (action === 'next-question') {
+        void import('../features/test/index.js').then((m) => m.handleNextQuestion());
+      } else if (action === 'exit-test') {
+        void import('../features/test/index.js').then((m) => m.handleExitTest());
+      } else if (action === 'restart-test') {
+        void import('../features/test/index.js').then((m) => m.restartTest());
+      } else if (action === 'toggle-mistakes') {
+        void import('../features/result/index.js').then((m) => m.toggleMistakesReview());
+      }
+      return;
+    }
+  });
+
+  document.addEventListener('submit', (e) => {
+    const form = e.target as HTMLFormElement | null;
+    if (!form) return;
+    // preventDefault — синхронно, до динамического import(): иначе браузер успеет отправить форму и перезагрузить страницу.
+    if (form.id === 'authForm') {
+      e.preventDefault();
+      void import('../features/auth/index.js').then((m) => m.submitAuthForm(e));
+    }
+  });
+
+  // Firebase сообщает об изменениях профиля сразу (подписка на документ): выдали/забрали VIP,
+  // вошли с другого устройства, админ завершил все сеансы.
+  onSessionChange((ev) => void handleSessionEvent(ev.user, ev.reason));
+  // VIP мог истечь, пока вкладка открыта: пересчитываем при возвращении на вкладку.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.currentUser) void handleSessionEvent(state.currentUser);
+  });
+}
+
+async function handleSessionEvent(user: ServerUser | null, reason?: 'replaced' | 'revoked'): Promise<void> {
+  if (!user) {
+    if (!state.isAuthenticated) return;
+    await handleSignedOut(reason);
+    return;
+  }
+  const prev = state.currentUser;
+  const hadVip = state.subscriptionActive;
+  const wasAdmin = prev?.role === 'admin';
+  // vipActive считается по часам браузера: пересчитываем, чтобы истёкший VIP закрывал доступ
+  applyUser({ ...user, vipActive: user.role === 'admin' || user.vipUntil > Date.now() });
+  const { renderLandingHeader } = await import('../components/layout/shell.js');
+  renderLandingHeader();
+  // Только что вошли — экран и каталог обновляет сама форма входа.
+  if (!prev || prev.id !== user.id) return;
+  // Админ выдал или забрал VIP (или права админа): обновляем замочки и текущий экран.
+  if (hadVip !== state.subscriptionActive || wasAdmin !== (user.role === 'admin')) {
+    await refreshCatalog().catch(() => {});
+    // С этого аккаунта сняли права админа, пока он был в админке, — уводим на главную.
+    if (state.currentScreen === 'admin' && user.role !== 'admin') {
+      await navigateTo('landing', false);
+      return;
+    }
+    if (['collections', 'exam', 'payment', 'admin'].includes(state.currentScreen)) await navigateTo(state.currentScreen, false);
+  }
+}
+
+let handlingSignOut = false;
+async function handleSignedOut(reason?: 'replaced' | 'revoked'): Promise<void> {
+  if (handlingSignOut) return;
+  handlingSignOut = true;
+  try {
+    const { resetLocalSession } = await import('../features/auth/index.js');
+    resetLocalSession();
+    await refreshCatalog().catch(() => {});
+    state.authMode = 'login';
+    await navigateTo('auth', false);
+    if (reason === 'replaced') {
+      openInfoModal('session');
+      const tt = document.getElementById('infoModalTitle');
+      if (tt) tt.textContent = t('sessionReplacedTitle');
+      const bb = document.getElementById('infoModalBody');
+      if (bb) bb.textContent = t('sessionReplacedBody');
+    }
+  } finally {
+    handlingSignOut = false;
+  }
+}
+
+/** Первая загрузка: кто вошёл + каталог. Потом перерисовываем текущий экран. */
+async function initFromServer(): Promise<void> {
+  if (!isConfigured()) {
+    const box = document.getElementById('collectionsNoticeBox');
+    if (box) {
+      box.textContent = NOT_CONFIGURED_MESSAGE;
+      box.classList.remove('hidden');
+    }
+    state.catalogLoaded = true;
+    return;
+  }
+  let replaced = false;
+  try {
+    const s = await initSession();
+    applyUser(s.user);
+    replaced = s.reason === 'replaced';
+  } catch {
+    /* нет связи — работаем как гость */
+  }
+  try {
+    await refreshCatalog();
+  } catch (e) {
+    const box = document.getElementById('collectionsNoticeBox');
+    if (box) {
+      box.textContent = errorText(e);
+      box.classList.remove('hidden');
+    }
+  }
+  state.catalogLoaded = true;
+  const { renderLandingHeader } = await import('../components/layout/shell.js');
+  renderLandingHeader();
+  if (['collections', 'exam', 'admin', 'payment'].includes(state.currentScreen)) await navigateTo(state.currentScreen, false);
+  if (replaced) {
+    openInfoModal('session');
+    const tt = document.getElementById('infoModalTitle');
+    if (tt) tt.textContent = t('sessionReplacedTitle');
+    const bb = document.getElementById('infoModalBody');
+    if (bb) bb.textContent = t('sessionReplacedBody');
+  }
+}

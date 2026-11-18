@@ -1,0 +1,452 @@
+// Firebase: вход (Authentication) и данные (Firestore). Сайт — статические файлы (surge, любой хостинг),
+// а пользователи, VIP, сборники и вопросы живут в Firebase. Кто что может читать и менять, решают правила
+// firestore.rules на стороне Google — браузеру тут не доверяем.
+//
+// Структура Firestore:
+//   users/{uid}                         имя, email, роль, vipUntil, sessionAuthTime («одно устройство»), счётчики
+//   collections/{id}                    сборник: названия, isFree, inFreeBundle, questionCount, needsReview, position
+//   collections/{id}/questions/{qid}    вопросы сборника (платные читает только VIP — см. правила)
+//   bundles/{id}                        симуляторы НЦНЭ: 3 сборника
+//   attempts/{id}                       результаты тестов
+//   vipLog/{id}                         кто кому выдал VIP
+import { initializeApp, type FirebaseApp } from 'firebase/app';
+import {
+  getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  signOut, sendPasswordResetEmail, sendEmailVerification, updatePassword, reauthenticateWithCredential, EmailAuthProvider,
+  type Auth, type User,
+} from 'firebase/auth';
+import {
+  getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy,
+  addDoc, increment, onSnapshot, type Firestore, type Unsubscribe, type DocumentData,
+} from 'firebase/firestore';
+import { firebaseConfig, BOOTSTRAP_ADMINS } from '../firebase.config.js';
+import type { Collection, ExamBundle, Question } from './store.js';
+
+export class BackendError extends Error {
+  constructor(
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+// Для локальной проверки: VITE_FIREBASE_EMULATOR=1 npm run dev — работа с эмулятором Firebase вместо настоящего проекта.
+const USE_EMULATOR = import.meta.env.VITE_FIREBASE_EMULATOR === '1';
+
+export function isConfigured(): boolean {
+  return USE_EMULATOR || Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+}
+
+export const NOT_CONFIGURED_MESSAGE =
+  'Firebase не настроен: заполните src/firebase.config.ts (инструкция — FIREBASE.md) и пересоберите сайт (npm run build).';
+
+let app: FirebaseApp | null = null;
+let authInst: Auth | null = null;
+let dbInst: Firestore | null = null;
+
+export function fb(): { auth: Auth; db: Firestore } {
+  if (!isConfigured()) throw new BackendError('not_configured', NOT_CONFIGURED_MESSAGE);
+  if (!app) {
+    app = initializeApp(USE_EMULATOR ? { ...firebaseConfig, apiKey: 'demo-key', projectId: 'demo-medaccred' } : firebaseConfig);
+    authInst = getAuth(app);
+    dbInst = getFirestore(app);
+    if (USE_EMULATOR) {
+      connectAuthEmulator(authInst, 'http://127.0.0.1:9099', { disableWarnings: true });
+      connectFirestoreEmulator(dbInst, '127.0.0.1', 8080);
+    }
+  }
+  return { auth: authInst!, db: dbInst! };
+}
+
+// ---------- ошибки ----------
+const AUTH_ERRORS: Record<string, string> = {
+  'auth/invalid-credential': 'wrong_credentials',
+  'auth/wrong-password': 'wrong_credentials',
+  'auth/user-not-found': 'wrong_credentials',
+  'auth/invalid-login-credentials': 'wrong_credentials',
+  'auth/email-already-in-use': 'user_exists',
+  'auth/weak-password': 'weak_password',
+  'auth/invalid-email': 'bad_email',
+  'auth/too-many-requests': 'too_many_attempts',
+  'auth/network-request-failed': 'network',
+  'auth/requires-recent-login': 'wrong_password',
+};
+
+/** Ошибку Firebase — в BackendError с понятным текстом. */
+export function toBackendError(e: unknown): BackendError {
+  if (e instanceof BackendError) return e;
+  const code = String((e as { code?: string })?.code || '');
+  if (code === 'auth/user-disabled') return new BackendError('user_disabled', 'Аккаунт заблокирован. Напишите администратору.');
+  if (AUTH_ERRORS[code]) {
+    const c = AUTH_ERRORS[code];
+    const text: Record<string, string> = {
+      wrong_credentials: 'Неверный логин или пароль',
+      user_exists: 'Пользователь с таким email уже есть',
+      weak_password: 'Пароль — минимум 8 символов',
+      bad_email: 'Введите корректный email',
+      too_many_attempts: 'Слишком много попыток. Подождите несколько минут.',
+      network: 'Нет связи с сервером. Проверьте интернет.',
+      wrong_password: 'Текущий пароль неверный',
+    };
+    return new BackendError(c, text[c]);
+  }
+  if (code === 'permission-denied' || code === 'firestore/permission-denied') {
+    return new BackendError('permission_denied', 'Нет доступа');
+  }
+  if (code === 'unavailable' || code === 'firestore/unavailable') {
+    return new BackendError('network', 'Нет связи с сервером. Проверьте интернет.');
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return new BackendError('not_configured', 'В Firebase не включён вход по email и паролю (Authentication → Sign-in method).');
+  }
+  return new BackendError('error', (e as Error)?.message || 'Ошибка');
+}
+
+// ---------- пользователь ----------
+export interface ServerUser {
+  id: string;
+  name: string;
+  email: string;
+  username: string | null;
+  role: 'student' | 'admin';
+  vipUntil: number;
+  vipActive: boolean;
+}
+
+export const isBootstrapAdmin = (email: string | null | undefined): boolean =>
+  BOOTSTRAP_ADMINS.some((a) => a.email === String(email || '').toLowerCase());
+
+export function toServerUser(uid: string, d: DocumentData): ServerUser {
+  const email = String(d.email || '').toLowerCase();
+  // Админ — по роли в профиле; стартовые админы — пока другой админ не снял с них права (adminRevoked).
+  const role: 'student' | 'admin' = d.role === 'admin' || (isBootstrapAdmin(email) && !d.adminRevoked) ? 'admin' : 'student';
+  const vipUntil = Number(d.vipUntil) || 0;
+  return {
+    id: uid,
+    name: String(d.name || BOOTSTRAP_ADMINS.find((a) => a.email === email)?.name || email),
+    email,
+    username: BOOTSTRAP_ADMINS.find((a) => a.email === email)?.username || null,
+    role,
+    vipUntil,
+    vipActive: role === 'admin' || vipUntil > Date.now(),
+  };
+}
+
+// ---------- сессия: «одно устройство на аккаунт» ----------
+// При входе устройство записывает в users/{uid}.sessionAuthTime время своего входа (auth_time из токена).
+// Правила пускают к платным данным только токен с тем же auth_time. Вошли на другом устройстве — значение
+// поменялось: старое устройство видит это (подписка на документ) и выходит, а правила его уже не пускают.
+type SessionEvent = { user: ServerUser | null; reason?: 'replaced' | 'revoked' };
+let sessionListener: (ev: SessionEvent) => void = () => {};
+let profileUnsub: Unsubscribe | null = null;
+let myAuthTime = 0;
+
+export function onSessionChange(fn: (ev: SessionEvent) => void): void {
+  sessionListener = fn;
+}
+
+async function authTimeOf(user: User): Promise<number> {
+  const r = await user.getIdTokenResult();
+  return Number(r.claims.auth_time) || 0;
+}
+
+function stopProfileWatch(): void {
+  profileUnsub?.();
+  profileUnsub = null;
+}
+
+function watchProfile(uid: string): void {
+  stopProfileWatch();
+  const { db, auth } = fb();
+  profileUnsub = onSnapshot(
+    doc(db, 'users', uid),
+    (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data();
+      if (Number(d.sessionAuthTime) !== myAuthTime) {
+        stopProfileWatch();
+        const reason = Number(d.sessionAuthTime) > myAuthTime ? 'replaced' : 'revoked';
+        void signOut(auth).finally(() => sessionListener({ user: null, reason }));
+        return;
+      }
+      sessionListener({ user: toServerUser(uid, d) });
+    },
+    () => {
+      /* нет связи — Firestore переподключится сам */
+    },
+  );
+}
+
+/** Создать профиль users/{uid} (при регистрации или при первом входе админа, созданного в консоли). */
+async function createProfile(user: User, authTime: number, name?: string): Promise<void> {
+  const { db } = fb();
+  const now = Date.now();
+  // email — ровно как в токене: правила сверяют его с request.auth.token.email
+  const email = String(user.email || '');
+  const lower = email.toLowerCase();
+  await setDoc(doc(db, 'users', user.uid), {
+    name: (name || BOOTSTRAP_ADMINS.find((a) => a.email === lower)?.name || lower.split('@')[0]).slice(0, 60),
+    email,
+    role: 'student',
+    vipUntil: 0,
+    createdAt: now,
+    lastLoginAt: now,
+    lastActiveAt: 0,
+    sessionAuthTime: authTime,
+    attemptsCount: 0,
+  });
+}
+
+/** Записать «это устройство — текущее» и вернуть профиль. Создаёт профиль, если его нет (админ из консоли). */
+async function claimSession(user: User): Promise<ServerUser> {
+  const { db } = fb();
+  myAuthTime = await authTimeOf(user);
+  const ref = doc(db, 'users', user.uid);
+  const snap = await getDoc(ref);
+  if (snap.exists()) {
+    await updateDoc(ref, { sessionAuthTime: myAuthTime, lastLoginAt: Date.now() });
+  } else {
+    await createProfile(user, myAuthTime);
+  }
+  const fresh = await getDoc(ref);
+  watchProfile(user.uid);
+  return toServerUser(user.uid, fresh.data() || {});
+}
+
+// ---------- подтверждение почты ----------
+// Войти можно только с подтверждённым email: при регистрации Firebase присылает письмо со ссылкой.
+// Стартовые админы созданы в консоли Firebase без письма — для них подтверждение не требуется.
+// То же самое проверяют правила firestore.rules (email_verified), так что обойти это из браузера нельзя.
+const needsVerification = (user: User): boolean => !user.emailVerified && !isBootstrapAdmin(user.email);
+
+/** Язык писем Firebase (подтверждение почты, сброс пароля). */
+export function setEmailLanguage(locale: string): void {
+  if (!isConfigured()) return;
+  fb().auth.languageCode = locale === 'en' ? 'en' : 'ru';
+}
+
+async function sendVerification(user: User): Promise<void> {
+  try {
+    await sendEmailVerification(user);
+  } catch (e) {
+    // Слишком часто — письмо уже недавно отправлено, это не ошибка для пользователя.
+    if (String((e as { code?: string })?.code) !== 'auth/too-many-requests') throw toBackendError(e);
+  }
+}
+
+/** Первая загрузка страницы: кто вошёл. reason='replaced' — пока страница была закрыта, вошли с другого устройства. */
+export async function initSession(): Promise<SessionEvent> {
+  if (!isConfigured()) return { user: null };
+  const { auth, db } = fb();
+  const user = await new Promise<User | null>((resolve) => {
+    const unsub = onAuthStateChanged(auth, (u) => {
+      unsub();
+      resolve(u);
+    });
+  });
+  if (!user) return { user: null };
+  if (needsVerification(user)) {
+    await signOut(auth);
+    return { user: null };
+  }
+  myAuthTime = await authTimeOf(user);
+  const snap = await getDoc(doc(db, 'users', user.uid));
+  if (snap.exists() && Number(snap.data().sessionAuthTime) !== myAuthTime) {
+    const reason = Number(snap.data().sessionAuthTime) > myAuthTime ? 'replaced' : 'revoked';
+    await signOut(auth);
+    return { user: null, reason };
+  }
+  if (!snap.exists()) return { user: await claimSession(user) };
+  watchProfile(user.uid);
+  return { user: toServerUser(user.uid, snap.data()) };
+}
+
+/** Вход по email или логину стартового админа (daniil, assyl, nurs — см. BOOTSTRAP_ADMINS). */
+export async function login(loginOrEmail: string, password: string): Promise<ServerUser> {
+  const { auth } = fb();
+  const l = loginOrEmail.trim().toLowerCase();
+  const email = l.includes('@') ? l : BOOTSTRAP_ADMINS.find((a) => a.username === l)?.email || l;
+  if (!email.includes('@')) throw new BackendError('wrong_credentials', 'Неверный логин или пароль');
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    if (needsVerification(cred.user)) {
+      // Почта не подтверждена: шлём письмо ещё раз и не пускаем.
+      await sendVerification(cred.user);
+      await signOut(auth);
+      throw new BackendError('email_not_verified', String(cred.user.email || email));
+    }
+    return await claimSession(cred.user);
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}
+
+/** Регистрация: создаёт аккаунт и профиль, отправляет письмо для подтверждения почты и выходит. Возвращает email. */
+export async function register(name: string, email: string, password: string): Promise<string> {
+  const { auth } = fb();
+  if (isBootstrapAdmin(email)) {
+    throw new BackendError('user_exists', 'Этот email — аккаунт админа. Войдите на вкладке «Вход».');
+  }
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+    await createProfile(cred.user, await authTimeOf(cred.user), name);
+    await sendVerification(cred.user);
+    await signOut(auth);
+    return String(cred.user.email || email);
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}
+
+export async function logout(): Promise<void> {
+  stopProfileWatch();
+  if (!isConfigured()) return;
+  await signOut(fb().auth);
+}
+
+export async function resetPassword(loginOrEmail: string): Promise<void> {
+  const l = loginOrEmail.trim().toLowerCase();
+  const email = l.includes('@') ? l : BOOTSTRAP_ADMINS.find((a) => a.username === l)?.email || '';
+  if (!email) throw new BackendError('bad_email', 'Введите email');
+  try {
+    await sendPasswordResetEmail(fb().auth, email);
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}
+
+export async function changePassword(current: string, next: string): Promise<void> {
+  const { auth } = fb();
+  const user = auth.currentUser;
+  if (!user?.email) throw new BackendError('login_required', 'Войдите в аккаунт');
+  if (next.length < 8) throw new BackendError('weak_password', 'Новый пароль — минимум 8 символов');
+  try {
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current));
+  } catch (e) {
+    const err = toBackendError(e);
+    if (err.code === 'wrong_credentials') throw new BackendError('wrong_password', 'Текущий пароль неверный');
+    throw err;
+  }
+  try {
+    await updatePassword(user, next);
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}
+
+/**
+ * Firestore отказал админу — выясняем почему, чтобы сказать человеку, что делать:
+ * вошли на другом устройстве / аккаунт не админ / правила в консоли Firebase устарели.
+ */
+export async function diagnoseAdminDenied(): Promise<string> {
+  try {
+    const { auth, db } = fb();
+    const user = auth.currentUser;
+    if (!user) return 'Вы не вошли в аккаунт. Войдите заново.';
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    const authTime = await authTimeOf(user);
+    if (!snap.exists()) return 'Профиль не найден. Выйдите и войдите заново.';
+    if (Number(snap.data().sessionAuthTime) !== authTime) {
+      return 'В этот аккаунт вошли на другом устройстве (или админ завершил все сеансы). Выйдите и войдите заново.';
+    }
+    if (toServerUser(user.uid, snap.data()).role !== 'admin') return 'Этот аккаунт не админ: права админа сняты или не выдавались.';
+    return (
+      'Firebase не считает этот аккаунт админом: в консоли Firebase стоят старые правила доступа. ' +
+      'Откройте Firebase Console → Firestore Database → Rules, вставьте целиком файл firestore.rules из проекта и нажмите Publish. ' +
+      'Потом обновите страницу.'
+    );
+  } catch {
+    return 'Нет доступа. Проверьте интернет, выйдите и войдите заново.';
+  }
+}
+
+// ---------- каталог и вопросы ----------
+type CatalogCollection = Collection & { questionCount: number; locked: boolean };
+type CatalogBundle = ExamBundle & { questionCount: number; locked: boolean };
+
+const byOrder = (a: DocumentData, b: DocumentData) =>
+  Number(Boolean(b.isFree)) - Number(Boolean(a.isFree)) || (a.position || 0) - (b.position || 0) || (a.createdAt || 0) - (b.createdAt || 0);
+
+export async function fetchCatalog(vip: boolean): Promise<{ collections: CatalogCollection[]; bundles: CatalogBundle[] }> {
+  const { db } = fb();
+  try {
+    const [cs, bs] = await Promise.all([getDocs(collection(db, 'collections')), getDocs(collection(db, 'bundles'))]);
+    const cols = cs.docs.map((d) => ({ id: d.id, ...d.data() })).sort(byOrder);
+    const counts = Object.fromEntries(cols.map((c) => [c.id, Number((c as DocumentData).questionCount) || 0]));
+    const collections = cols.map((c: DocumentData) => ({
+      id: c.id,
+      specialtyId: 'spec-general',
+      language: c.language || 'kk+ru',
+      title: c.title || { ru: '', kk: '', en: '' },
+      isFree: Boolean(c.isFree),
+      questionCount: counts[c.id],
+      locked: !c.isFree && !c.inFreeBundle && !vip,
+    }));
+    const bundles = bs.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort(byOrder)
+      .map((b: DocumentData) => {
+        const ids: string[] = Array.isArray(b.collectionIds) ? b.collectionIds : [];
+        return {
+          id: b.id,
+          title: String(b.title || ''),
+          specialtyId: 'spec-general',
+          language: 'kk+ru',
+          isFree: Boolean(b.isFree),
+          collectionIds: ids,
+          questionCount: ids.reduce((s, id) => s + (counts[id] || 0), 0),
+          locked: !b.isFree && !vip,
+        };
+      });
+    return { collections, bundles };
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}
+
+export function questionFromDoc(colId: string, id: string, d: DocumentData): Question {
+  return {
+    id: `${colId}/${id}`,
+    specialtyId: 'spec-general',
+    language: 'kk',
+    collectionIds: [colId],
+    correct: Number(d.correct) || 0,
+    image: String(d.image || ''),
+    translations: d.translations || {},
+    needsReview: Boolean(d.needsReview),
+    source: String(d.source || ''),
+  };
+}
+
+async function readQuestions(colId: string): Promise<Question[]> {
+  const { db, auth } = fb();
+  try {
+    const snap = await getDocs(query(collection(db, 'collections', colId, 'questions'), orderBy('position')));
+    return snap.docs.map((d) => questionFromDoc(colId, d.id, d.data()));
+  } catch (e) {
+    const err = toBackendError(e);
+    if (err.code === 'permission_denied') {
+      throw auth.currentUser ? new BackendError('vip_required', 'Нужна подписка') : new BackendError('login_required', 'Войдите в аккаунт');
+    }
+    throw err;
+  }
+}
+
+export async function fetchCollectionQuestions(colId: string): Promise<Question[]> {
+  return readQuestions(colId);
+}
+
+export async function fetchBundleQuestions(bundle: ExamBundle): Promise<Question[]> {
+  const parts = await Promise.all(bundle.collectionIds.map((id) => readQuestions(id)));
+  return parts.flat();
+}
+
+export async function saveAttempt(kind: 'collection' | 'exam', targetId: string, correct: number, total: number): Promise<void> {
+  const { db, auth } = fb();
+  const uid = auth.currentUser?.uid;
+  if (!uid) return;
+  const now = Date.now();
+  await addDoc(collection(db, 'attempts'), { userId: uid, kind, targetId, correct, total, createdAt: now });
+  await updateDoc(doc(db, 'users', uid), { lastActiveAt: now, attemptsCount: increment(1) });
+}

@@ -1,0 +1,212 @@
+// Порция 3. Тест: рендер вопроса, выбор ответа, навигация, финиш, рестарт.
+// 1:1 из монолита, только onclick/setAttribute('onclick') -> data-action.
+import { state } from '../../app/store.js';
+import { navigateTo } from '../../app/router.js';
+import { t, x, qt } from '../../shared/i18n/index.js';
+import { escapeHtml } from '../../shared/utils/escape.js';
+import { isSafeImageUrl } from '../../shared/utils/validation.js';
+import { getActiveTestQuestions } from '../../shared/examRules.js';
+import { EXAM_DURATION_MINUTES } from '../../app/store.js';
+import { updateExamTimer } from '../exam/index.js';
+
+export function selectAnswer(optIdx: number): void {
+  state.answers[state.currentQuestionIndex] = optIdx;
+  renderTestScreen();
+}
+
+export function jumpToQuestion(questionIdx: number): void {
+  state.currentQuestionIndex = questionIdx;
+  renderTestScreen();
+  scrollQuestionIntoView();
+}
+
+export function handlePrevQuestion(): void {
+  if (state.currentQuestionIndex > 0) {
+    state.currentQuestionIndex -= 1;
+    renderTestScreen();
+    scrollQuestionIntoView();
+  }
+}
+
+// «Далее» работает всегда, как и номера вопросов сверху: вопрос можно пропустить и вернуться к нему позже
+// (на НЦНЭ так же). Без ответа нельзя только тихо закончить тест — на последнем вопросе спрашиваем.
+export function handleNextQuestion(): void {
+  const collectionQuestions = getActiveTestQuestions();
+  if (state.currentQuestionIndex < collectionQuestions.length - 1) {
+    state.currentQuestionIndex += 1;
+    renderTestScreen();
+    scrollQuestionIntoView();
+    return;
+  }
+  const missing = collectionQuestions.filter((_, i) => state.answers[i] === null || state.answers[i] === undefined).length;
+  if (missing > 0) {
+    const ok = window.confirm(t('finishWithUnanswered').replace('{n}', String(missing)));
+    if (!ok) {
+      state.currentQuestionIndex = collectionQuestions.findIndex((_, i) => state.answers[i] === null || state.answers[i] === undefined);
+      renderTestScreen();
+      scrollQuestionIntoView();
+      const w = document.getElementById('testUnansweredWarning');
+      if (w) w.classList.remove('hidden');
+      return;
+    }
+  }
+  void navigateTo('result');
+}
+
+// На телефоне после перехода текст вопроса может оказаться выше экрана — прокручиваем к нему.
+function scrollQuestionIntoView(): void {
+  const el = document.getElementById('testQuestionText');
+  if (!el || typeof el.getBoundingClientRect !== 'function') return;
+  const top = el.getBoundingClientRect().top;
+  if (top < 0 || top > window.innerHeight * 0.6) {
+    window.scrollTo({ top: Math.max(0, window.scrollY + top - 12), behavior: 'smooth' });
+  }
+}
+
+export function handleExitTest(): void {
+  if (state.testMode === 'exam') {
+    if (window.confirm(t('examExitConfirm'))) {
+      void navigateTo('result', false);
+    }
+    return;
+  }
+  void navigateTo('collections');
+}
+
+export function restartTest(): void {
+  state.currentQuestionIndex = 0;
+  state.answers = {};
+  state.attemptStartedAt = Date.now();
+  state.showMistakes = false;
+  if (state.testMode === 'exam') state.examEndsAt = Date.now() + EXAM_DURATION_MINUTES * 60 * 1000;
+  const qList = getActiveTestQuestions();
+  state.questionOptionOrder = {};
+  qList.forEach((q) => {
+    const arr = qt(q).options.map((_, i) => i);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    state.questionOptionOrder[q.id] = arr;
+  });
+  void navigateTo('test');
+}
+
+export function renderTestScreen(): void {
+  if (state.testMode === 'exam' && !state.activeExamBundleId) {
+    void navigateTo('exam', false);
+    return;
+  }
+  if (state.testMode !== 'exam' && state.activeCollectionId === null) {
+    void navigateTo('collections', false);
+    return;
+  }
+  const collectionQuestions = getActiveTestQuestions();
+  const total = collectionQuestions.length;
+  if (total === 0) {
+    void navigateTo(state.testMode === 'exam' ? 'exam' : 'collections', false);
+    return;
+  }
+  // Таймер экзамена: старт / продолжение, показать полоску.
+  if (state.testMode === 'exam') {
+    if (!state.examEndsAt) state.examEndsAt = Date.now() + EXAM_DURATION_MINUTES * 60 * 1000;
+    updateExamTimer();
+    if (!state.examTimerId) state.examTimerId = setInterval(updateExamTimer, 1000);
+  } else {
+    const bar = document.getElementById('examTimerBar');
+    if (bar) bar.classList.add('hidden');
+  }
+  if (state.currentQuestionIndex >= total) {
+    state.currentQuestionIndex = 0;
+  }
+  const idx = state.currentQuestionIndex;
+  const question = collectionQuestions[idx];
+  const localized = qt(question);
+  const selectedOption = state.answers[idx];
+
+  const progressEl = document.getElementById('testProgressText');
+  if (progressEl) progressEl.textContent = `${t('question')} ${idx + 1} ${t('of')} ${total}`;
+
+  const ansBadge = document.getElementById('answerStatusBadge');
+  if (ansBadge) {
+    if (selectedOption !== null && selectedOption !== undefined) {
+      ansBadge.className = 'px-2 py-0.5 border border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-[11.5px] font-bold';
+      ansBadge.textContent = t('answerSelected');
+    } else {
+      ansBadge.className = 'px-2 py-0.5 border border-amber-600 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 text-[11.5px] font-bold';
+      ansBadge.textContent = t('answerNotSelected');
+    }
+  }
+
+  const warnEl = document.getElementById('testUnansweredWarning');
+  if (warnEl) warnEl.classList.add('hidden');
+  const prevBtn = document.getElementById('testPrevBtn') as HTMLButtonElement | null;
+  if (prevBtn) prevBtn.disabled = idx === 0;
+  const exitBtn = document.getElementById('testExitBtn');
+  if (exitBtn) exitBtn.textContent = x('testExit');
+  const unansweredText = document.getElementById('testUnansweredText');
+  if (unansweredText) unansweredText.textContent = t('unansweredWarning');
+
+  const grid = document.getElementById('questionNumberGrid');
+  if (grid) {
+    grid.innerHTML = collectionQuestions
+      .map((_, i) => {
+        const isCurrent = i === idx;
+        const isAnswered = state.answers[i] !== null && state.answers[i] !== undefined;
+        let btnClasses = 'h-7 text-[12.5px] font-bold border cursor-pointer ';
+        if (isCurrent) {
+          btnClasses += 'bg-[color:var(--brand)] text-white border-[color:var(--brand)]';
+        } else if (isAnswered) {
+          btnClasses += 'bg-emerald-100 dark:bg-emerald-950/60 border-emerald-700 text-emerald-900 dark:text-emerald-200';
+        } else {
+          btnClasses += 'bg-[color:var(--panel-alt)] border-[color:var(--panel-border)] text-[color:var(--text-primary)]';
+        }
+        return `<button type="button" data-action="jump-question" data-index="${i}" class="${btnClasses}">${i + 1}</button>`;
+      })
+      .join('');
+  }
+
+  const qText = document.getElementById('testQuestionText');
+  if (qText) qText.textContent = `${idx + 1}. ${localized.text}`;
+
+  const imgWrap = document.getElementById('testQuestionImageWrap');
+  const imgEl = document.getElementById('testQuestionImage') as HTMLImageElement | null;
+  const imageSrc = question.image || '';
+  if (imgWrap && imgEl) {
+    if (imageSrc && isSafeImageUrl(imageSrc)) {
+      imgEl.onerror = () => imgWrap.classList.add('hidden');
+      imgEl.src = imageSrc;
+      imgEl.style.display = '';
+      imgWrap.classList.remove('hidden');
+    } else {
+      imgEl.src = '';
+      imgWrap.classList.add('hidden');
+    }
+  }
+
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const optionsContainer = document.getElementById('testOptionsContainer');
+  if (optionsContainer) {
+    const displayOrder = (state.questionOptionOrder && state.questionOptionOrder[question.id]) || localized.options.map((_, i) => i);
+    optionsContainer.innerHTML = displayOrder
+      .map((optIdx, dispIdx) => {
+        const optText = localized.options[optIdx];
+        const isSelected = selectedOption === optIdx;
+        const rowStyle = isSelected
+          ? 'bg-[color:var(--brand-soft)] border-[color:var(--brand)] text-[color:var(--text-primary)] font-bold'
+          : 'bg-[color:var(--panel-alt)] border-[color:var(--sub-border)] text-[color:var(--text-primary)] hover:border-[color:var(--brand-border)]';
+        return `<button type="button" data-action="select-answer" data-option="${optIdx}" class="w-full text-left p-2.5 border text-xs flex items-start gap-2.5 cursor-pointer ${rowStyle}">
+          <span class="font-bold shrink-0">${letters[dispIdx] || dispIdx + 1}.</span>
+          <span class="leading-snug">${escapeHtml(optText)}</span>
+        </button>`;
+      })
+      .join('');
+  }
+
+  const warnEl2 = document.getElementById('testUnansweredWarning');
+  if (warnEl2) warnEl2.classList.add('hidden');
+  const nextBtn = document.getElementById('testNextBtn');
+  if (nextBtn) nextBtn.textContent = idx === total - 1 ? t('finish') : t('next');
+}

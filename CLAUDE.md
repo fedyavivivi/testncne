@@ -1,0 +1,81 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+MedAccred is a site that helps 3rd-year medical students prepare for the НЦНЭ exam. The README, CHANGELOG, code comments and UI text are all in Russian. Keep new comments and changelog entries in Russian to match. The UI has three locales: `ru`, `kk` (Kazakh) and `en`.
+
+**Deployment model:** the site is a static Vite build that the user deploys with `npm run build && cd dist && surge`. All data and auth live in **Firebase** (Authentication + Firestore). There is no server of ours in production. Security comes only from `firestore.rules`, so anything enforced only in the browser can be bypassed.
+
+## Commands
+
+```bash
+npm install
+npm run dev            # Vite dev server on :5173 (talks to the real Firebase project from src/firebase.config.ts)
+npm run build          # tsc -b && vite build -> dist/ (what gets uploaded to surge)
+npm test               # vitest, client tests in tests/
+npx vitest run tests/examRules.test.ts   # one test file (add -t "<name>" to run one test)
+npm run verify         # static checks (scripts/verify.mjs)
+npm run lint           # eslint
+npm run typecheck      # tsc -b --noEmit
+VITE_FIREBASE_EMULATOR=1 npm run dev   # use local Firebase emulators (auth :9099, firestore :8080) instead
+```
+
+Firebase setup for a new project is in `FIREBASE.md`. That covers creating the project, enabling email/password auth, creating the 3 bootstrap admins in the console, pasting `firestore.rules` and filling `src/firebase.config.ts`. Until `firebaseConfig` is filled, the site shows a "Firebase не настроен" notice.
+
+## Architecture
+
+### Firebase layer
+- `src/firebase.config.ts`: the web config (public, not secret) and `BOOTSTRAP_ADMINS`, the 3 admin emails/usernames. The same email list is hardcoded in `firestore.rules`, so change both together.
+- `src/app/backend.ts`: init (plus emulator switch), auth (login by email or admin username, register, logout, reset and change password), catalog, question loading, attempts, and `BackendError` with mapping from Firebase error codes.
+- `src/features/admin/data.ts`: every admin write (VIP, roles, collections, questions, bundles, seed import) plus client-side question validation (`cleanQuestion`).
+- Firestore layout:
+  - `users/{uid}`: profile, role, `vipUntil` (ms), `sessionAuthTime`, counters.
+  - `collections/{id}`: `isFree`, `inFreeBundle`, `questionCount` and `needsReview` counters maintained by the admin client.
+  - `collections/{id}/questions/{qid}`.
+  - `bundles/{id}`.
+  - `attempts/{id}`.
+  - `vipLog/{id}`.
+  - Client `Question.id` is `"<colId>/<qid>"`.
+- **Email verification**: `register()` creates the account and profile, sends the verification email and signs out. `login()` and `initSession()` refuse unverified users (and resend the email). Bootstrap admins are exempt, because they're created in the console without verification. The rules' `activeSession()` also requires `email_verified` (bootstrap admins exempt).
+- **One device per account**: login writes the token's `auth_time` to `users/{uid}.sessionAuthTime`. The rules' `activeSession()` only lets a token with that same `auth_time` read paid data or act as admin. The client also subscribes to its own user doc (`onSnapshot`) and signs out with a "replaced" message when the value changes. An admin's "log out everywhere" sets it to 0.
+- **Access rules** (`firestore.rules`):
+  - Free collections, and collections flagged `inFreeBundle`, can be read by anyone. Paid questions need VIP or admin.
+  - Users may only touch whitelisted fields of their own profile and cannot change their own role or VIP.
+  - Admin = `role == 'admin'` on the profile, or a bootstrap email whose profile doesn't have `adminRevoked: true`. Any admin can promote or demote anyone else, bootstrap admins included (`setRole` writes `role` + `adminRevoked`). Nobody can change their own role.
+  - After any bundle change, `syncFreeBundleFlags()` recomputes `inFreeBundle`.
+- **Never bundle `src/data/seed/seed.json` into the client.** It holds every paid question, and `dist/` is public. The admin uploads it through a file input (Admin → Сборники, shown only when the DB is empty).
+
+### Client (`src/`, Vite + TypeScript + Tailwind, no framework)
+- `index.html` holds **every screen as static markup** (`<section id="screen-<id>" class="screen-view">`). Screens are shown and hidden by toggling `hidden`. Feature modules fill dynamic parts by element `id`.
+- `src/app/store.ts`: a single mutable `state` object, with types for `Question`, `Collection`, `ExamBundle` and others. Only locale and theme are kept in `localStorage`.
+- `src/app/session.ts`: `applyUser`, `refreshCatalog`, and lazy question loading per collection or bundle (built on `backend.ts`).
+- `src/app/router.ts`: `navigateTo(screenId)` switches screens and **dynamically imports** `src/features/<screen>/index.ts` to call its `render*Screen()`. The dynamic import is deliberate: it lets features statically import `navigateTo` without a circular import at load time.
+- `src/app/bootstrap.ts`:
+  - **All event handling is delegated** from `document` through `data-navigate`, `data-action` and `data-locale` attributes. Never use inline `onclick` or `onsubmit`.
+  - When you add a `data-action` to HTML, add its handler here; `npm run verify` fails otherwise.
+  - It also starts the session (`initSession`) and reacts to `onSessionChange`: VIP or role changes and replaced sessions.
+- `src/components/layout/shell.ts`: header, theme, `setLocale`, loader, info modal, `isAdminUser()`.
+- `src/features/admin/index.ts`: the admin panel UI (users/VIP, collections and questions, exam simulators, own password). Its events are delegated on `#adminRoot` through `data-adm` and `data-adm-form`.
+- `src/shared/i18n/translations.ts`: UI strings. Every key must exist in all three locales (checked by `verify` and `tests/i18n.test.ts`). Use `t(key)`. Question text is stored per locale in `Question.translations`.
+- `src/shared/config.ts`: collection size (50), simulator parts (3 → 150 questions), exam time (180 min). `src/shared/examRules.ts` holds the logic built on these values.
+- Styling: Tailwind plus `src/styles/base.css`. Light and dark colour tokens are in `src/styles/theme.css`.
+
+### Question bank pipeline
+The starting bank is built offline from Word files: `pandoc` → `scripts/questions/parse_docx_md.py` → `scripts/questions/build_seed.py` → `src/data/seed/seed.json`. The exact commands are in the README. `seed.json` is about 1 MB; do not read it whole.
+
+## Notes
+- The old self-hosted Node/SQLite backend (`server/`) and the Android/Termux bundle were removed. Don't reintroduce a server: everything must work as static files plus Firebase.
+- `public/CNAME` holds the surge domain (`testncne.surge.sh`). Vite copies it into `dist/`, so `surge` deploys there without asking.
+- `scripts/verify.mjs` checks that `index.html` ids are unique, that every `data-*` action has a handler, that i18n keys are complete, and that no TODO stubs are left. Run it after any HTML, handler or translation change.
+- Firebase Spark free-tier quotas: 50k reads and 20k writes per day. Opening a collection costs about 50 reads, a simulator about 150. Avoid patterns that read whole collections on every page view.
+- Add user-visible changes to `CHANGELOG.md` (newest first, in Russian).
+
+## UI & Design Constraints
+- Before writing UI code for any new screen, output a 5-line design direction and wait for approval:
+  1. Product & user (concrete, ban buzzwords like "modern", "clean", "sleek", "minimal").
+  2. Real-world visual reference (e.g., Swiss print grid, editorial magazine, technical manual, industrial instrument).
+  3. Typography (max 2 font families, explicit scale, body max 65ch).
+  4. Color system (1 background family, 1 ink color, 1 non-cliché accent with hex values).
+  5. One signature visual detail unique to this interface.
+- Hard bans: no purple/indigo gradients, no background glow orbs, no centered badge+headline+2-buttons hero, no 3-column icon-card grids, no border+shadow combo on cards, no placeholder AI copy ("seamless", "unlock", "elevate").
+- Keep spacing strictly on a 4px/8px grid. Animate only transform and opacity under 250ms.

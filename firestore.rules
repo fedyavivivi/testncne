@@ -1,0 +1,108 @@
+rules_version = '2';
+
+// Правила доступа MedAccred. Вставить целиком: Firebase Console → Firestore Database → Rules → Publish.
+// Именно они защищают данные: сайт открыт всем, и всё, что проверяет только браузер, можно обойти.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function userPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+    // Стартовые админы — те же email, что в src/firebase.config.ts (BOOTSTRAP_ADMINS). Менять в обоих местах.
+    function bootstrapAdmin() {
+      return signedIn() && request.auth.token.email in [
+        'daniil@gei.kz',
+        'assyl@gei.kz',
+        'nurs@gei.kz'
+      ];
+    }
+    // «Одно устройство»: токен пускается, только если это последнее устройство, с которого вошли.
+    // И почта подтверждена (стартовые админы созданы в консоли без письма — им не нужно).
+    function activeSession() {
+      return signedIn() && exists(userPath())
+        && (request.auth.token.email_verified == true || bootstrapAdmin())
+        && get(userPath()).data.sessionAuthTime == request.auth.token.auth_time;
+    }
+    // Админ: role == 'admin' в профиле, либо стартовый админ, с которого другой админ не снял права (adminRevoked).
+    function isAdmin() {
+      return activeSession() && (
+        get(userPath()).data.role == 'admin'
+        || (bootstrapAdmin() && get(userPath()).data.get('adminRevoked', false) != true)
+      );
+    }
+    function isVip() {
+      return activeSession() && (isAdmin() || get(userPath()).data.vipUntil > request.time.toMillis());
+    }
+
+    // ---------- пользователи ----------
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Регистрация: только свой профиль, роль student, без VIP.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'vipUntil', 'createdAt', 'lastLoginAt',
+                                                 'lastActiveAt', 'sessionAuthTime', 'attemptsCount'])
+        && request.resource.data.role == 'student'
+        && request.resource.data.vipUntil == 0
+        && request.resource.data.attemptsCount == 0
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.sessionAuthTime == request.auth.token.auth_time
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+
+      // Сам пользователь: отметка устройства (только своим временем входа), время входа/активности, +1 тест.
+      // Роль и VIP себе менять нельзя.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['lastLoginAt', 'lastActiveAt', 'sessionAuthTime', 'attemptsCount'])
+        && request.resource.data.sessionAuthTime in [resource.data.sessionAuthTime, request.auth.token.auth_time]
+        && request.resource.data.attemptsCount in [resource.data.attemptsCount, resource.data.attemptsCount + 1];
+
+      // Админ: VIP, назначить/снять админа, «выйти на всех устройствах» (sessionAuthTime = 0) — у других пользователей.
+      // Себе права менять нельзя — так всегда остаётся хотя бы один админ.
+      allow update: if isAdmin() && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vipUntil', 'role', 'adminRevoked', 'sessionAuthTime'])
+        && request.resource.data.role in ['student', 'admin']
+        && request.resource.data.get('adminRevoked', false) is bool
+        && request.resource.data.vipUntil is number
+        && request.resource.data.sessionAuthTime in [resource.data.sessionAuthTime, 0];
+    }
+
+    // ---------- сборники и вопросы ----------
+    match /collections/{colId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      // Вопросы: бесплатный сборник (или из бесплатного симулятора) — всем, платный — только VIP.
+      match /questions/{qid} {
+        allow read: if get(/databases/$(database)/documents/collections/$(colId)).data.isFree == true
+          || get(/databases/$(database)/documents/collections/$(colId)).data.get('inFreeBundle', false) == true
+          || isVip();
+        allow write: if isAdmin();
+      }
+    }
+
+    match /bundles/{bundleId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- результаты и журнал VIP ----------
+    match /attempts/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'kind', 'targetId', 'correct', 'total', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.kind in ['collection', 'exam']
+        && request.resource.data.total is int && request.resource.data.total > 0 && request.resource.data.total <= 1000
+        && request.resource.data.correct is int && request.resource.data.correct >= 0
+        && request.resource.data.correct <= request.resource.data.total;
+      allow read: if isAdmin();
+    }
+
+    match /vipLog/{id} {
+      allow read, create: if isAdmin();
+    }
+  }
+}

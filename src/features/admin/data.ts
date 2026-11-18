@@ -1,0 +1,486 @@
+// Данные админ-панели в Firestore. Права проверяют правила firestore.rules: без прав админа эти запросы
+// отклоняются на стороне Google, даже если кто-то вызовет их вручную из консоли браузера.
+import {
+  collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, increment, getCountFromServer,
+  type DocumentData, type WriteBatch,
+} from 'firebase/firestore';
+import { fb, toBackendError, toServerUser, isBootstrapAdmin, BackendError, diagnoseAdminDenied } from '../../app/backend.js';
+import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
+
+// Как было на сервере: только картинка в base64 (png/jpeg/gif/webp) или https-ссылка. SVG нельзя — в нём бывает код.
+const SAFE_IMAGE_RE = /^(data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+|https:\/\/[^\s"'<>]+)$/i;
+
+export type L = 'kk' | 'ru';
+export interface Tr { text: string; options: string[]; explanation?: string }
+export interface AdmUser {
+  id: string; name: string; email: string; username: string | null; role: 'student' | 'admin';
+  vipUntil: number; vipActive: boolean; createdAt: number; lastLoginAt: number | null; attempts: number;
+  /** Стартовый админ из списка в firebase.config.ts. */
+  bootstrap: boolean;
+}
+export interface AdmCollection {
+  id: string; title: { ru: string; kk: string; en: string }; isFree: boolean; questionCount: number;
+  usedInBundles: string[]; needsReview: number;
+}
+export interface AdmBundle { id: string; title: string; isFree: boolean; collectionIds: string[]; questionCount: number }
+export interface AdmQuestion {
+  id: string; correct: number; image: string; translations: Partial<Record<L, Tr>>; needsReview: boolean; source: string;
+}
+export interface QuestionInput {
+  translations: Partial<Record<string, Tr>>; correct: number; image?: string; needsReview?: boolean; source?: string;
+}
+
+const DAY = 86400_000;
+const db = () => fb().db;
+
+async function guard<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    const err = toBackendError(e);
+    if (err.code === 'permission_denied') throw new BackendError('admin_only', await diagnoseAdminDenied());
+    throw err;
+  }
+}
+
+/** Пакетная запись по частям: в одном пакете Firestore не больше 500 операций. */
+async function inBatches<T>(items: T[], size: number, fn: (b: WriteBatch, item: T, i: number) => void): Promise<void> {
+  for (let start = 0; start < items.length; start += size) {
+    const b = writeBatch(db());
+    items.slice(start, start + size).forEach((it, i) => fn(b, it, start + i));
+    await b.commit();
+  }
+}
+
+// ---------- проверка вопроса (как раньше на сервере) ----------
+export function cleanQuestion(raw: QuestionInput): { translations: Record<string, Tr>; correct: number; image: string; needsReview: boolean; source: string } {
+  const out: Record<string, Tr> = {};
+  for (const lang of ['kk', 'ru', 'en']) {
+    const tr = raw.translations?.[lang];
+    if (!tr) continue;
+    const text = String(tr.text || '').trim().slice(0, 4000);
+    const options = (Array.isArray(tr.options) ? tr.options : []).map((o) => String(o || '').trim().slice(0, 1000)).filter(Boolean);
+    if (!text && !options.length) continue;
+    if (!text) throw new BackendError('bad_question', `Нет текста вопроса (${lang})`);
+    if (options.length < 2 || options.length > 6) throw new BackendError('bad_question', `Нужно от 2 до 6 вариантов (${lang})`);
+    out[lang] = { text, options, explanation: String(tr.explanation || '').trim().slice(0, 4000) };
+  }
+  const langs = Object.keys(out);
+  if (!langs.length) throw new BackendError('bad_question', 'Вопрос пустой');
+  const n = out[langs[0]].options.length;
+  if (langs.some((l) => out[l].options.length !== n)) throw new BackendError('bad_question', 'На разных языках разное число вариантов');
+  const correct = Number(raw.correct);
+  if (!Number.isInteger(correct) || correct < 0 || correct >= n) throw new BackendError('bad_question', 'Неверный номер правильного ответа');
+  const image = String(raw.image || '');
+  if (image && !SAFE_IMAGE_RE.test(image)) throw new BackendError('bad_question', 'Картинка должна быть файлом изображения или https-ссылкой');
+  // Документ Firestore — максимум 1 МБ, картинка внутри вопроса должна быть меньше.
+  if (image.length > 900_000) throw new BackendError('bad_question', 'Картинка слишком большая — уменьшите её');
+  return { translations: out, correct, image, needsReview: Boolean(raw.needsReview), source: String(raw.source || '').slice(0, 200) };
+}
+
+/** Картинку из файла — в JPEG до 1200 px (чтобы вопрос поместился в документ Firestore). */
+export async function imageFileToDataUrl(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new BackendError('bad_image', 'Не удалось открыть картинку'));
+      i.src = url;
+    });
+    const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new BackendError('bad_image', 'Не удалось обработать картинку');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    for (const q of [0.85, 0.7, 0.55]) {
+      const data = canvas.toDataURL('image/jpeg', q);
+      if (data.length < 800_000) return data;
+    }
+    throw new BackendError('bad_image', 'Картинка слишком большая — уменьшите её');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ---------- статистика и пользователи ----------
+export async function loadStats(cols: AdmCollection[]): Promise<Record<string, number>> {
+  return guard(async () => {
+    const now = Date.now();
+    const users = collection(db(), 'users');
+    const n = async (q: Parameters<typeof getCountFromServer>[0]) => (await getCountFromServer(q)).data().count;
+    const [all, vip, newWeek, activeWeek, attempts] = await Promise.all([
+      n(users),
+      n(query(users, where('vipUntil', '>', now))),
+      n(query(users, where('createdAt', '>', now - 7 * DAY))),
+      n(query(users, where('lastActiveAt', '>', now - 7 * DAY))),
+      n(collection(db(), 'attempts')),
+    ]);
+    return {
+      users: all, vip, newWeek, activeWeek, attempts,
+      questions: cols.reduce((s, c) => s + c.questionCount, 0),
+      collections: cols.length,
+      needsReview: cols.reduce((s, c) => s + c.needsReview, 0),
+    };
+  });
+}
+
+export async function listUsers(search: string): Promise<AdmUser[]> {
+  return guard(async () => {
+    const snap = await getDocs(query(collection(db(), 'users'), orderBy('createdAt', 'desc'), limit(1000)));
+    const q = search.trim().toLowerCase();
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        const u = toServerUser(d.id, data);
+        return {
+          ...u,
+          createdAt: Number(data.createdAt) || 0,
+          lastLoginAt: Number(data.lastLoginAt) || null,
+          attempts: Number(data.attemptsCount) || 0,
+          bootstrap: isBootstrapAdmin(u.email),
+        };
+      })
+      .filter((u) => !q || u.email.includes(q) || u.name.toLowerCase().includes(q) || (u.username || '').includes(q))
+      .slice(0, 200);
+  });
+}
+
+/** action: add (дней), set (до даты), revoke. Пишет и в журнал vipLog. */
+export async function setVip(userId: string, action: 'add' | 'set' | 'revoke', value: number | string | null, admin: { id: string; name: string }): Promise<void> {
+  return guard(async () => {
+    const ref = doc(db(), 'users', userId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new BackendError('not_found', 'Пользователь не найден');
+    const now = Date.now();
+    let until = 0;
+    if (action === 'add') {
+      const days = Math.floor(Number(value));
+      if (!(days >= 1 && days <= 3650)) throw new BackendError('bad_days', 'Количество дней: от 1 до 3650');
+      until = Math.max(now, Number(snap.data().vipUntil) || 0) + days * DAY;
+    } else if (action === 'set') {
+      until = new Date(String(value)).getTime();
+      if (!Number.isFinite(until) || until < now) throw new BackendError('bad_date', 'Дата должна быть в будущем');
+    }
+    const b = writeBatch(db());
+    b.update(ref, { vipUntil: until });
+    b.set(doc(collection(db(), 'vipLog')), { userId, adminId: admin.id, adminName: admin.name, action, vipUntil: until, createdAt: now });
+    await b.commit();
+  });
+}
+
+/** Назначить или снять админа. adminRevoked нужен для стартовых админов: их email — админ «по умолчанию». */
+export async function setRole(userId: string, role: 'student' | 'admin'): Promise<void> {
+  return guard(async () => {
+    if (userId === fb().auth.currentUser?.uid) throw new BackendError('self_demote', 'Нельзя менять права самому себе');
+    const b = writeBatch(db());
+    b.update(doc(db(), 'users', userId), { role, adminRevoked: role !== 'admin' });
+    await b.commit();
+  });
+}
+
+/** «Выйти на всех устройствах»: сбрасываем отметку текущего устройства — правила перестают пускать его токен. */
+export async function logoutEverywhere(userId: string): Promise<void> {
+  return guard(async () => {
+    const b = writeBatch(db());
+    b.update(doc(db(), 'users', userId), { sessionAuthTime: 0 });
+    await b.commit();
+  });
+}
+
+// ---------- сборники ----------
+export async function listCollectionsAndBundles(): Promise<{ collections: AdmCollection[]; bundles: AdmBundle[] }> {
+  return guard(async () => {
+    const [cs, bs] = await Promise.all([getDocs(collection(db(), 'collections')), getDocs(collection(db(), 'bundles'))]);
+    const order = (a: DocumentData, b: DocumentData) =>
+      Number(Boolean(b.isFree)) - Number(Boolean(a.isFree)) || (a.position || 0) - (b.position || 0) || (a.createdAt || 0) - (b.createdAt || 0);
+    const bundlesRaw = bs.docs.map((d) => ({ id: d.id, ...d.data() }) as DocumentData).sort(order);
+    const used: Record<string, string[]> = {};
+    for (const b of bundlesRaw) for (const id of b.collectionIds || []) (used[id] ||= []).push(String(b.title));
+    const collections = cs.docs
+      .map((d) => ({ id: d.id, ...d.data() }) as DocumentData)
+      .sort(order)
+      .map((c) => ({
+        id: String(c.id),
+        title: { ru: c.title?.ru || '', kk: c.title?.kk || '', en: c.title?.en || '' },
+        isFree: Boolean(c.isFree),
+        questionCount: Number(c.questionCount) || 0,
+        usedInBundles: used[c.id] || [],
+        needsReview: Number(c.needsReview) || 0,
+      }));
+    const counts = Object.fromEntries(collections.map((c) => [c.id, c.questionCount]));
+    const bundles = bundlesRaw.map((b) => ({
+      id: String(b.id),
+      title: String(b.title || ''),
+      isFree: Boolean(b.isFree),
+      collectionIds: (b.collectionIds || []) as string[],
+      questionCount: ((b.collectionIds || []) as string[]).reduce((s, id) => s + (counts[id] || 0), 0),
+    }));
+    return { collections, bundles };
+  });
+}
+
+async function nextPosition(coll: 'collections' | 'bundles'): Promise<number> {
+  const snap = await getDocs(collection(db(), coll));
+  return snap.docs.reduce((m, d) => Math.max(m, Number(d.data().position) || 0), 0) + 1;
+}
+
+export async function createCollection(title: { ru: string; kk: string }, isFree: boolean, fillRandom: boolean): Promise<void> {
+  return guard(async () => {
+    const ru = title.ru.trim().slice(0, 120);
+    const kk = title.kk.trim().slice(0, 120) || ru;
+    if (!ru && !kk) throw new BackendError('bad_title', 'Введите название');
+    const ref = doc(collection(db(), 'collections'));
+    const now = Date.now();
+    let picked: DocumentData[] = [];
+    if (fillRandom) {
+      // «Пробник из банка»: копия случайных вопросов из платных сборников (без пометки «проверить ответ»)
+      const cs = await getDocs(query(collection(db(), 'collections'), where('isFree', '==', false)));
+      const all: DocumentData[] = [];
+      for (const c of cs.docs) {
+        const qs = await getDocs(collection(db(), 'collections', c.id, 'questions'));
+        qs.docs.forEach((q) => {
+          const d = q.data();
+          if (!d.needsReview) all.push(d);
+        });
+      }
+      for (let i = all.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [all[i], all[j]] = [all[j], all[i]];
+      }
+      picked = all.slice(0, COLLECTION_SIZE);
+    }
+    const b = writeBatch(db());
+    b.set(ref, {
+      title: { ru: ru || kk, kk, en: ru || kk }, language: 'kk+ru', isFree, inFreeBundle: false,
+      position: await nextPosition('collections'), createdAt: now, questionCount: picked.length, needsReview: 0,
+    });
+    picked.forEach((q, i) => {
+      b.set(doc(collection(db(), 'collections', ref.id, 'questions')), {
+        position: i + 1, correct: q.correct, image: q.image || '', translations: q.translations,
+        needsReview: false, source: q.source || '', createdAt: now,
+      });
+    });
+    await b.commit();
+  });
+}
+
+export async function updateCollection(id: string, patch: { title?: { ru: string; kk: string }; isFree?: boolean }): Promise<void> {
+  return guard(async () => {
+    const ref = doc(db(), 'collections', id);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new BackendError('not_found', 'Сборник не найден');
+    const upd: DocumentData = {};
+    if (patch.title) {
+      const old = snap.data().title || {};
+      const ru = patch.title.ru.trim().slice(0, 120) || old.ru;
+      const kk = patch.title.kk.trim().slice(0, 120) || old.kk;
+      upd.title = { ru, kk, en: ru };
+    }
+    if (typeof patch.isFree === 'boolean') upd.isFree = patch.isFree;
+    const b = writeBatch(db());
+    b.update(ref, upd);
+    await b.commit();
+  });
+}
+
+export async function deleteCollection(id: string): Promise<void> {
+  return guard(async () => {
+    const bundles = await getDocs(collection(db(), 'bundles'));
+    const usedBy = bundles.docs.filter((b) => (b.data().collectionIds || []).includes(id)).map((b) => b.data().title);
+    if (usedBy.length) throw new BackendError('in_use', `Сборник входит в симулятор: ${usedBy.join(', ')}. Сначала удалите симулятор.`);
+    const qs = await getDocs(collection(db(), 'collections', id, 'questions'));
+    await inBatches(qs.docs, 400, (b, d) => b.delete(d.ref));
+    const b = writeBatch(db());
+    b.delete(doc(db(), 'collections', id));
+    await b.commit();
+  });
+}
+
+// ---------- вопросы ----------
+/** Вопросы сборника. Заодно чинит счётчики на документе сборника, если они разошлись. */
+export async function listQuestions(colId: string): Promise<AdmQuestion[]> {
+  return guard(async () => {
+    const snap = await getDocs(query(collection(db(), 'collections', colId, 'questions'), orderBy('position')));
+    const list = snap.docs.map((d) => {
+      const x = d.data();
+      return {
+        id: d.id, correct: Number(x.correct) || 0, image: String(x.image || ''), translations: x.translations || {},
+        needsReview: Boolean(x.needsReview), source: String(x.source || ''),
+      };
+    });
+    const colRef = doc(db(), 'collections', colId);
+    const col = await getDoc(colRef);
+    const review = list.filter((q) => q.needsReview).length;
+    if (col.exists() && (col.data().questionCount !== list.length || col.data().needsReview !== review)) {
+      const b = writeBatch(db());
+      b.update(colRef, { questionCount: list.length, needsReview: review });
+      await b.commit();
+    }
+    return list;
+  });
+}
+
+export async function addQuestions(colId: string, raw: QuestionInput[]): Promise<number> {
+  return guard(async () => {
+    if (!raw.length) throw new BackendError('empty', 'Нет вопросов');
+    const cleaned = raw.map((q, i) => {
+      try {
+        return cleanQuestion(q);
+      } catch (e) {
+        throw new BackendError('bad_question', `Вопрос ${i + 1}: ${(e as Error).message}`);
+      }
+    });
+    const colRef = doc(db(), 'collections', colId);
+    const existing = await getDocs(collection(db(), 'collections', colId, 'questions'));
+    const have = existing.size;
+    if (have + cleaned.length > COLLECTION_SIZE) {
+      throw new BackendError('collection_full', `В сборнике максимум ${COLLECTION_SIZE} вопросов: сейчас ${have}, добавляете ${cleaned.length}. Создайте ещё один сборник.`);
+    }
+    const maxPos = existing.docs.reduce((m, d) => Math.max(m, Number(d.data().position) || 0), 0);
+    const now = Date.now();
+    const b = writeBatch(db());
+    cleaned.forEach((q, i) => b.set(doc(collection(db(), 'collections', colId, 'questions')), { ...q, position: maxPos + i + 1, createdAt: now }));
+    b.update(colRef, { questionCount: have + cleaned.length, needsReview: increment(cleaned.filter((q) => q.needsReview).length) });
+    await b.commit();
+    return cleaned.length;
+  });
+}
+
+export async function updateQuestion(colId: string, qid: string, raw: QuestionInput): Promise<void> {
+  return guard(async () => {
+    const ref = doc(db(), 'collections', colId, 'questions', qid);
+    const old = await getDoc(ref);
+    if (!old.exists()) throw new BackendError('not_found', 'Вопрос не найден');
+    const c = cleanQuestion(raw);
+    const delta = Number(c.needsReview) - Number(Boolean(old.data().needsReview));
+    const b = writeBatch(db());
+    b.update(ref, { correct: c.correct, image: c.image, translations: c.translations, needsReview: c.needsReview });
+    if (delta) b.update(doc(db(), 'collections', colId), { needsReview: increment(delta) });
+    await b.commit();
+  });
+}
+
+export async function deleteQuestion(colId: string, qid: string): Promise<void> {
+  return guard(async () => {
+    const ref = doc(db(), 'collections', colId, 'questions', qid);
+    const old = await getDoc(ref);
+    if (!old.exists()) throw new BackendError('not_found', 'Вопрос не найден');
+    const b = writeBatch(db());
+    b.delete(ref);
+    b.update(doc(db(), 'collections', colId), { questionCount: increment(-1), needsReview: increment(old.data().needsReview ? -1 : 0) });
+    await b.commit();
+  });
+}
+
+// ---------- симуляторы ----------
+/**
+ * Вопросы сборника из бесплатного симулятора должны читаться всеми (правила смотрят на inFreeBundle).
+ * Пересчитываем флаг у всех сборников после любого изменения симуляторов.
+ */
+async function syncFreeBundleFlags(): Promise<void> {
+  const [cs, bs] = await Promise.all([getDocs(collection(db(), 'collections')), getDocs(collection(db(), 'bundles'))]);
+  const free = new Set<string>();
+  bs.docs.forEach((b) => {
+    if (b.data().isFree) (b.data().collectionIds || []).forEach((id: string) => free.add(id));
+  });
+  const changed = cs.docs.filter((c) => Boolean(c.data().inFreeBundle) !== free.has(c.id));
+  await inBatches(changed, 400, (b, c) => b.update(c.ref, { inFreeBundle: free.has(c.id) }));
+}
+
+async function checkBundleCollections(ids: string[]): Promise<void> {
+  if (ids.length !== EXAM_BUNDLE_PARTS) throw new BackendError('bad_bundle', `Выберите ${EXAM_BUNDLE_PARTS} сборника`);
+  if (new Set(ids).size !== ids.length) throw new BackendError('bad_bundle', 'Сборники не должны повторяться');
+  for (const id of ids) if (!(await getDoc(doc(db(), 'collections', id))).exists()) throw new BackendError('bad_bundle', 'Сборник не найден');
+}
+
+export async function createBundle(title: string, collectionIds: string[], isFree: boolean): Promise<void> {
+  return guard(async () => {
+    const t = title.trim().slice(0, 120);
+    if (!t) throw new BackendError('bad_title', 'Введите название');
+    await checkBundleCollections(collectionIds);
+    const b = writeBatch(db());
+    b.set(doc(collection(db(), 'bundles')), { title: t, collectionIds, isFree, position: await nextPosition('bundles'), createdAt: Date.now() });
+    await b.commit();
+    await syncFreeBundleFlags();
+  });
+}
+
+export async function updateBundle(id: string, patch: { title?: string; isFree?: boolean }): Promise<void> {
+  return guard(async () => {
+    const upd: DocumentData = {};
+    if (patch.title !== undefined) {
+      const t = patch.title.trim().slice(0, 120);
+      if (!t) throw new BackendError('bad_title', 'Введите название');
+      upd.title = t;
+    }
+    if (typeof patch.isFree === 'boolean') upd.isFree = patch.isFree;
+    const b = writeBatch(db());
+    b.update(doc(db(), 'bundles', id), upd);
+    await b.commit();
+    await syncFreeBundleFlags();
+  });
+}
+
+export async function deleteBundle(id: string): Promise<void> {
+  return guard(async () => {
+    const b = writeBatch(db());
+    b.delete(doc(db(), 'bundles', id));
+    await b.commit();
+    await syncFreeBundleFlags();
+  });
+}
+
+// ---------- стартовый банк ----------
+export interface SeedFile {
+  collections: { id: string; title: string | Record<string, string>; language: string; isFree: boolean }[];
+  questions: { collectionIds: string[]; correct: number; image?: string; translations: unknown; needsReview?: boolean; source?: string }[];
+  examBundles: { id: string; title: string; collectionIds: string[]; isFree: boolean }[];
+}
+
+/**
+ * Загрузить стартовый банк в пустой Firestore: 12 сборников, 585 вопросов, 3 симулятора.
+ * Файл (src/data/seed/seed.json) админ выбирает со своего компьютера: в сборку сайта он НЕ входит —
+ * иначе платные вопросы мог бы скачать любой с surge.
+ */
+export async function importSeed(seed: SeedFile): Promise<number> {
+  return guard(async () => {
+    if (!Array.isArray(seed?.collections) || !Array.isArray(seed?.questions) || !Array.isArray(seed?.examBundles)) {
+      throw new BackendError('bad_seed', 'Это не файл банка вопросов. Выберите src/data/seed/seed.json.');
+    }
+    const existing = await getDocs(query(collection(db(), 'collections'), limit(1)));
+    if (!existing.empty) throw new BackendError('not_empty', 'Сборники уже есть — стартовый банк загружается только в пустую базу.');
+    const now = Date.now();
+    const pos: Record<string, number> = {};
+    const review: Record<string, number> = {};
+    const questions = seed.questions.map((q) => {
+      const cid = q.collectionIds[0];
+      pos[cid] = (pos[cid] || 0) + 1;
+      if (q.needsReview) review[cid] = (review[cid] || 0) + 1;
+      return { cid, id: `q${String(pos[cid]).padStart(3, '0')}`, data: {
+        position: pos[cid], correct: q.correct, image: q.image || '', translations: q.translations,
+        needsReview: Boolean(q.needsReview), source: q.source || '', createdAt: now,
+      } };
+    });
+    const freeInBundles = new Set(seed.examBundles.filter((b) => b.isFree).flatMap((b) => b.collectionIds));
+    const b0 = writeBatch(db());
+    seed.collections.forEach((c, i) => {
+      const t = typeof c.title === 'string' ? { ru: c.title, kk: c.title, en: c.title } : c.title;
+      b0.set(doc(db(), 'collections', c.id), {
+        title: { ru: t.ru || '', kk: t.kk || '', en: t.en || '' }, language: c.language || 'kk+ru', isFree: Boolean(c.isFree),
+        inFreeBundle: freeInBundles.has(c.id), position: i, createdAt: now, questionCount: pos[c.id] || 0, needsReview: review[c.id] || 0,
+      });
+    });
+    seed.examBundles.forEach((bd, i) => {
+      b0.set(doc(db(), 'bundles', bd.id), { title: bd.title, collectionIds: bd.collectionIds, isFree: Boolean(bd.isFree), position: i, createdAt: now });
+    });
+    await b0.commit();
+    // По 100 вопросов за пакет: в нескольких вопросах есть картинки, а пакет ограничен по размеру.
+    await inBatches(questions, 100, (b, q) => b.set(doc(db(), 'collections', q.cid, 'questions', q.id), q.data));
+    return questions.length;
+  });
+}

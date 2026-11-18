@@ -1,0 +1,149 @@
+// Состояние приложения в памяти. Источник данных — сервер (src/app/session.ts):
+// аккаунт, каталог сборников и симуляторов, вопросы. В браузере хранятся только язык и тема.
+
+import { INITIAL_SPECIALTIES } from '../data/initial.js';
+import type { ServerUser } from './backend.js';
+
+export type Locale = 'ru' | 'kk' | 'en';
+export type Theme = 'light' | 'dark';
+export type TestMode = 'collection' | 'exam';
+export type ScreenId =
+  | 'landing'
+  | 'collections'
+  | 'auth'
+  | 'payment'
+  | 'test'
+  | 'exam'
+  | 'result'
+  | 'admin'
+  | 'error';
+
+export interface Translation {
+  text: string;
+  options: string[];
+  explanation: string;
+}
+
+export interface Question {
+  /** «id-сборника/id-вопроса» в Firestore — уникален среди всех сборников. */
+  id: string;
+  specialtyId: string;
+  language: string;
+  collectionIds: string[];
+  correct: number;
+  image: string;
+  translations: Partial<Record<Locale, Translation>>;
+  /** Ответ не был отмечен в исходном файле — стоит перепроверить. */
+  needsReview?: boolean;
+  /** Откуда вопрос: файл и номер. */
+  source?: string;
+}
+
+export interface Collection {
+  id: string;
+  specialtyId: string;
+  language: string;
+  title: string | Partial<Record<Locale, string>>;
+  isFree: boolean;
+  name?: string;
+  /** Сколько вопросов в сборнике (с сервера; сами вопросы грузятся при открытии). */
+  questionCount?: number;
+  /** Сборник закрыт для текущего пользователя (нужна подписка). */
+  locked?: boolean;
+}
+
+export interface Specialty {
+  id: string;
+  name: Partial<Record<Locale, string>>;
+}
+
+export interface ExamBundle {
+  id: string;
+  title: string;
+  specialtyId: string;
+  language: string;
+  isFree: boolean;
+  collectionIds: string[];
+  questionCount?: number;
+  locked?: boolean;
+}
+
+export interface AppState {
+  currentScreen: ScreenId;
+  previousScreen: ScreenId;
+  locale: Locale;
+  theme: Theme;
+  isAuthenticated: boolean;
+  currentUserEmail: string;
+  currentUser: ServerUser | null;
+  subscriptionActive: boolean;
+  /** Каталог с сервера загружен. */
+  catalogLoaded: boolean;
+  authMode: 'login' | 'register';
+  paymentStatus: 'waiting' | 'success' | 'error';
+  paymentError: string;
+  specialties: Specialty[];
+  collections: Collection[];
+  questions: Question[];
+  examBundles: ExamBundle[];
+  activeSpecialtyId: string;
+  activeCollectionId: string | null;
+  activeExamBundleId: string | null;
+  testMode: TestMode;
+  currentQuestionIndex: number;
+  answers: Record<number, number>;
+  questionOptionOrder: Record<string, number[]>;
+  showMistakes: boolean;
+  /** Когда начато текущее прохождение — чтобы результат сохранялся на сервере один раз. */
+  attemptStartedAt: number;
+  savedAttemptKey: string;
+  examEndsAt: number | null;
+  examTimerId: ReturnType<typeof setInterval> | null;
+}
+
+export const LOCALE_KEY = 'medaccred_locale';
+export const THEME_KEY = 'medaccred_theme';
+
+// Размеры сборников и время экзамена — в src/shared/config.ts.
+export { COLLECTION_SIZE, EXAM_BUNDLE_SIZE, EXAM_BUNDLE_PARTS, EXAM_DURATION_MINUTES } from '../shared/config.js';
+
+export const state: AppState = {
+  currentScreen: 'landing',
+  previousScreen: 'landing',
+  locale: 'ru',
+  theme: 'light',
+  isAuthenticated: false,
+  currentUserEmail: '',
+  currentUser: null,
+  subscriptionActive: false,
+  catalogLoaded: false,
+  authMode: 'login',
+  paymentStatus: 'waiting',
+  paymentError: '',
+  specialties: [...INITIAL_SPECIALTIES],
+  collections: [],
+  questions: [],
+  examBundles: [],
+  activeSpecialtyId: 'spec-general',
+  activeCollectionId: null,
+  activeExamBundleId: null,
+  testMode: 'collection',
+  currentQuestionIndex: 0,
+  answers: {},
+  questionOptionOrder: {},
+  showMistakes: false,
+  attemptStartedAt: 0,
+  savedAttemptKey: '',
+  examEndsAt: null,
+  examTimerId: null,
+};
+
+// Старые данные из первой версии (всё лежало в браузере) больше не нужны — удаляем, чтобы не занимали место.
+export function dropLegacyBrowserData(): void {
+  try {
+    localStorage.removeItem('medaccred_data_v1');
+    localStorage.removeItem('medaccred_custom_banner');
+  } catch {
+    /* ignore */
+  }
+}
