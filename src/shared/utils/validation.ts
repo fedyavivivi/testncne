@@ -1,17 +1,17 @@
+// Картинка вопроса — только загруженный файл: data:image/(png|jpeg|gif|webp);base64 (так хранится в базе)
+// или blob: (предпросмотр выбранного файла в админке). Внешние ссылки нельзя — это трекер (адрес и IP
+// тех, кто смотрит вопрос, уходят на чужой сервер). SVG нельзя — в нём бывает код.
 export function isSafeImageUrl(url: string): boolean {
   const v = String(url || '').trim();
   if (!v) return false;
-  // Без window: работает и в браузере, и в vitest (node). Поведение 1:1 из монолита:
-  // только абсолютные http/https + строгий data:image/...; — относительные URL отклоняются.
-  // blob: оставлен из Vite — object URL из выбора файла в админке.
   if (v.startsWith('blob:')) return true;
-  if (/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);/i.test(v)) return true;
-  try {
-    const u = new URL(v);
-    return u.protocol === 'http:' || u.protocol === 'https:';
-  } catch {
-    return false;
-  }
+  return /^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(v);
+}
+
+/** Для разбора текста импорта: похоже ли поле на картинку (файл или ссылку). Ссылку потом отклонит проверка вопроса. */
+export function looksLikeImageRef(url: string): boolean {
+  const v = String(url || '').trim();
+  return isSafeImageUrl(v) || /^https?:\/\/\S+$/i.test(v);
 }
 
 export function luhnCheck(num: string): boolean {

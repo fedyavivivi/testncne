@@ -1,6 +1,6 @@
 // Чистые функции: Luhn + URL. Запуск: npm test
 import { describe, it, expect } from 'vitest';
-import { luhnCheck, isSafeImageUrl } from '../src/shared/utils/validation.js';
+import { luhnCheck, isSafeImageUrl, looksLikeImageRef } from '../src/shared/utils/validation.js';
 
 describe('luhnCheck', () => {
   it('accepts the demo card with spaces', () => {
@@ -25,14 +25,20 @@ describe('luhnCheck', () => {
 });
 
 describe('isSafeImageUrl', () => {
-  it('accepts https', () => {
-    expect(isSafeImageUrl('https://example.com/x.png')).toBe(true);
+  it('rejects external links (tracker) and svg (may contain code)', () => {
+    expect(isSafeImageUrl('https://example.com/x.png')).toBe(false);
+    expect(isSafeImageUrl('http://example.com/x.png')).toBe(false);
+    expect(isSafeImageUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false);
+  });
+  it('import parser still recognizes a link as an image (validation rejects it later)', () => {
+    expect(looksLikeImageRef('https://example.com/x.png')).toBe(true);
+    expect(looksLikeImageRef('just text')).toBe(false);
   });
   it('accepts blob: and data:image/', () => {
     expect(isSafeImageUrl('blob:https://example.com/1')).toBe(true);
     expect(isSafeImageUrl('data:image/png;base64,AAA')).toBe(true);
   });
-  it('rejects relative URLs (monolith behavior: only absolute http/https)', () => {
+  it('rejects relative URLs', () => {
     expect(isSafeImageUrl('/img/x.png')).toBe(false);
   });
   it('rejects a data: URL without the ;params part', () => {

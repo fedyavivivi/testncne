@@ -71,7 +71,7 @@ export function renderResultScreen(): void {
         return `<div class="classic-box space-y-2 text-xs">
           <div class="font-bold text-red-700 dark:text-red-400">${t('question')} №${idx + 1}</div>
           <p class="font-bold text-[color:var(--text-primary)] whitespace-pre-line">${escapeHtml(localized.text)}</p>
-          ${q.image && isSafeImageUrl(q.image) ? `<img src="${escapeAttr(q.image)}" alt="${escapeAttr(`${t('question')} №${idx + 1}`)}" onerror="this.style.display='none'" class="max-h-40 border border-[color:var(--panel-border)]" />` : ''}
+          ${q.image && isSafeImageUrl(q.image) ? `<img src="${escapeAttr(q.image)}" alt="${escapeAttr(`${t('question')} №${idx + 1}`)}" class="max-h-40 border border-[color:var(--panel-border)]" />` : ''}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div class="p-2 border border-red-600 bg-red-50 dark:bg-red-950/30 text-red-900 dark:text-red-200">
               <span class="block text-[11.5px] font-bold uppercase mb-0.5">${t('yourAnswer')}:</span>

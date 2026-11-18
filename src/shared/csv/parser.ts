@@ -1,5 +1,5 @@
 // CSV / блочный парсер — чистая функция, без DOM. Поведение 1:1 из монолита.
-import { isSafeImageUrl } from '../utils/validation.js';
+import { looksLikeImageRef } from '../utils/validation.js';
 
 export interface ParsedQuestionRow {
   text: string;
@@ -74,7 +74,7 @@ export function parsePipeBlockFormat(normalizedText: string): ParseResult {
     let explanation = '';
     if (pipeParts.length >= 7 && pipeParts[6]) {
       const extra = pipeParts[6].replace(/^img:\s*/i, '').trim();
-      if (isSafeImageUrl(extra)) image = extra;
+      if (looksLikeImageRef(extra)) image = extra;
       else explanation = pipeParts[6];
     }
     validQuestions.push({ text: qText, options, correct: correctIdx, image, explanation });
@@ -169,7 +169,7 @@ export function parseCsvText(rawText: string): ParseResult {
     let explanation = '';
     if (trimmedCells.length >= 8 && trimmedCells[7]) {
       const eighth = trimmedCells[7].replace(/^img:\s*/i, '').trim();
-      if (isSafeImageUrl(eighth)) image = eighth;
+      if (looksLikeImageRef(eighth)) image = eighth;
       else explanation = trimmedCells[7];
     }
     if (!qText) {

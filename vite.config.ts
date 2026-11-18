@@ -1,9 +1,41 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import path from 'node:path';
+
+// Политика безопасности контента (CSP): откуда странице можно грузить скрипты, стили, картинки и куда ходить.
+// Чужой внедрённый скрипт (XSS) не сможет ни выполниться inline, ни отправить данные на свой сервер.
+// Только для боевой сборки: в `npm run dev` Vite сам вставляет свои скрипты и websocket.
+// Разрешено: свой сайт, шрифты Google, Firebase (вход, Firestore), окно входа Google.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://apis.google.com https://www.gstatic.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https://*.googleusercontent.com",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://apis.google.com",
+  'frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com',
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+function securityMeta(): Plugin {
+  return {
+    name: 'medaccred-security-meta',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace(
+        '<meta charset="UTF-8" />',
+        `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />\n    <meta name="referrer" content="strict-origin-when-cross-origin" />`,
+      );
+    },
+  };
+}
+
 export default defineConfig({
   root: '.',
   publicDir: 'public',
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
+  plugins: [securityMeta()],
   // public/ копируется в dist как есть: там CNAME с адресом на surge, чтобы `surge` не спрашивал домен.
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },

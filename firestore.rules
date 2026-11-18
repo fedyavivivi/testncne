@@ -11,7 +11,10 @@ service cloud.firestore {
     function userPath() {
       return /databases/$(database)/documents/users/$(request.auth.uid);
     }
-    // Стартовые админы — те же email, что в src/firebase.config.ts (BOOTSTRAP_ADMINS). Менять в обоих местах.
+    // Стартовые аккаунты — те же email, что в src/firebase.config.ts (BOOTSTRAP_ADMINS). Менять в обоих местах.
+    // Они созданы в консоли без письма, поэтому им не нужно подтверждение почты. Прав админа email НЕ даёт:
+    // админ — только тот, у кого в профиле role == 'admin' (иначе кто-то мог бы зарегистрировать такой email
+    // через API Firebase и стать админом).
     function bootstrapAdmin() {
       return signedIn() && request.auth.token.email in [
         'daniil@gei.kz',
@@ -28,12 +31,9 @@ service cloud.firestore {
         && get(userPath()).data.sessionAuthTime == request.auth.token.auth_time
         && get(userPath()).data.get('banned', false) != true;
     }
-    // Админ: role == 'admin' в профиле, либо стартовый админ, с которого другой админ не снял права (adminRevoked).
+    // Админ: только role == 'admin' в профиле. Ставит другой админ («Сделать админом») или вручную в консоли.
     function isAdmin() {
-      return activeSession() && (
-        get(userPath()).data.role == 'admin'
-        || (bootstrapAdmin() && get(userPath()).data.get('adminRevoked', false) != true)
-      );
+      return activeSession() && get(userPath()).data.role == 'admin';
     }
     function isVip() {
       return activeSession() && (isAdmin() || get(userPath()).data.vipUntil > request.time.toMillis());
@@ -102,14 +102,23 @@ service cloud.firestore {
 
     // ---------- результаты и журнал VIP ----------
     match /attempts/{id} {
-      allow create: if signedIn()
+      // Результат пишет только вошедший с текущего устройства (почта подтверждена, не забанен),
+      // по существующему сборнику или симулятору, с текущим временем — без спама и мусорных записей.
+      allow create: if activeSession()
         && request.resource.data.keys().hasOnly(['userId', 'kind', 'targetId', 'correct', 'total', 'createdAt'])
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.kind in ['collection', 'exam']
-        && request.resource.data.total is int && request.resource.data.total > 0 && request.resource.data.total <= 1000
+        && request.resource.data.targetId is string && request.resource.data.targetId.size() > 0
+        && request.resource.data.targetId.size() <= 100
+        && (request.resource.data.kind == 'collection'
+              ? exists(/databases/$(database)/documents/collections/$(request.resource.data.targetId))
+              : exists(/databases/$(database)/documents/bundles/$(request.resource.data.targetId)))
+        && request.resource.data.total is int && request.resource.data.total > 0 && request.resource.data.total <= 200
         && request.resource.data.correct is int && request.resource.data.correct >= 0
         && request.resource.data.correct <= request.resource.data.total
-        && get(userPath()).data.get('banned', false) != true;
+        && request.resource.data.createdAt is int
+        && request.resource.data.createdAt > request.time.toMillis() - 600000
+        && request.resource.data.createdAt < request.time.toMillis() + 600000;
       // Свои результаты пользователь читает сам (экран «Мой прогресс»); чужие — только админ.
       allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
       // Админ удаляет результаты при удалении пользователя.

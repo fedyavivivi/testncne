@@ -131,8 +131,8 @@ export const isBootstrapAdmin = (email: string | null | undefined): boolean =>
 
 export function toServerUser(uid: string, d: DocumentData): ServerUser {
   const email = String(d.email || '').toLowerCase();
-  // Админ — по роли в профиле; стартовые админы — пока другой админ не снял с них права (adminRevoked).
-  const role: 'student' | 'admin' = d.role === 'admin' || (isBootstrapAdmin(email) && !d.adminRevoked) ? 'admin' : 'student';
+  // Админ — только по роли в профиле (как в firestore.rules). Email админом не делает.
+  const role: 'student' | 'admin' = d.role === 'admin' ? 'admin' : 'student';
   const vipUntil = Number(d.vipUntil) || 0;
   return {
     id: uid,
@@ -409,7 +409,8 @@ export async function diagnoseAdminDenied(): Promise<string> {
     }
     if (toServerUser(user.uid, snap.data()).role !== 'admin') return 'Этот аккаунт не админ: права админа сняты или не выдавались.';
     return (
-      'Firebase не считает этот аккаунт админом: в консоли Firebase стоят старые правила доступа. ' +
+      'Firebase не считает этот аккаунт админом. Проверьте в консоли Firebase: Firestore Database → users → ваш профиль → поле role = admin. ' +
+      'Если оно стоит — значит, в консоли старые правила доступа. ' +
       'Откройте Firebase Console → Firestore Database → Rules, вставьте целиком файл firestore.rules из проекта и нажмите Publish. ' +
       'Потом обновите страницу.'
     );

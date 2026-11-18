@@ -8,7 +8,8 @@ import { fb, toBackendError, toServerUser, isBootstrapAdmin, BackendError, diagn
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
 
 // Как было на сервере: только картинка в base64 (png/jpeg/gif/webp) или https-ссылка. SVG нельзя — в нём бывает код.
-const SAFE_IMAGE_RE = /^(data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+|https:\/\/[^\s"'<>]+)$/i;
+// Только загруженный файл: внешняя ссылка = трекер (IP смотрящих уходит на чужой сервер).
+const SAFE_IMAGE_RE = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/i;
 
 export type L = 'kk' | 'ru';
 export interface Tr { text: string; options: string[]; explanation?: string }
@@ -77,7 +78,7 @@ export function cleanQuestion(raw: QuestionInput): { translations: Record<string
   const correct = Number(raw.correct);
   if (!Number.isInteger(correct) || correct < 0 || correct >= n) throw new BackendError('bad_question', 'Неверный номер правильного ответа');
   const image = String(raw.image || '');
-  if (image && !SAFE_IMAGE_RE.test(image)) throw new BackendError('bad_question', 'Картинка должна быть файлом изображения или https-ссылкой');
+  if (image && !SAFE_IMAGE_RE.test(image)) throw new BackendError('bad_question', 'Картинка — только загруженный файл (png, jpg, gif, webp). Ссылки на картинки нельзя: загрузите файл');
   // Документ Firestore — максимум 1 МБ, картинка внутри вопроса должна быть меньше.
   if (image.length > 900_000) throw new BackendError('bad_question', 'Картинка слишком большая — уменьшите её');
   return { translations: out, correct, image, needsReview: Boolean(raw.needsReview), source: String(raw.source || '').slice(0, 200) };
@@ -181,7 +182,7 @@ export async function setVip(userId: string, action: 'add' | 'set' | 'revoke', v
   });
 }
 
-/** Назначить или снять админа. adminRevoked нужен для стартовых админов: их email — админ «по умолчанию». */
+/** Назначить или снять админа (role в профиле). adminRevoked пишется для совместимости со старыми правилами. */
 export async function setRole(userId: string, role: 'student' | 'admin'): Promise<void> {
   return guard(async () => {
     if (userId === fb().auth.currentUser?.uid) throw new BackendError('self_demote', 'Нельзя менять права самому себе');
