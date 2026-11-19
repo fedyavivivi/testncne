@@ -6,6 +6,7 @@ import { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE, typ
 import { refreshCatalog, applyUser, errorText } from './session.js';
 import { navigateTo } from './router.js';
 import { initProgressAutosave } from './progress.js';
+import { initScrollReveal } from '../components/landing/reveal.js';
 import { renderShell, updateActiveNavHighlight, toggleTheme, setLocale, closeInfoModal, openInfoModal, closeConfirmModal, isConfirmModalOpen, dismissSignupHint } from '../components/layout/shell.js';
 import { t } from '../shared/i18n/index.js';
 import type { Locale, ScreenId } from './store.js';
@@ -26,6 +27,7 @@ export function bootstrap(): void {
   document.body.dataset.screen = state.currentScreen;
   updateActiveNavHighlight(state.currentScreen);
   initProgressAutosave();
+  initScrollReveal();
   void initFromServer();
 
   document.addEventListener('keydown', (e) => {

@@ -18,7 +18,7 @@ export function applyTheme(): void {
   }
   const btn = document.getElementById('themeToggleBtn');
   if (btn) {
-    btn.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    // иконки луны и солнца уже в разметке, показ — через CSS по классу .dark
     btn.title = state.theme === 'dark' ? t('lightTheme') : t('darkTheme');
   }
 }

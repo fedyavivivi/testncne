@@ -35,9 +35,9 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Загрузка экрана...',
         loadingSub: 'Синхронизация данных Protocol75',
         heroTitleHtml: 'Подготовка студентов-медиков к НЦНЭ',
-        heroDesc: 'Вопросы — перефразированные задания из сливов реальной базы НЦНЭ. Сборники по 50, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.',
+        heroDesc: 'Вопросы в формате НЦНЭ для студентов-медиков 3 курса. Сборники по 50, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.',
         adv1Title: 'Вопросы в формате НЦНЭ',
-        adv1Desc: 'Каждый вопрос мы перефразировали и сверили ответ, у многих есть пояснение. Новые вопросы добавляем по мере проверки.',
+        adv1Desc: 'Каждый ответ мы сверили, у многих есть пояснение. Новые вопросы добавляем по мере проверки.',
         adv2Title: 'Симулятор экзамена',
         adv2Desc: 'Можно пропустить вопрос и вернуться к нему, номера отвеченных видны сверху. Когда время выходит, тест завершается сам.',
         adv3Title: 'Разбор ошибок',
@@ -122,9 +122,9 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Экран жүктелуде...',
         loadingSub: 'Protocol75 деректерін синхрондау',
         heroTitleHtml: 'Медицина студенттерін НЦНЭ-ге дайындау',
-        heroDesc: 'Сұрақтар — нақты НЦНЭ базасынан сыртқа шыққан тапсырмалар, қайта тұжырымдалған. 50 сұрақтық жинақтар, 150 сұрақтық толық симулятор және әр қатені талдау. Қазақ және орыс тілдерінде.',
+        heroDesc: '3 курс медицина студенттеріне арналған НЦНЭ форматындағы сұрақтар. 50 сұрақтық жинақтар, 150 сұрақтық толық симулятор және әр қатені талдау. Қазақ және орыс тілдерінде.',
         adv1Title: 'НЦНЭ форматындағы сұрақтар',
-        adv1Desc: 'Әр сұрақты қайта тұжырымдап, жауабын тексердік, көбінде түсіндірме бар. Жаңа сұрақтарды тексерілген сайын қосамыз.',
+        adv1Desc: 'Әр жауапты тексердік, көбінде түсіндірме бар. Жаңа сұрақтарды тексерілген сайын қосамыз.',
         adv2Title: 'Емтихан симуляторы',
         adv2Desc: 'Сұрақты өткізіп, кейін оған оралуға болады, жауап берілгендердің нөмірлері жоғарыда көрінеді. Уақыт біткенде тест өзі аяқталады.',
         adv3Title: 'Қателерді талдау',
@@ -209,9 +209,9 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Loading screen...',
         loadingSub: 'Synchronizing Protocol75 data',
         heroTitleHtml: 'NCIE prep for medical students',
-        heroDesc: 'Questions are paraphrased from leaks of the real NCIE question bank. 50-question collections, a full 150-question simulator and a review of every mistake. In Kazakh and Russian.',
+        heroDesc: 'NCIE-format questions for 3rd-year medical students. 50-question collections, a full 150-question simulator and a review of every mistake. In Kazakh and Russian.',
         adv1Title: 'NCIE-style questions',
-        adv1Desc: 'We paraphrased every question and checked its answer; many come with an explanation. New questions are added once they are checked.',
+        adv1Desc: 'We checked every answer; many come with an explanation. New questions are added once they are checked.',
         adv2Title: 'Exam simulator',
         adv2Desc: 'Skip a question and come back to it later; answered numbers are marked at the top. When time runs out, the test ends by itself.',
         adv3Title: 'Mistake review',
@@ -552,7 +552,7 @@ Object.assign(I18N.ru, {
 
 1. Что это. Protocol75 — сайт для самостоятельной подготовки к НЦНЭ. Пользуясь сайтом, вы соглашаетесь с этими условиями.
 
-2. Материалы. Вопросы — перефразированные задания из сливов базы НЦНЭ, собранные и проверенные командой Protocol75. Сайт не связан с НЦНЭ и не является официальным источником. Мы не гарантируем, что те же вопросы будут на вашем экзамене, и не отвечаем за результат экзамена.
+2. Материалы. Вопросы в формате НЦНЭ, собранные и проверенные командой Protocol75. Сайт не связан с НЦНЭ и не является официальным источником. Мы не гарантируем, что те же вопросы будут на вашем экзамене, и не отвечаем за результат экзамена.
 
 3. Бесплатный доступ. Пробные сборники и пробный симулятор открыты всем, без регистрации.
 
@@ -582,7 +582,7 @@ Object.assign(I18N.kk, {
 
 1. Бұл не. Protocol75 — НЦНЭ-ге өз бетінше дайындалуға арналған сайт. Сайтты пайдалана отырып, сіз осы шарттармен келісесіз.
 
-2. Материалдар. Сұрақтар — НЦНЭ базасынан сыртқа шыққан тапсырмалар, Protocol75 командасы қайта тұжырымдап, тексерген. Сайт НЦНЭ-мен байланысты емес және ресми дереккөз емес. Дәл осы сұрақтардың емтиханыңызда болатынына кепілдік бермейміз және емтихан нәтижесіне жауап бермейміз.
+2. Материалдар. Сұрақтар НЦНЭ форматында, оларды Protocol75 командасы жинап, тексерген. Сайт НЦНЭ-мен байланысты емес және ресми дереккөз емес. Дәл осы сұрақтардың емтиханыңызда болатынына кепілдік бермейміз және емтихан нәтижесіне жауап бермейміз.
 
 3. Тегін қолжетімділік. Сынақ жинақтары мен сынақ симуляторы тіркелусіз бәріне ашық.
 
@@ -612,7 +612,7 @@ Object.assign(I18N.en, {
 
 1. What this is. Protocol75 is a site for preparing for the NCIE on your own. By using the site you accept these terms.
 
-2. Materials. The questions are paraphrased items from leaks of the NCIE question bank, collected and checked by the Protocol75 team. The site is not affiliated with the NCIE and is not an official source. We do not guarantee the same questions will appear on your exam and are not responsible for your exam result.
+2. Materials. The questions follow the NCIE format and were collected and checked by the Protocol75 team. The site is not affiliated with the NCIE and is not an official source. We do not guarantee the same questions will appear on your exam and are not responsible for your exam result.
 
 3. Free access. Practice sets and the practice simulator are open to everyone, without registration.
 

@@ -229,7 +229,13 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
 .nav-link-btn.active { color: var(--text-primary); font-weight: 600; text-decoration-color: var(--brand); }
 
 /* Эмодзи в разделах: inline-block — чтобы подчёркивание активного раздела не шло под значком */
-.nav-ico { display: inline-block; margin-right: 6px; font-size: 15px; line-height: 1; text-decoration: none; }
+.nav-link-btn { display: inline-flex; align-items: center; }
+.nav-ico { display: inline-block; flex: none; width: 16px; height: 16px; margin-right: 6px; stroke-width: 1.75; opacity: 0.8; }
+.nav-link-btn.active .nav-ico { opacity: 1; color: var(--brand); }
+.ui-ico { width: 18px; height: 18px; flex: none; stroke-width: 1.75; }
+.ico-sun { display: none; }
+.dark .ico-sun { display: inline-block; }
+.dark .ico-moon { display: none; }
 .nav-lbl-short { display: none; }
 
 /* ===== Телефон: разделы — нижняя панель, как в приложениях ===== */
@@ -261,7 +267,7 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
     border-radius: 8px;
   }
   .nav-link-btn > span:not(.nav-ico) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .nav-ico { margin: 0; font-size: 20px; }
+  .nav-ico { margin: 0; width: 22px; height: 22px; }
   .nav-link-btn.active { color: var(--brand); background: var(--brand-soft); }
   .nav-lbl-full { display: none; }
   .nav-lbl-short { display: inline; }
@@ -996,3 +1002,17 @@ html.dark { --low: #fb923c; }
 .pf-legend-dot { width: 8px; height: 8px; border-radius: 50%; margin-left: 8px; }
 .pf-legend-ok { background: var(--accent); }
 .pf-legend-low { border: 2px solid var(--low); }
+
+/* ===== Главная: блоки после hero плавно появляются при прокрутке (reveal.ts) =====
+   Только opacity и transform, 240 мс — дёшево даже на слабых телефонах. Класс reveal-ready ставит JS,
+   поэтому без JS или при «уменьшить движение» блоки просто видны. */
+.reveal-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 240ms ease-out, transform 240ms ease-out;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal-ready [data-reveal].is-revealed { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal-ready [data-reveal] { opacity: 1; transform: none; transition: none; }
+}
