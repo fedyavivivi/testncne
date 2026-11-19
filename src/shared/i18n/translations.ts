@@ -652,3 +652,20 @@ Object.assign(UI_EXTRA.en, { navExamShort: 'NCIE', navAdminShort: 'Admin' });
 Object.assign(UI_EXTRA.ru, { mistakesNone: 'Ошибок нет — все ответы верные' });
 Object.assign(UI_EXTRA.kk, { mistakesNone: 'Қате жоқ — барлық жауап дұрыс' });
 Object.assign(UI_EXTRA.en, { mistakesNone: 'No mistakes — every answer is correct' });
+
+// Разбор ошибок: только вопросы, на которые дан неверный ответ (tf подставляет {n}).
+Object.assign(I18N.ru, {
+  reviewAnsweredHead: 'Неверные ответы: {n}',
+  reviewShowAll: 'Показать и пропущенные ({n})',
+  reviewNoWrongAnswered: 'Все данные ответы верные. Пропущено вопросов: {n}',
+});
+Object.assign(I18N.kk, {
+  reviewAnsweredHead: 'Қате жауаптар: {n}',
+  reviewShowAll: 'Өткізілгендерді де көрсету ({n})',
+  reviewNoWrongAnswered: 'Берілген жауаптардың бәрі дұрыс. Өткізілген сұрақтар: {n}',
+});
+Object.assign(I18N.en, {
+  reviewAnsweredHead: 'Wrong answers: {n}',
+  reviewShowAll: 'Show skipped too ({n})',
+  reviewNoWrongAnswered: 'Every answer you gave is correct. Skipped questions: {n}',
+});

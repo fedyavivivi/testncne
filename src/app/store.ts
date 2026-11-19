@@ -99,6 +99,8 @@ export interface AppState {
   /** Порядок вопросов текущей попытки (id). Пусто — порядок как в сборнике. */
   questionOrder: string[];
   showMistakes: boolean;
+  // «Разбор ошибок»: только вопросы с неверным ответом (без пропущенных)
+  reviewAnsweredOnly: boolean;
   /** Когда начато текущее прохождение — чтобы результат сохранялся на сервере один раз. */
   attemptStartedAt: number;
   savedAttemptKey: string;
@@ -138,6 +140,7 @@ export const state: AppState = {
   questionOptionOrder: {},
   questionOrder: [],
   showMistakes: false,
+  reviewAnsweredOnly: false,
   attemptStartedAt: 0,
   savedAttemptKey: '',
   examEndsAt: null,

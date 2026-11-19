@@ -10,20 +10,27 @@ import { getActiveTestQuestions, getQuestionsByCollection } from '../../shared/e
 import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { isSafeImageUrl } from '../../shared/utils/validation.js';
 
-// Кнопка «Разбор ошибок» всегда открывает разбор и прокручивает к нему. Раньше она переключала
-// видимость: разбор уже был открыт (ниже экрана), и первое нажатие его прятало — казалось, что не работает.
+// После завершения теста ниже показаны все вопросы без верного ответа (неверные и пропущенные).
+// Кнопка «Разбор ошибок» оставляет только те, на которые пользователь ответил неверно, и прокручивает к ним.
 export function toggleMistakesReview(): void {
-  const reviewContainer = document.getElementById('mistakesReviewContainer');
-  if (!reviewContainer) return;
   state.showMistakes = true;
-  reviewContainer.classList.remove('hidden');
-  reviewContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  state.reviewAnsweredOnly = true;
+  renderResultScreen();
+  document.getElementById('mistakesReviewContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Вернуть полный список — вместе с пропущенными вопросами.
+export function showFullReview(): void {
+  state.reviewAnsweredOnly = false;
+  renderResultScreen();
 }
 
 function updateMistakesButton(count: number): void {
   const btn = document.getElementById('toggleMistakesBtn');
   if (btn) btn.textContent = count > 0 ? `${t('mistakes')} (${count})` : t('mistakes');
 }
+
+const isNoAnswer = (a: number | null | undefined): boolean => a === null || a === undefined;
 
 export function renderResultScreen(): void {
   applyLocale();
@@ -65,15 +72,26 @@ export function renderResultScreen(): void {
 
   const reviewContainer = document.getElementById('mistakesReviewContainer');
   if (!reviewContainer) return;
-  const mistakes = collectionQuestions
+  const allWrong = collectionQuestions
     .map((q, idx) => ({ q, idx, userAns: state.answers[idx] }))
     .filter((item) => item.userAns !== item.q.correct);
+  const answeredWrong = allWrong.filter((item) => !isNoAnswer(item.userAns));
+  const skipped = allWrong.length - answeredWrong.length;
+  const mistakes = state.reviewAnsweredOnly ? answeredWrong : allWrong;
+
+  // В режиме «Разбор ошибок» — заголовок и возврат к полному списку, если есть пропущенные
+  const head = state.reviewAnsweredOnly
+    ? `<div class="flex flex-wrap items-center justify-between gap-2 px-1 text-sm">
+        <span class="font-bold text-[color:var(--text-primary)]">${escapeHtml(tf('reviewAnsweredHead', { n: answeredWrong.length }))}</span>
+        ${skipped > 0 ? `<button type="button" data-action="review-show-all" class="btn-classic text-xs">${escapeHtml(tf('reviewShowAll', { n: skipped }))}</button>` : ''}
+      </div>`
+    : '';
 
   if (mistakes.length === 0) {
-    reviewContainer.innerHTML = `<div class="classic-box text-center text-sm text-emerald-700 dark:text-emerald-300 font-bold">✓ ${escapeHtml(x('mistakesNone'))}</div>`;
+    reviewContainer.innerHTML = head + `<div class="classic-box text-center text-sm text-emerald-700 dark:text-emerald-300 font-bold">✓ ${escapeHtml(state.reviewAnsweredOnly && skipped > 0 ? tf('reviewNoWrongAnswered', { n: skipped }) : x('mistakesNone'))}</div>`;
   } else {
     const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
-    reviewContainer.innerHTML = mistakes
+    reviewContainer.innerHTML = head + mistakes
       .map(({ q, idx, userAns }) => {
         const localized = qt(q);
         // порядок вариантов — тот же, что был на экране теста
@@ -110,5 +128,5 @@ export function renderResultScreen(): void {
       .join('');
   }
   reviewContainer.classList.toggle('hidden', !state.showMistakes);
-  updateMistakesButton(mistakes.length);
+  updateMistakesButton(answeredWrong.length);
 }

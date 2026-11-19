@@ -76,6 +76,7 @@ function finishAttempt(): void {
   // Попытка завершена — сохранённый прогресс сборника больше не нужен.
   if (state.testMode === 'collection') clearCollectionProgress(state.activeCollectionId);
   state.showMistakes = true;
+  state.reviewAnsweredOnly = false;
   void navigateTo('result');
 }
 
