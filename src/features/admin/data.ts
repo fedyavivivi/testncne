@@ -1,10 +1,10 @@
 // Данные админ-панели в Firestore. Права проверяют правила firestore.rules: без прав админа эти запросы
 // отклоняются на стороне Google, даже если кто-то вызовет их вручную из консоли браузера.
 import {
-  collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, increment, getCountFromServer,
+  collection, doc, getDoc, getDocs, setDoc, query, where, orderBy, limit, writeBatch, increment, getCountFromServer,
   type DocumentData, type WriteBatch,
 } from 'firebase/firestore';
-import { fb, toBackendError, toServerUser, isBootstrapAdmin, BackendError, diagnoseAdminDenied } from '../../app/backend.js';
+import { fb, toBackendError, toServerUser, isBootstrapAdmin, BackendError, diagnoseAdminDenied, PAYMENT_FIELDS, type PaymentDetails } from '../../app/backend.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
 
 // Как было на сервере: только картинка в base64 (png/jpeg/gif/webp) или https-ссылка. SVG нельзя — в нём бывает код.
@@ -489,6 +489,23 @@ export async function deleteBundle(id: string): Promise<void> {
     b.delete(doc(db(), 'bundles', id));
     await b.commit();
     await syncFreeBundleFlags();
+  });
+}
+
+// ---------- реквизиты для оплаты ----------
+/** Сохранить реквизиты (config/payment). Пробелы в ИИН, IBAN и сумме убираем: их копируют в банк. */
+export async function savePaymentDetails(input: Record<string, string>): Promise<void> {
+  const d = {} as PaymentDetails;
+  for (const k of PAYMENT_FIELDS) d[k] = String(input[k] ?? '').trim().slice(0, 100);
+  d.iin = d.iin.replace(/\s+/g, '');
+  d.iban = d.iban.replace(/\s+/g, '').toUpperCase();
+  d.bik = d.bik.replace(/\s+/g, '').toUpperCase();
+  d.amount = d.amount.replace(/\D+/g, '');
+  if (!d.recipient || !d.iban) throw new BackendError('bad_request', 'Укажите хотя бы получателя и IBAN');
+  if (d.iin && !/^\d{12}$/.test(d.iin)) throw new BackendError('bad_request', 'ИИН — 12 цифр');
+  if (!/^KZ[0-9A-Z]{18}$/.test(d.iban)) throw new BackendError('bad_request', 'IBAN Казахстана: KZ и ещё 18 букв/цифр');
+  return guard(async () => {
+    await setDoc(doc(db(), 'config', 'payment'), { ...d, updatedAt: Date.now() });
   });
 }
 

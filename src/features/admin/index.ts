@@ -1,7 +1,7 @@
 // Админ-панель: пользователи и VIP, сборники и пробники, вопросы, симуляторы НЦНЭ, смена пароля.
 // Все данные — в Firebase (./data.ts). Вся разметка рендерится здесь, события — делегированием на #adminRoot.
 import { state } from '../../app/store.js';
-import { BackendError, changePassword } from '../../app/backend.js';
+import { BackendError, changePassword, fetchPaymentDetails, type PaymentDetails } from '../../app/backend.js';
 import { refreshCatalog } from '../../app/session.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { parseCsvText, CSV_TEMPLATE } from '../../shared/csv/parser.js';
@@ -9,7 +9,7 @@ import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
 import * as data from './data.js';
 import type { AdmUser, AdmCollection, AdmBundle, AdmQuestion, L, Tr } from './data.js';
 
-type Tab = 'users' | 'collections' | 'bundles' | 'password';
+type Tab = 'users' | 'collections' | 'bundles' | 'payment' | 'password';
 /** id редактируемого вопроса; NEW_Q — форма нового вопроса. */
 const NEW_Q = '__new__';
 
@@ -27,6 +27,7 @@ const ui = {
   importText: '',
   message: null as null | { kind: 'ok' | 'err'; text: string },
   loading: false,
+  payment: null as PaymentDetails | null,
 };
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -44,6 +45,7 @@ async function load(what: Tab | 'stats' | 'questions'): Promise<void> {
   }
   if (what === 'stats') ui.stats = await data.loadStats(ui.collections);
   if (what === 'users') ui.users = await data.listUsers(ui.userQuery);
+  if (what === 'payment') ui.payment = await fetchPaymentDetails();
   if (what === 'questions' && ui.openCollectionId) {
     ui.questions = await data.listQuestions(ui.openCollectionId);
   }
@@ -91,7 +93,7 @@ function render(): void {
   const el = root();
   if (!el) return;
   const s = ui.stats;
-  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['password', 'Мой пароль']];
+  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['payment', 'Оплата'], ['password', 'Мой пароль']];
   el.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--sub-border)] pb-2">
       <h1 class="font-bold text-base text-[color:var(--text-primary)]">Админ-панель</h1>
@@ -105,7 +107,7 @@ function render(): void {
       ${tabs.map(([id, label]) => `<button type="button" class="classic-tab ${ui.tab === id ? 'active' : ''}" data-adm="tab" data-tab="${id}">${label}</button>`).join('')}
     </div>
     ${ui.message ? `<div id="adminMessage" class="p-2.5 border text-xs ${ui.message.kind === 'ok' ? 'border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200' : 'border-red-600 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200'}">${escapeHtml(ui.message.text)}</div>` : ''}
-    ${ui.tab === 'users' ? renderUsers() : ui.tab === 'collections' ? (ui.openCollectionId ? renderQuestions() : renderCollections()) : ui.tab === 'bundles' ? renderBundles() : renderPassword()}
+    ${ui.tab === 'users' ? renderUsers() : ui.tab === 'collections' ? (ui.openCollectionId ? renderQuestions() : renderCollections()) : ui.tab === 'bundles' ? renderBundles() : ui.tab === 'payment' ? renderPayment() : renderPassword()}
   `;
 }
 
@@ -294,6 +296,27 @@ function renderBundles(): string {
   </div>`;
 }
 
+function renderPayment(): string {
+  const p = ui.payment;
+  const field = (name: keyof PaymentDetails, label: string, hint = '') => `<label class="block space-y-0.5">
+      <span class="text-[12.5px] font-bold">${label}</span>
+      <input name="${name}" value="${escapeHtml(p?.[name] || '')}" maxlength="100" autocomplete="off" class="classic-input w-full" />
+      ${hint ? `<span class="block text-[11.5px] text-[color:var(--text-muted)]">${hint}</span>` : ''}
+    </label>`;
+  return `<form data-adm-form="payment" class="classic-box max-w-lg space-y-2">
+    <div class="font-bold text-xs">Реквизиты для оплаты переводом</div>
+    <p class="text-[12.5px] text-[color:var(--text-muted)]">Их видят только вошедшие пользователи на экране «Оплата подписки», у каждой строки есть кнопка «Скопировать». В сборку сайта реквизиты не попадают. После перевода выдайте VIP во вкладке «Пользователи и VIP»: в комментарии к переводу пользователь укажет свой email.</p>
+    ${field('recipient', 'Получатель (ФИО)')}
+    ${field('iin', 'ИИН получателя', '12 цифр. Kaspi спрашивает его при переводе в другой банк.')}
+    ${field('bank', 'Банк получателя')}
+    ${field('bik', 'БИК')}
+    ${field('iban', 'Номер счёта (IBAN)', 'KZ и 18 знаков, пробелы уберутся сами.')}
+    ${field('amount', 'Сумма, ₸', 'Только цифры, например 4990.')}
+    <button type="submit" class="btn-primary-classic px-3 py-1.5 text-xs">Сохранить реквизиты</button>
+    ${p ? '' : '<p class="text-[12.5px] text-[color:var(--text-muted)]">Реквизиты ещё не заполнены: пользователи видят старую подсказку «напишите администратору».</p>'}
+  </form>`;
+}
+
 function renderPassword(): string {
   return `<form data-adm-form="password" class="classic-box max-w-sm space-y-2">
     <div class="font-bold text-xs">Сменить пароль</div>
@@ -367,6 +390,11 @@ async function onSubmit(form: HTMLFormElement): Promise<void> {
       return render();
     }
     return run(() => data.createBundle(String(fd.get('title') || ''), ids, fd.get('isFree') === 'on'), ['bundles'], 'Симулятор создан');
+  }
+  if (kind === 'payment') {
+    const input: Record<string, string> = {};
+    for (const [k, v] of fd.entries()) input[k] = String(v);
+    return run(() => data.savePaymentDetails(input), ['payment'], 'Реквизиты сохранены');
   }
   if (kind === 'password') {
     if (fd.get('next') !== fd.get('next2')) {

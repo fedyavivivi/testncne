@@ -669,3 +669,50 @@ Object.assign(I18N.en, {
   reviewShowAll: 'Show skipped too ({n})',
   reviewNoWrongAnswered: 'Every answer you gave is correct. Skipped questions: {n}',
 });
+
+// Экран оплаты: реквизиты для перевода (видят только вошедшие). {amount} — сумма с ₸.
+Object.assign(UI_EXTRA.ru, {
+  payGuestText: 'Оплата — переводом через Kaspi или любой банк. Реквизиты видны после входа.',
+  payAfterTransfer: 'После перевода администратор включит подписку на ваш аккаунт — по email в комментарии к переводу.',
+  payLoadError: 'Не удалось загрузить реквизиты. Проверьте интернет и откройте страницу ещё раз.',
+  payDetailsTitle: 'Оплата переводом',
+  payStep1: 'Откройте Kaspi → «Переводы» → «В другой банк».',
+  payStep2: 'Скопируйте и вставьте получателя, ИИН и IBAN — у каждой строки есть кнопка «Скопировать».',
+  payStep3: 'Введите сумму {amount} и подтвердите перевод.',
+  payStep3NoAmount: 'Введите сумму подписки и подтвердите перевод.',
+  payStep4: 'В комментарии к переводу укажите email своего аккаунта — по нему включим подписку.',
+  payRecipient: 'Получатель', payIin: 'ИИН получателя', payBank: 'Банк получателя', payBik: 'БИК',
+  payIban: 'Номер счёта (IBAN)', payAmount: 'Сумма', payComment: 'Комментарий к переводу',
+  payCopy: 'Скопировать', payCopied: 'Скопировано', payCopyFailed: 'Выделите вручную',
+  payOpenKaspi: 'Открыть Kaspi',
+});
+Object.assign(UI_EXTRA.kk, {
+  payGuestText: 'Төлем — Kaspi немесе кез келген банк арқылы аударым. Деректемелер кіргеннен кейін көрінеді.',
+  payAfterTransfer: 'Аударымнан кейін әкімші аударымға жазылған email бойынша аккаунтыңызға жазылымды қосады.',
+  payLoadError: 'Деректемелер жүктелмеді. Интернетті тексеріп, бетті қайта ашыңыз.',
+  payDetailsTitle: 'Аударыммен төлеу',
+  payStep1: 'Kaspi ашыңыз → «Аударымдар» → «Басқа банкке».',
+  payStep2: 'Алушыны, ЖСН мен IBAN көшіріп қойыңыз — әр жолда «Көшіру» батырмасы бар.',
+  payStep3: '{amount} сомасын енгізіп, аударымды растаңыз.',
+  payStep3NoAmount: 'Жазылым сомасын енгізіп, аударымды растаңыз.',
+  payStep4: 'Аударымға түсініктемеде аккаунтыңыздың email-ін жазыңыз — сол бойынша жазылымды қосамыз.',
+  payRecipient: 'Алушы', payIin: 'Алушының ЖСН', payBank: 'Алушының банкі', payBik: 'БСК',
+  payIban: 'Шот нөмірі (IBAN)', payAmount: 'Сома', payComment: 'Аударымға түсініктеме',
+  payCopy: 'Көшіру', payCopied: 'Көшірілді', payCopyFailed: 'Қолмен белгілеңіз',
+  payOpenKaspi: 'Kaspi ашу',
+});
+Object.assign(UI_EXTRA.en, {
+  payGuestText: 'Payment is by bank transfer via Kaspi or any bank. The details are shown after you sign in.',
+  payAfterTransfer: 'After the transfer, an administrator enables the subscription for your account, using the email in the transfer comment.',
+  payLoadError: 'Could not load the payment details. Check your connection and open the page again.',
+  payDetailsTitle: 'Pay by transfer',
+  payStep1: 'Open Kaspi → “Transfers” → “To another bank”.',
+  payStep2: 'Copy and paste the recipient, IIN and IBAN — every line has a “Copy” button.',
+  payStep3: 'Enter the amount {amount} and confirm the transfer.',
+  payStep3NoAmount: 'Enter the subscription amount and confirm the transfer.',
+  payStep4: 'Put your account email in the transfer comment — we enable the subscription by it.',
+  payRecipient: 'Recipient', payIin: 'Recipient IIN', payBank: 'Recipient bank', payBik: 'BIC',
+  payIban: 'Account number (IBAN)', payAmount: 'Amount', payComment: 'Transfer comment',
+  payCopy: 'Copy', payCopied: 'Copied', payCopyFailed: 'Select it manually',
+  payOpenKaspi: 'Open Kaspi',
+});

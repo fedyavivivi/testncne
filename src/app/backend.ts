@@ -548,3 +548,30 @@ export async function fetchMyAttempts(): Promise<AttemptRecord[]> {
     throw toBackendError(e);
   }
 }
+
+/** Реквизиты для оплаты переводом (config/payment). Правила дают читать их только вошедшим —
+ *  в сборку сайта они не попадают, поэтому случайный посетитель и поисковики их не видят. */
+export interface PaymentDetails {
+  recipient: string;
+  iin: string;
+  bank: string;
+  bik: string;
+  iban: string;
+  /** Сумма в тенге (только цифры), подставляется в подсказку и кнопку «Скопировать». */
+  amount: string;
+}
+export const PAYMENT_FIELDS = ['recipient', 'iin', 'bank', 'bik', 'iban', 'amount'] as const;
+
+export async function fetchPaymentDetails(): Promise<PaymentDetails | null> {
+  const { db } = fb();
+  try {
+    const snap = await getDoc(doc(db, 'config', 'payment'));
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    const out = {} as PaymentDetails;
+    for (const k of PAYMENT_FIELDS) out[k] = String(d[k] ?? '').trim();
+    return out.iban || out.recipient ? out : null;
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}

@@ -125,6 +125,20 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---------- реквизиты для оплаты ----------
+    // Видят только вошедшие (почта подтверждена, текущее устройство): случайный посетитель и поисковики — нет.
+    match /config/payment {
+      allow read: if activeSession();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['recipient', 'iin', 'bank', 'bik', 'iban', 'amount', 'updatedAt'])
+        && request.resource.data.recipient is string && request.resource.data.recipient.size() <= 100
+        && request.resource.data.iin is string && request.resource.data.iin.size() <= 100
+        && request.resource.data.bank is string && request.resource.data.bank.size() <= 100
+        && request.resource.data.bik is string && request.resource.data.bik.size() <= 100
+        && request.resource.data.iban is string && request.resource.data.iban.size() <= 100
+        && request.resource.data.amount is string && request.resource.data.amount.size() <= 100;
+    }
+
     match /vipLog/{id} {
       allow read, create: if isAdmin();
     }

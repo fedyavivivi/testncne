@@ -108,6 +108,8 @@ export function bootstrap(): void {
         void import('../features/payment/index.js').then((m) => m.processSubscriptionPayment());
       } else if (action === 'set-payment-status') {
         void import('../features/payment/index.js').then((m) => m.setPaymentStatus((actionEl.dataset.status as 'waiting' | 'success' | 'error') || 'waiting'));
+      } else if (action === 'copy-payment') {
+        void import('../features/payment/index.js').then((m) => m.copyPaymentValue(actionEl));
       } else if (action === 'google-sign-in') {
         void import('../features/auth/index.js').then((m) => m.googleSignIn());
       } else if (action === 'forgot-password') {
