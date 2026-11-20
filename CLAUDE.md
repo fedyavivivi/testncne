@@ -65,7 +65,7 @@ The starting bank is built offline from Word files: `pandoc` → `scripts/questi
 
 ## Notes
 - The old self-hosted Node/SQLite backend (`server/`) and the Android/Termux bundle were removed. Don't reintroduce a server: everything must work as static files plus Firebase.
-- `public/CNAME` holds the surge domain (`testncne.surge.sh`). Vite copies it into `dist/`, so `surge` deploys there without asking.
+- `public/CNAME` holds the surge domain (`protocol-75.surge.sh`; the old `testncne.surge.sh` is no longer used). Vite copies it into `dist/`, so `surge` deploys there without asking.
 - `scripts/verify.mjs` checks that `index.html` ids are unique, that every `data-*` action has a handler, that i18n keys are complete, and that no TODO stubs are left. Run it after any HTML, handler or translation change.
 - Firebase Spark free-tier quotas: 50k reads and 20k writes per day. Opening a collection costs about 50 reads, a simulator about 150. Avoid patterns that read whole collections on every page view.
 - Add user-visible changes to `CHANGELOG.md` (newest first, in Russian).

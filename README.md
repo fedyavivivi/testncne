@@ -16,7 +16,7 @@ npm run build
 cd dist
 surge
 ```
-Адрес сайта на surge записан в `public/CNAME` (`testncne.surge.sh`) и попадает в `dist` при сборке,
+Адрес сайта на surge записан в `public/CNAME` (`protocol-75.surge.sh`) и попадает в `dist` при сборке,
 поэтому `surge` сразу выкладывает туда. Другой адрес — поменять этот файл.
 
 ## Разработка
