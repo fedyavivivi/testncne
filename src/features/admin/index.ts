@@ -28,6 +28,8 @@ const ui = {
   message: null as null | { kind: 'ok' | 'err'; text: string },
   loading: false,
   paymentRequests: [] as data.AdmPaymentRequest[],
+  /** Заявки не загрузились (обычно — в Firebase опубликованы старые firestore.rules): текст ошибки, иначе ''. */
+  paymentError: '',
   reports: [] as data.AdmReport[],
 };
 
@@ -48,7 +50,15 @@ async function load(what: Tab | 'stats' | 'questions'): Promise<void> {
   // заявки «Я оплатил»: читаются только ждущие проверки, число — на вкладке «Оплата»
   // жалобы на вопросы: только открытые, число — на вкладке «Жалобы»
   if (what === 'stats' || what === 'reports') ui.reports = await data.listOpenReports().catch(() => ui.reports);
-  if (what === 'stats' || what === 'payment') ui.paymentRequests = await data.listPendingPaymentRequests().catch(() => ui.paymentRequests);
+  if (what === 'stats' || what === 'payment') {
+    // ошибку не глотаем: иначе админ видит «Новых заявок нет», хотя заявки просто не читаются
+    try {
+      ui.paymentRequests = await data.listPendingPaymentRequests();
+      ui.paymentError = '';
+    } catch (e) {
+      ui.paymentError = e instanceof Error ? e.message : String(e);
+    }
+  }
   if (what === 'users') ui.users = await data.listUsers(ui.userQuery);
   if (what === 'questions' && ui.openCollectionId) {
     ui.questions = await data.listQuestions(ui.openCollectionId);
@@ -373,7 +383,8 @@ function renderPaymentRequests(): string {
   return `<div class="classic-box max-w-2xl space-y-2">
     <div class="font-bold text-xs">Заявки «Я оплатил»${list.length ? ` (${list.length})` : ''}</div>
     <p class="text-[12.5px] text-[color:var(--text-muted)]">Оплата идёт по Kaspi QR, у каждого аккаунта своя сумма (4 891–4 989 ₸). Найдите в истории Kaspi поступление ровно на сумму из заявки примерно в то же время. «Выдать VIP» продлевает подписку на ${data.PAYMENT_VIP_DAYS} дней (от текущей даты окончания, если VIP ещё идёт) и пишет в журнал VIP. Пользователь увидит статус заявки на экране оплаты.</p>
-    ${rows || '<div class="text-xs text-[color:var(--text-muted)] py-2">Новых заявок нет</div>'}
+    ${ui.paymentError ? `<div class="text-xs text-red-700 dark:text-red-300 py-2">Заявки не загрузились: ${escapeHtml(ui.paymentError)}. Проверьте, что в Firebase Console → Firestore → Rules опубликован текущий firestore.rules.</div>` : ''}
+    ${rows || (ui.paymentError ? '' : '<div class="text-xs text-[color:var(--text-muted)] py-2">Новых заявок нет</div>')}
   </div>`;
 }
 
