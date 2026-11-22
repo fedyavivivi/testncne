@@ -11,6 +11,47 @@ import { renderShell, updateActiveNavHighlight, toggleTheme, setLocale, closeInf
 import { t } from '../shared/i18n/index.js';
 import type { Locale, ScreenId } from './store.js';
 
+/** Клавиша → номер варианта на экране (0 = A). По e.code, чтобы буквы работали и в русской/казахской раскладке. */
+const ANSWER_KEY_CODES: Record<string, number> = {
+  Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4,
+  Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, Numpad5: 4,
+  KeyA: 0, KeyB: 1, KeyC: 2, KeyD: 3, KeyE: 4,
+};
+
+/** Открыто окно (подтверждение, справка) или идёт загрузка — клавиши теста не трогаем. */
+function overlayOpen(): boolean {
+  if (isConfirmModalOpen()) return true;
+  return ['infoModal', 'confirmModal', 'loadingOverlay'].some((id) => {
+    const el = document.getElementById(id);
+    return Boolean(el && !el.classList.contains('hidden'));
+  });
+}
+
+/**
+ * Клавиатура на экране теста: 1–5 / A–E — ответ, ← → — листать вопросы, Enter — «Далее».
+ * Не работает в полях ввода, при открытом окне и с Ctrl/Alt/Cmd (чтобы не ломать сочетания браузера).
+ */
+function handleTestHotkey(e: KeyboardEvent): void {
+  if (e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented) return;
+  const target = e.target as HTMLElement | null;
+  if (target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+  if (overlayOpen()) return;
+  const pos = ANSWER_KEY_CODES[e.code];
+  if (pos !== undefined && !e.shiftKey) {
+    e.preventDefault();
+    void import('../features/test/index.js').then((m) => m.selectAnswerAt(pos));
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    const delta = e.key === 'ArrowLeft' ? -1 : 1;
+    void import('../features/test/index.js').then((m) => m.stepQuestion(delta));
+  } else if (e.key === 'Enter' && !e.repeat) {
+    // На кнопке или ссылке Enter и так нажимает её — не дублируем.
+    if (target?.closest?.('button, a, [role="button"]')) return;
+    e.preventDefault();
+    void import('../features/test/index.js').then((m) => m.handleNextQuestion());
+  }
+}
+
 export function bootstrap(): void {
   // Порядок важен: сначала localStorage, потом миграция dentistry -> медицина, потом рендер оболочки.
   try {
@@ -45,7 +86,9 @@ export function bootstrap(): void {
     if (card && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       void import('../features/collections/index.js').then((m) => m.openCollection(card.dataset.collection || ''));
+      return;
     }
+    if (state.currentScreen === 'test') handleTestHotkey(e);
   });
 
   // Делегирование кликов

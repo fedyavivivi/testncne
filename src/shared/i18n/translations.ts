@@ -748,3 +748,8 @@ Object.assign(UI_EXTRA.en, {
   mistakesResultSub: 'A test of your mistakes. Questions you answered correctly were removed from the list, the rest went to the end of the queue.',
   mistakesRetry: 'Repeat remaining mistakes',
 });
+
+// Подсказка о клавишах на экране теста (сами клавиши рисуются отдельно, в <kbd>).
+Object.assign(UI_EXTRA.ru, { kbOr: 'или', kbAnswer: '— выбрать ответ', kbNav: '— листать вопросы', kbNext: '— далее' });
+Object.assign(UI_EXTRA.kk, { kbOr: 'немесе', kbAnswer: '— жауап таңдау', kbNav: '— сұрақтарды ауыстыру', kbNext: '— келесі' });
+Object.assign(UI_EXTRA.en, { kbOr: 'or', kbAnswer: '— choose an answer', kbNav: '— move between questions', kbNext: '— next' });

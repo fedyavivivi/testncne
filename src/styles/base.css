@@ -1049,3 +1049,27 @@ html.dark { --low: #fb923c; }
 .adm-ico-only { margin-right: 0; width: 16px; height: 16px; vertical-align: -3px; }
 .adm-ico-warn { color: #b45309; }
 html.dark .adm-ico-warn { color: #fbbf24; }
+
+/* Подсказка о клавишах на экране теста — только на компьютере (есть мышь и широкий экран). */
+.test-keys-hint { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .test-keys-hint {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+}
+.test-keys-hint kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--panel-border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--panel-alt);
+  color: var(--text-primary);
+  font: 600 11px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: center;
+}

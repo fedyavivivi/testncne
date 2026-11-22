@@ -16,6 +16,23 @@ export function selectAnswer(optIdx: number): void {
   renderTestScreen();
 }
 
+/** Клавиатура: выбрать вариант по его месту на экране (0 = A / «1»). Варианта с таким номером нет — ничего. */
+export function selectAnswerAt(pos: number): void {
+  const question = getActiveTestQuestions()[state.currentQuestionIndex];
+  if (!question) return;
+  const order = state.questionOptionOrder[question.id] || qt(question).options.map((_, i) => i);
+  const optIdx = order[pos];
+  if (optIdx === undefined) return;
+  selectAnswer(optIdx);
+}
+
+/** Клавиатура ← →: соседний вопрос. На краях стоим на месте (тест стрелкой не завершается). */
+export function stepQuestion(delta: -1 | 1): void {
+  const next = state.currentQuestionIndex + delta;
+  if (next < 0 || next >= getActiveTestQuestions().length) return;
+  jumpToQuestion(next);
+}
+
 export function jumpToQuestion(questionIdx: number): void {
   state.currentQuestionIndex = questionIdx;
   renderTestScreen();
@@ -217,6 +234,16 @@ export function renderTestScreen(): void {
   }
   const unansweredText = document.getElementById('testUnansweredText');
   if (unansweredText) unansweredText.textContent = t('unansweredWarning');
+  // Подсказка о клавишах (видна только на компьютере с мышью — см. .test-keys-hint в base.css).
+  const keysHint = document.getElementById('testKeysHint');
+  if (keysHint) {
+    const k = (s: string) => `<kbd>${s}</kbd>`;
+    keysHint.innerHTML = [
+      `${k('1')}–${k('5')} ${escapeHtml(x('kbOr'))} ${k('A')}–${k('E')} ${escapeHtml(x('kbAnswer'))}`,
+      `${k('←')} ${k('→')} ${escapeHtml(x('kbNav'))}`,
+      `${k('Enter')} ${escapeHtml(x('kbNext'))}`,
+    ].map((s) => `<span>${s}</span>`).join('');
+  }
 
   const grid = document.getElementById('questionNumberGrid');
   if (grid) {
