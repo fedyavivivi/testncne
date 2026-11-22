@@ -4,9 +4,11 @@ import { t } from '../shared/i18n/index.js';
 import { updateWatermark } from '../components/layout/watermark.js';
 import {
   BackendError, fetchCatalog, fetchCollectionQuestions, fetchBundleQuestions, saveAttempt as saveAttemptRemote,
+  saveMistakes as saveMistakesRemote,
   type ServerUser,
 } from './backend.js';
 import { rememberAttempt } from './stats.js';
+import { mergeMistakes } from '../shared/mistakes.js';
 
 export type { ServerUser };
 
@@ -47,11 +49,42 @@ export async function loadBundleQuestions(bundle: ExamBundle): Promise<Question[
   return list;
 }
 
-export function saveAttempt(kind: 'collection' | 'exam', targetId: string, correct: number, total: number): void {
+/** Ответы попытки для списка ошибок: wrong — неверные, right — верные (пропущенные не передаются). */
+export interface AnswerOutcome {
+  wrong: string[];
+  right: string[];
+  /** Тест «Повторить мои ошибки»: показанные и не исправленные — в конец очереди. */
+  toBack?: string[];
+}
+
+/** Обновить список ошибок в памяти сразу (кнопка «Повторить мои ошибки» видит его без чтения Firestore).
+ *  null — список не изменился, писать незачем. */
+function updateMistakes(outcome: AnswerOutcome, drop: string[] = []): string[] | null {
+  const user = state.currentUser;
+  if (!user) return null;
+  const prev = user.mistakes || [];
+  const next = mergeMistakes(prev, outcome.wrong, [...outcome.right, ...drop], undefined, outcome.toBack);
+  if (next.length === prev.length && next.every((id, i) => id === prev[i])) return null;
+  user.mistakes = next;
+  return next;
+}
+
+export function saveAttempt(kind: 'collection' | 'exam', targetId: string, correct: number, total: number, outcome?: AnswerOutcome): void {
   if (!state.isAuthenticated) return;
   rememberAttempt({ kind, targetId, correct, total, createdAt: Date.now() });
-  saveAttemptRemote(kind, targetId, correct, total).catch(() => {
+  const mistakes = outcome ? updateMistakes(outcome) : null;
+  saveAttemptRemote(kind, targetId, correct, total, mistakes ?? undefined).catch(() => {
     /* результат не сохранился — тест уже пройден, не мешаем */
+  });
+}
+
+/** Итог прохождения «Повторить мои ошибки» (или чистка удалённых вопросов): одна запись в профиль. */
+export function saveMistakesOutcome(outcome: AnswerOutcome, drop: string[] = []): void {
+  if (!state.isAuthenticated) return;
+  const mistakes = updateMistakes(outcome, drop);
+  if (!mistakes) return;
+  saveMistakesRemote(mistakes).catch(() => {
+    /* не сохранилось — в следующий раз список обновится вместе с попыткой */
   });
 }
 

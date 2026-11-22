@@ -370,8 +370,8 @@ export function applyLocale(): void {
         landing: 'navBtnLanding',
         collections: 'navBtnCollections',
         exam: 'navBtnExam',
-        test: state.testMode === 'exam' ? 'navBtnExam' : 'navBtnCollections',
-        result: state.testMode === 'exam' ? 'navBtnExam' : 'navBtnCollections',
+        test: state.testMode === 'exam' ? 'navBtnExam' : state.testMode === 'mistakes' ? 'navBtnProfile' : 'navBtnCollections',
+        result: state.testMode === 'exam' ? 'navBtnExam' : state.testMode === 'mistakes' ? 'navBtnProfile' : 'navBtnCollections',
         payment: 'navBtnPayment',
         admin: 'navBtnAdmin',
         profile: 'navBtnProfile'

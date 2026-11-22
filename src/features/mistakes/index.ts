@@ -1,0 +1,110 @@
+// «Повторить мои ошибки»: тест из вопросов, на которые пользователь ответил неверно (пропущенные не считаются).
+// Список ошибок — в профиле (state.currentUser.mistakes, см. src/shared/mistakes.ts): показать кнопку ничего не стоит.
+// При запуске вопросы, уже загруженные в этом сеансе, берём из памяти, остальные читаем по одному
+// (не больше MISTAKES_TEST_SIZE чтений — как открыть один сборник).
+import { state } from '../../app/store.js';
+import { navigateTo } from '../../app/router.js';
+import { fetchQuestionsByIds } from '../../app/backend.js';
+import { saveMistakesOutcome, errorText } from '../../app/session.js';
+import { shuffleQuestionOrder } from '../../shared/examRules.js';
+import { accessibleMistakes, MISTAKES_TEST_SIZE } from '../../shared/mistakes.js';
+import { qt, x } from '../../shared/i18n/index.js';
+import { escapeHtml } from '../../shared/utils/escape.js';
+import type { Question } from '../../app/store.js';
+
+/** Сборники, вопросы которых пользователь может открыть сейчас (в каталоге и не закрыты подпиской). */
+function openCollectionIds(): Set<string> {
+  return new Set(state.collections.filter((c) => !c.locked).map((c) => c.id));
+}
+
+/** Ошибки, которые можно повторить сейчас, в порядке очереди (первые MISTAKES_TEST_SIZE попадут в тест). */
+export function availableMistakes(): string[] {
+  if (!state.isAuthenticated) return [];
+  return accessibleMistakes(state.currentUser?.mistakes || [], openCollectionIds());
+}
+
+/** Кнопка «Повторить мои ошибки (N)» и место для сообщения под ней (noticeId). Пусто, если ошибок нет. */
+export function mistakesButton(noticeId: string, primary = false): string {
+  const n = availableMistakes().length;
+  if (!n) return '';
+  return `<button type="button" data-action="repeat-mistakes" data-notice="${noticeId}" class="${primary ? 'btn-primary-classic' : 'btn-classic'}">${escapeHtml(x('mistakesRepeat'))} (${n})</button>`;
+}
+
+function showNotice(noticeId: string | undefined, text: string): void {
+  const el = noticeId ? document.getElementById(noticeId) : null;
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('hidden', !text);
+}
+
+let starting = false;
+
+/** Собрать тест из ошибок и открыть его. */
+export async function startMistakesTest(noticeId?: string): Promise<void> {
+  if (starting) return;
+  if (!state.isAuthenticated) {
+    state.authMode = 'login';
+    void navigateTo('auth');
+    return;
+  }
+  const ids = availableMistakes().slice(0, MISTAKES_TEST_SIZE);
+  if (!ids.length) {
+    showNotice(noticeId, x('mistakesNoneYet'));
+    return;
+  }
+  starting = true;
+  showNotice(noticeId, x('mistakesLoading'));
+  try {
+    // Уже загруженные вопросы (открытые сборники, прошлый тест из ошибок) — без чтений Firestore.
+    const known = new Map<string, Question>();
+    for (const q of [...state.questions, ...state.mistakesQuestions]) known.set(q.id, q);
+    const toFetch = ids.filter((id) => !known.has(id));
+    let missing: string[] = [];
+    if (toFetch.length) {
+      const res = await fetchQuestionsByIds(toFetch);
+      res.questions.forEach((q) => known.set(q.id, q));
+      missing = res.missing;
+    }
+    // Удалённые админом вопросы убираем из списка ошибок (одна запись в профиль).
+    if (missing.length) saveMistakesOutcome({ wrong: [], right: [] }, missing);
+    const list = ids.map((id) => known.get(id)).filter((q): q is Question => Boolean(q));
+    if (!list.length) {
+      showNotice(noticeId, x('mistakesNoneYet'));
+      return;
+    }
+    showNotice(noticeId, '');
+    beginTest(list);
+  } catch (e) {
+    showNotice(noticeId, errorText(e));
+  } finally {
+    starting = false;
+  }
+}
+
+function beginTest(list: Question[]): void {
+  if (state.examTimerId) {
+    clearInterval(state.examTimerId);
+    state.examTimerId = null;
+  }
+  state.testMode = 'mistakes';
+  state.mistakesQuestions = list;
+  state.activeCollectionId = null;
+  state.activeExamBundleId = null;
+  state.examEndsAt = null;
+  state.currentQuestionIndex = 0;
+  state.answers = {};
+  state.attemptStartedAt = Date.now();
+  state.showMistakes = false;
+  state.reviewAnsweredOnly = false;
+  state.questionOptionOrder = {};
+  list.forEach((q) => {
+    const arr = qt(q).options.map((_, i) => i);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    state.questionOptionOrder[q.id] = arr;
+  });
+  shuffleQuestionOrder();
+  void navigateTo('test');
+}

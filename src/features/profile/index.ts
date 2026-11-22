@@ -9,6 +9,7 @@ import { getSpecialtyCollections } from '../../shared/examRules.js';
 import {
   loadMyAttempts, cachedAttempts, collectionStat, ratio, PASS_RATIO, type AttemptRecord, type CollectionStat,
 } from '../../app/stats.js';
+import { availableMistakes, mistakesButton } from '../mistakes/index.js';
 
 /** x() с подстановкой {переменных}. */
 function xf(key: string, vars: Record<string, string | number>): string {
@@ -84,6 +85,17 @@ function draw(attempts: AttemptRecord[]): void {
       <div><dt>${escapeHtml(x('pfExamBest'))}</dt><dd>${exams.length ? `${bestExam}<small> %</small>` : '—'}</dd></div>
     </dl>`;
 
+  // «Повторить мои ошибки»: список хранится в профиле, поэтому число известно без чтений Firestore.
+  const mistakesN = availableMistakes().length;
+  const mistakes = `<section class="pf-panel space-y-3">
+      <div>
+        <h2 class="pf-h2">${escapeHtml(x('mistakesTitle'))}</h2>
+        <p class="pf-sub max-w-[65ch]">${escapeHtml(mistakesN ? xf('mistakesSub', { n: mistakesN }) : x('mistakesNoneYet'))}</p>
+      </div>
+      ${mistakesN ? `<div class="flex flex-wrap items-center gap-2">${mistakesButton('pfMistakesNotice', true)}</div>` : ''}
+      <p id="pfMistakesNotice" class="hidden text-[13px] text-[color:var(--text-muted)]" role="status"></p>
+    </section>`;
+
   const chart = `<section class="pf-panel space-y-3">
       <div>
         <h2 class="pf-h2">${escapeHtml(x('pfExamChart'))}</h2>
@@ -144,7 +156,7 @@ function draw(attempts: AttemptRecord[]): void {
       }
     </section>`;
 
-  setRoot(`<div class="space-y-6 pf-appear">${summary}${chart}${table}${recent}</div>`);
+  setRoot(`<div class="space-y-6 pf-appear">${summary}${mistakes}${chart}${table}${recent}</div>`);
 }
 
 function targetTitle(a: AttemptRecord): string {

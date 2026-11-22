@@ -93,13 +93,24 @@ function scrollQuestionIntoView(): void {
 // Выход из теста: кнопка «Выйти», а также переход по меню сверху, логотипу, «Войти» —
 // раньше меню уводило с теста молча, и ответы пропадали.
 // target — куда идти после выхода из сборника (у симулятора выход = завершение, идём на результат).
-export async function handleExitTest(target: ScreenId = 'collections'): Promise<void> {
+export async function handleExitTest(target?: ScreenId): Promise<void> {
   if (state.testMode === 'exam') {
     if ((await confirmFinish(t('examExitConfirm'))) && state.currentScreen === 'test') {
       void navigateTo('result', false);
     }
     return;
   }
+  // «Повторить мои ошибки»: сохранять на потом нечего (набор вопросов каждый раз новый) — просто спрашиваем.
+  if (state.testMode === 'mistakes') {
+    const answered = getActiveTestQuestions().filter((_, i) => state.answers[i] !== null && state.answers[i] !== undefined).length;
+    if (answered > 0) {
+      const ok = await askConfirm({ title: t('exitSaveTitle'), body: x('mistakesExitConfirm'), okLabel: x('testExit'), cancelLabel: t('exitSaveStay') });
+      if (!ok || state.currentScreen !== 'test') return;
+    }
+    void navigateTo(target ?? 'profile');
+    return;
+  }
+  target = target ?? 'collections';
   // Сборник: если ответы уже есть — спрашиваем, сохранить ли их, чтобы продолжить позже.
   const questions = getActiveTestQuestions();
   const answered = questions.filter((_, i) => state.answers[i] !== null && state.answers[i] !== undefined).length;
@@ -119,6 +130,11 @@ export async function handleExitTest(target: ScreenId = 'collections'): Promise<
 }
 
 export function restartTest(): void {
+  // «Повторить мои ошибки» ещё раз — заново собираем тест из обновлённого списка ошибок.
+  if (state.testMode === 'mistakes') {
+    void import('../mistakes/index.js').then((m) => m.startMistakesTest('resultMistakesNotice'));
+    return;
+  }
   // «Пройти ещё раз» — новая попытка, старый сохранённый прогресс больше не нужен.
   if (state.testMode === 'collection') clearCollectionProgress(state.activeCollectionId);
   state.currentQuestionIndex = 0;
@@ -147,14 +163,14 @@ export function renderTestScreen(): void {
     void navigateTo('exam', false);
     return;
   }
-  if (state.testMode !== 'exam' && state.activeCollectionId === null) {
+  if (state.testMode === 'collection' && state.activeCollectionId === null) {
     void navigateTo('collections', false);
     return;
   }
   const collectionQuestions = getActiveTestQuestions();
   const total = collectionQuestions.length;
   if (total === 0) {
-    void navigateTo(state.testMode === 'exam' ? 'exam' : 'collections', false);
+    void navigateTo(state.testMode === 'exam' ? 'exam' : state.testMode === 'mistakes' ? 'profile' : 'collections', false);
     return;
   }
   // Таймер экзамена: старт / продолжение, показать полоску.

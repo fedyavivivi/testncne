@@ -6,7 +6,8 @@ import type { ServerUser } from './backend.js';
 
 export type Locale = 'ru' | 'kk' | 'en';
 export type Theme = 'light' | 'dark';
-export type TestMode = 'collection' | 'exam';
+/** mistakes — «Повторить мои ошибки»: вопросы из разных сборников, на которые ответили неверно. */
+export type TestMode = 'collection' | 'exam' | 'mistakes';
 export type ScreenId =
   | 'landing'
   | 'collections'
@@ -106,6 +107,8 @@ export interface AppState {
   savedAttemptKey: string;
   examEndsAt: number | null;
   examTimerId: ReturnType<typeof setInterval> | null;
+  /** Вопросы текущего теста «Повторить мои ошибки» (отдельно от state.questions, чтобы не путать со сборниками). */
+  mistakesQuestions: Question[];
 }
 
 export const LOCALE_KEY = 'medaccred_locale';
@@ -145,6 +148,7 @@ export const state: AppState = {
   savedAttemptKey: '',
   examEndsAt: null,
   examTimerId: null,
+  mistakesQuestions: [],
 };
 
 // Старые данные из первой версии (всё лежало в браузере) больше не нужны — удаляем, чтобы не занимали место.

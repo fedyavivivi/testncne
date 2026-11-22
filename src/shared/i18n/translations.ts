@@ -716,3 +716,35 @@ Object.assign(UI_EXTRA.en, {
   payCopy: 'Copy', payCopied: 'Copied', payCopyFailed: 'Select it manually',
   payOpenKaspi: 'Open Kaspi',
 });
+
+// «Повторить мои ошибки»: тест из вопросов с неверным ответом (пропущенные не считаются). {n} — число вопросов.
+Object.assign(UI_EXTRA.ru, {
+  mistakesTitle: 'Мои ошибки',
+  mistakesRepeat: 'Повторить мои ошибки',
+  mistakesSub: 'Вопросов с неверным ответом: {n}. Тест берёт их по очереди, по 50 за раз: верный ответ убирает вопрос из списка, остальные уходят в конец очереди. Пропущенные в сборниках вопросы ошибками не считаются.',
+  mistakesNoneYet: 'Ошибок пока нет. Вопросы, на которые вы ответите неверно в сборниках и симуляторах, появятся здесь.',
+  mistakesLoading: 'Собираю вопросы…',
+  mistakesExitConfirm: 'Выйти из теста по ошибкам? Ответы этого прохождения не сохранятся.',
+  mistakesResultSub: 'Тест по вашим ошибкам. Вопросы с верным ответом убраны из списка, остальные ушли в конец очереди.',
+  mistakesRetry: 'Повторить оставшиеся ошибки',
+});
+Object.assign(UI_EXTRA.kk, {
+  mistakesTitle: 'Менің қателерім',
+  mistakesRepeat: 'Қателерімді қайталау',
+  mistakesSub: 'Қате жауап берілген сұрақтар: {n}. Тест оларды кезекпен, бір ретте 50-ден алады: дұрыс жауап сұрақты тізімнен алып тастайды, қалғандары кезектің соңына кетеді. Жинақтарда өткізілген сұрақтар қате саналмайды.',
+  mistakesNoneYet: 'Әзірге қате жоқ. Жинақтар мен симуляторларда қате жауап берген сұрақтарыңыз осында шығады.',
+  mistakesLoading: 'Сұрақтарды жинап жатырмын…',
+  mistakesExitConfirm: 'Қателер бойынша тесттен шығасыз ба? Осы өтудің жауаптары сақталмайды.',
+  mistakesResultSub: 'Қателеріңіз бойынша тест. Дұрыс жауап берілген сұрақтар тізімнен алынды, қалғандары кезектің соңына кетті.',
+  mistakesRetry: 'Қалған қателерді қайталау',
+});
+Object.assign(UI_EXTRA.en, {
+  mistakesTitle: 'My mistakes',
+  mistakesRepeat: 'Repeat my mistakes',
+  mistakesSub: 'Questions answered wrong: {n}. Tests take them in turn, 50 at a time: a correct answer removes a question from the list, the rest go to the end of the queue. Questions skipped in collections do not count as mistakes.',
+  mistakesNoneYet: 'No mistakes yet. Questions you answer wrong in collections and simulators will appear here.',
+  mistakesLoading: 'Gathering questions…',
+  mistakesExitConfirm: 'Leave the mistakes test? Answers from this run will not be saved.',
+  mistakesResultSub: 'A test of your mistakes. Questions you answered correctly were removed from the list, the rest went to the end of the queue.',
+  mistakesRetry: 'Repeat remaining mistakes',
+});

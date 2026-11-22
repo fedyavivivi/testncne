@@ -1,7 +1,8 @@
 // Порция 3. Результат: счёт, разбор ошибок.
 // 1:1 из монолита, только onclick -> data-action.
 import { state } from '../../app/store.js';
-import { saveAttempt } from '../../app/session.js';
+import { saveAttempt, saveMistakesOutcome, type AnswerOutcome } from '../../app/session.js';
+import { mistakesButton } from '../mistakes/index.js';
 import { navigateTo, stopExamTimer } from '../../app/router.js';
 import { applyLocale } from '../../components/layout/shell.js';
 import { t, tf, x, qt } from '../../shared/i18n/index.js';
@@ -39,20 +40,25 @@ export function renderResultScreen(): void {
     void navigateTo('exam', false);
     return;
   }
-  if (state.testMode !== 'exam' && (!state.activeCollectionId || getQuestionsByCollection(state.activeCollectionId).length === 0)) {
+  if (state.testMode === 'collection' && (!state.activeCollectionId || getQuestionsByCollection(state.activeCollectionId).length === 0)) {
     void navigateTo('collections', false);
     return;
   }
   const collectionQuestions = getActiveTestQuestions();
   if (collectionQuestions.length === 0) {
-    void navigateTo(state.testMode === 'exam' ? 'exam' : 'collections', false);
+    void navigateTo(state.testMode === 'exam' ? 'exam' : state.testMode === 'mistakes' ? 'profile' : 'collections', false);
     return;
   }
   const isExam = state.testMode === 'exam';
+  const isMistakes = state.testMode === 'mistakes';
   const subEl = document.getElementById('resultSubtext');
-  if (subEl) subEl.textContent = isExam ? tf('resultExamSub', { n: collectionQuestions.length, min: EXAM_DURATION_MINUTES }) : t('resultCollectionSub');
+  if (subEl) {
+    subEl.textContent = isExam
+      ? tf('resultExamSub', { n: collectionQuestions.length, min: EXAM_DURATION_MINUTES })
+      : isMistakes ? x('mistakesResultSub') : t('resultCollectionSub');
+  }
   const retryBtn = document.getElementById('resultRetryBtn');
-  if (retryBtn) retryBtn.textContent = isExam ? t('resultRetryExam') : t('retry');
+  if (retryBtn) retryBtn.textContent = isExam ? t('resultRetryExam') : isMistakes ? x('mistakesRetry') : t('retry');
   const total = collectionQuestions.length;
   let correctCount = 0;
   collectionQuestions.forEach((q, idx) => {
@@ -62,8 +68,24 @@ export function renderResultScreen(): void {
   const attemptKey = `${state.testMode}|${state.activeExamBundleId || state.activeCollectionId}|${state.attemptStartedAt}`;
   if (state.savedAttemptKey !== attemptKey) {
     state.savedAttemptKey = attemptKey;
-    saveAttempt(isExam ? 'exam' : 'collection', (isExam ? state.activeExamBundleId : state.activeCollectionId) || '', correctCount, total);
+    // Список ошибок: верные — из списка. Обычный тест: неверные — в начало списка, пропущенные не трогаем.
+    // Тест по ошибкам — очередь: неверные и пропущенные уходят в конец, следующий тест берёт следующие 50.
+    const outcome: AnswerOutcome = { wrong: [], right: [], toBack: [] };
+    collectionQuestions.forEach((q, idx) => {
+      const a = state.answers[idx];
+      if (a === q.correct) outcome.right.push(q.id);
+      else if (isMistakes) outcome.toBack?.push(q.id);
+      else if (!isNoAnswer(a)) outcome.wrong.push(q.id);
+    });
+    // Тест из ошибок — не сборник: в попытки (и статистику сборников) не пишем, только список ошибок.
+    if (isMistakes) saveMistakesOutcome(outcome);
+    else saveAttempt(isExam ? 'exam' : 'collection', (isExam ? state.activeExamBundleId : state.activeCollectionId) || '', correctCount, total, outcome);
   }
+  // «Повторить мои ошибки (N)» рядом с «Пройти ещё раз» (в самом тесте из ошибок эту роль играет «Пройти ещё раз»).
+  const repeatWrap = document.getElementById('resultMistakesBtnWrap');
+  if (repeatWrap) repeatWrap.innerHTML = isMistakes ? '' : mistakesButton('resultMistakesNotice');
+  const notice = document.getElementById('resultMistakesNotice');
+  if (notice) notice.classList.add('hidden');
   const scoreEl = document.getElementById('resultScoreHeading');
   if (scoreEl) scoreEl.textContent = `${t('correctly')} ${correctCount} ${t('of')} ${total}`;
   // При досрочном завершении показываем, сколько вопросов осталось без ответа.

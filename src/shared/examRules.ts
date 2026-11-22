@@ -31,6 +31,7 @@ export function getQuestionsByBundle(bundleId: string): Question[] {
 }
 
 function getActiveBaseQuestions(): Question[] {
+  if (state.testMode === 'mistakes') return state.mistakesQuestions;
   if (state.testMode === 'exam' && state.activeExamBundleId) return getQuestionsByBundle(state.activeExamBundleId);
   return getQuestionsByCollection(state.activeCollectionId);
 }
@@ -70,6 +71,8 @@ export function shuffleQuestionOrder(): void {
     (bundle.collectionIds || []).forEach((cid) => {
       groups.push(getQuestionsByCollection(cid).filter((q) => !seen.has(q.id) && seen.add(q.id)));
     });
+  } else if (state.testMode === 'mistakes') {
+    groups.push(state.mistakesQuestions);
   } else {
     groups.push(getQuestionsByCollection(state.activeCollectionId));
   }

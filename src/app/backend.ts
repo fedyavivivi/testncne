@@ -124,6 +124,8 @@ export interface ServerUser {
   role: 'student' | 'admin';
   vipUntil: number;
   vipActive: boolean;
+  /** Вопросы с неверным ответом («сборник/вопрос», свежие первыми) — для «Повторить мои ошибки». */
+  mistakes: string[];
 }
 
 export const isBootstrapAdmin = (email: string | null | undefined): boolean =>
@@ -142,6 +144,7 @@ export function toServerUser(uid: string, d: DocumentData): ServerUser {
     role,
     vipUntil,
     vipActive: role === 'admin' || vipUntil > Date.now(),
+    mistakes: Array.isArray(d.mistakes) ? d.mistakes.filter((m: unknown): m is string => typeof m === 'string') : [],
   };
 }
 
@@ -506,13 +509,54 @@ export async function fetchBundleQuestions(bundle: ExamBundle): Promise<Question
   return parts.flat();
 }
 
-export async function saveAttempt(kind: 'collection' | 'exam', targetId: string, correct: number, total: number): Promise<void> {
+/** Сохранить попытку. mistakes — новый список ошибок: пишется в то же обновление профиля, без лишней записи. */
+export async function saveAttempt(
+  kind: 'collection' | 'exam', targetId: string, correct: number, total: number, mistakes?: string[],
+): Promise<void> {
   const { db, auth } = fb();
   const uid = auth.currentUser?.uid;
   if (!uid) return;
   const now = Date.now();
   await addDoc(collection(db, 'attempts'), { userId: uid, kind, targetId, correct, total, createdAt: now });
-  await updateDoc(doc(db, 'users', uid), { lastActiveAt: now, attemptsCount: increment(1) });
+  await updateDoc(doc(db, 'users', uid), { lastActiveAt: now, attemptsCount: increment(1), ...(mistakes ? { mistakes } : {}) });
+}
+
+/** Прохождение «Повторить мои ошибки»: в попытки не пишем (это не сборник), только новый список ошибок — 1 запись. */
+export async function saveMistakes(mistakes: string[]): Promise<void> {
+  const { db, auth } = fb();
+  const uid = auth.currentUser?.uid;
+  if (!uid) return;
+  await updateDoc(doc(db, 'users', uid), { lastActiveAt: Date.now(), mistakes });
+}
+
+/**
+ * Вопросы по id «сборник/вопрос»: одно чтение на вопрос (а не весь сборник по 50).
+ * missing — вопросы, которых больше нет (удалены админом): их убираем из списка ошибок.
+ * Вопросы, к которым нет доступа (кончилась подписка), просто пропускаем.
+ */
+export async function fetchQuestionsByIds(ids: string[]): Promise<{ questions: Question[]; missing: string[] }> {
+  const { db } = fb();
+  const questions: Question[] = [];
+  const missing: string[] = [];
+  let failed: unknown = null;
+  await Promise.all(
+    ids.map(async (id) => {
+      const i = id.indexOf('/');
+      const colId = id.slice(0, i);
+      const qid = id.slice(i + 1);
+      try {
+        const snap = await getDoc(doc(db, 'collections', colId, 'questions', qid));
+        if (snap.exists()) questions.push(questionFromDoc(colId, qid, snap.data()));
+        else missing.push(id);
+      } catch (e) {
+        if (toBackendError(e).code !== 'permission_denied') failed = e;
+      }
+    }),
+  );
+  if (failed && !questions.length) throw toBackendError(failed);
+  const rank = new Map(ids.map((id, n) => [id, n]));
+  questions.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+  return { questions, missing };
 }
 
 export interface AttemptRecord {

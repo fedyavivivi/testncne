@@ -54,11 +54,14 @@ service cloud.firestore {
         && request.resource.data.sessionAuthTime == request.auth.token.auth_time
         && request.resource.data.name is string && request.resource.data.name.size() <= 60;
 
-      // Сам пользователь: отметка устройства (только своим временем входа), время входа/активности, +1 тест.
+      // Сам пользователь: отметка устройства (только своим временем входа), время входа/активности, +1 тест,
+      // список своих ошибок (mistakes: id вопросов, не больше 300 — «Повторить мои ошибки»).
       // Роль и VIP себе менять нельзя.
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['lastLoginAt', 'lastActiveAt', 'sessionAuthTime', 'attemptsCount'])
+             .hasOnly(['lastLoginAt', 'lastActiveAt', 'sessionAuthTime', 'attemptsCount', 'mistakes'])
+        && (!('mistakes' in request.resource.data)
+              || (request.resource.data.mistakes is list && request.resource.data.mistakes.size() <= 300))
         && request.resource.data.sessionAuthTime in [resource.data.sessionAuthTime, request.auth.token.auth_time]
         && request.resource.data.attemptsCount in [resource.data.attemptsCount, resource.data.attemptsCount + 1];
 

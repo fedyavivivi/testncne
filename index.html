@@ -349,9 +349,11 @@
               <p id="resultSubtext" class="text-sm text-[color:var(--text-muted)]">Результат тестирования по выбранному сборнику.</p>
               <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
                 <button type="button" id="resultRetryBtn" data-action="restart-test" class="btn-primary-classic">Пройти ещё раз</button>
+                <span id="resultMistakesBtnWrap" class="contents"></span>
                 <button type="button" id="toggleMistakesBtn" data-action="toggle-mistakes" class="btn-classic">Разбор ошибок</button>
                 <button type="button" id="resultHomeBtn" data-navigate="landing" class="btn-classic">На главную</button>
               </div>
+              <p id="resultMistakesNotice" class="hidden text-xs text-[color:var(--text-muted)]" role="status"></p>
             </div>
             <div id="mistakesReviewContainer" class="hidden space-y-3"></div>
           </section>

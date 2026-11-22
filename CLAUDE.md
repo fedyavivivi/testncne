@@ -29,7 +29,11 @@ Firebase setup for a new project is in `FIREBASE.md`. That covers creating the p
 - `src/app/backend.ts`: init (plus emulator switch), auth (login by email or admin username, register, logout, reset and change password), catalog, question loading, attempts, and `BackendError` with mapping from Firebase error codes.
 - `src/features/admin/data.ts`: every admin write (VIP, roles, collections, questions, bundles, seed import) plus client-side question validation (`cleanQuestion`).
 - Firestore layout:
-  - `users/{uid}`: profile, role, `vipUntil` (ms), `sessionAuthTime`, counters.
+  - `users/{uid}`: profile, role, `vipUntil` (ms), `sessionAuthTime`, counters, `mistakes`.
+    - `mistakes` holds up to 300 `"<colId>/<qid>"` ids of wrongly answered questions, newest first. It drives «Повторить мои ошибки» (`src/shared/mistakes.ts`, `src/features/mistakes/`).
+    - It is written in the same `updateDoc` as the attempt counters, so it costs no extra write.
+    - The client already holds the profile, so reading the list costs nothing.
+    - Starting the test reads only the questions not already in memory, at most 50.
   - `collections/{id}`: `isFree`, `inFreeBundle`, `questionCount` and `needsReview` counters maintained by the admin client.
   - `collections/{id}/questions/{qid}`.
   - `bundles/{id}`.

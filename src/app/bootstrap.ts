@@ -170,6 +170,8 @@ export function bootstrap(): void {
         void import('../features/test/index.js').then((m) => m.restartTest());
       } else if (action === 'toggle-mistakes') {
         void import('../features/result/index.js').then((m) => m.toggleMistakesReview());
+      } else if (action === 'repeat-mistakes') {
+        void import('../features/mistakes/index.js').then((m) => m.startMistakesTest(actionEl.dataset.notice));
       } else if (action === 'review-show-all') {
         void import('../features/result/index.js').then((m) => m.showFullReview());
       }
