@@ -636,3 +636,61 @@ export async function importSeed(seed: SeedFile): Promise<number> {
     return questions.length;
   });
 }
+
+/**
+ * Файл с новыми сборниками (готовит Claude из Word: вопросы сразу на ҚАЗ и RU, сверенные между собой).
+ * В отличие от стартового банка грузится в непустую базу: сборники добавляются после существующих.
+ * Как и seed.json, в сборку сайта не входит — админ выбирает файл со своего компьютера.
+ */
+export interface CollectionsFile {
+  format: 'protocol75-collections';
+  /** Метка файла: второй раз тот же файл не загрузится (метка пишется в каждый созданный сборник). */
+  importId: string;
+  /** Основа названия: «Сборник» → «Сборник 12», «Сборник 13»… (номер — следом за платными сборниками в базе). */
+  title: { ru: string; kk: string; en: string };
+  collections: { questions: QuestionInput[] }[];
+}
+
+export async function importCollectionsFile(file: CollectionsFile): Promise<{ collections: number; questions: number }> {
+  return guard(async () => {
+    if (file?.format !== 'protocol75-collections' || !Array.isArray(file.collections) || !file.importId || !file.title?.ru) {
+      throw new BackendError('bad_file', 'Это не файл со сборниками (нужен файл .json, который подготовил Claude).');
+    }
+    // заранее проверяем все вопросы: если в файле ошибка, в базу не пишется ничего
+    const cleaned = file.collections.map((c, ci) => {
+      if (!Array.isArray(c.questions) || !c.questions.length) throw new BackendError('bad_file', `Сборник ${ci + 1} в файле пустой`);
+      if (c.questions.length > COLLECTION_SIZE) throw new BackendError('bad_file', `В сборнике ${ci + 1} больше ${COLLECTION_SIZE} вопросов`);
+      return c.questions.map((q, qi) => {
+        try {
+          return cleanQuestion(q);
+        } catch (e) {
+          throw new BackendError('bad_question', `Сборник ${ci + 1}, вопрос ${qi + 1}: ${(e as Error).message}`);
+        }
+      });
+    });
+    const all = await getDocs(collection(db(), 'collections'));
+    if (all.docs.some((d) => d.data().importId === file.importId)) {
+      throw new BackendError('already_imported', 'Этот файл уже загружен — сборники из него есть в базе.');
+    }
+    let position = all.docs.reduce((m, d) => Math.max(m, Number(d.data().position) || 0), 0);
+    let number = all.docs.filter((d) => !d.data().isFree).length;
+    const now = Date.now();
+    let total = 0;
+    // один сборник = один пакет (сборник + до 50 вопросов): при обрыве сети не останется сборника без вопросов
+    for (const qs of cleaned) {
+      position += 1;
+      number += 1;
+      const ref = doc(collection(db(), 'collections'));
+      const b = writeBatch(db());
+      b.set(ref, {
+        title: { ru: `${file.title.ru} ${number}`, kk: `${file.title.kk || file.title.ru} ${number}`, en: `${file.title.en || file.title.ru} ${number}` },
+        language: 'kk+ru', isFree: false, inFreeBundle: false, position, createdAt: now,
+        questionCount: qs.length, needsReview: qs.filter((q) => q.needsReview).length, importId: file.importId,
+      });
+      qs.forEach((q, i) => b.set(doc(ref, 'questions', `q${String(i + 1).padStart(3, '0')}`), { ...q, position: i + 1, createdAt: now }));
+      await b.commit();
+      total += qs.length;
+    }
+    return { collections: cleaned.length, questions: total };
+  });
+}

@@ -215,6 +215,14 @@ function renderCollections(): string {
       </div>
       <button type="submit" class="btn-primary-classic px-3 py-1.5 text-xs">Создать</button>
     </form>
+    ${cards ? `<form data-adm-form="import-collections" class="classic-box space-y-2">
+      <div class="font-bold text-xs">Добавить сборники из файла</div>
+      <p class="text-[12.5px] text-[color:var(--text-muted)]">Файл .json с готовыми сборниками (вопросы на ҚАЗ и RU) — его готовит Claude из Word. Сборники добавятся после существующих платными, по ${COLLECTION_SIZE} вопросов; остальное в базе не меняется. Один и тот же файл второй раз не загрузится.</p>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <input type="file" name="file" accept=".json,application/json" required class="text-[12.5px]" />
+        <button type="submit" class="btn-primary-classic px-3 py-1 text-xs">Добавить сборники</button>
+      </div>
+    </form>` : ''}
     <p class="text-[12.5px] text-[color:var(--text-muted)]">Пробники всегда показываются первыми. В сборнике до ${COLLECTION_SIZE} вопросов. Сборник, который входит в симулятор, удалить нельзя — сначала удалите симулятор.</p>
     ${cards || `<div class="classic-box-alt text-xs text-center space-y-2">
       <p>База Firebase пока пустая. Ваши 585 вопросов (ҚАЗ + RU) лежат в файле проекта <b>src/data/seed/seed.json</b> —
@@ -455,6 +463,29 @@ async function onSubmit(form: HTMLFormElement): Promise<void> {
       n = await data.importSeed(seed);
     }, ['collections', 'stats'], 'Стартовый банк загружен. Откройте «Сборники», чтобы проверить.').then(() => {
       if (n && ui.message?.kind === 'ok') ui.message.text = `Стартовый банк загружен: вопросов ${n}.`;
+      render();
+    });
+  }
+  if (kind === 'import-collections') {
+    const file = fd.get('file');
+    if (!(file instanceof File) || !file.size) {
+      ui.message = { kind: 'err', text: 'Выберите файл .json со сборниками' };
+      return render();
+    }
+    let parsed: data.CollectionsFile;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch {
+      ui.message = { kind: 'err', text: 'Файл не читается как JSON' };
+      return render();
+    }
+    ui.message = { kind: 'ok', text: 'Добавляю сборники… не закрывайте страницу.' };
+    render();
+    let res = { collections: 0, questions: 0 };
+    return run(async () => {
+      res = await data.importCollectionsFile(parsed);
+    }, ['collections', 'stats'], 'Сборники добавлены').then(() => {
+      if (res.collections && ui.message?.kind === 'ok') ui.message.text = `Добавлено сборников: ${res.collections}, вопросов: ${res.questions}.`;
       render();
     });
   }

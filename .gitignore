@@ -9,3 +9,5 @@ tsconfig.tsbuildinfo
 firestore-debug.log
 firebase-debug.log
 ui-debug.log
+# файлы с новыми сборниками для «Добавить сборники из файла» (платные вопросы — не в git, загружаются через админку)
+src/data/seed/collections-*.json

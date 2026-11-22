@@ -57,6 +57,7 @@ Firebase setup for a new project is in `FIREBASE.md`. That covers creating the p
   - Admin = `role == 'admin'` on the profile, or a bootstrap email whose profile doesn't have `adminRevoked: true`. Any admin can promote or demote anyone else, bootstrap admins included (`setRole` writes `role` + `adminRevoked`). Nobody can change their own role.
   - After any bundle change, `syncFreeBundleFlags()` recomputes `inFreeBundle`.
 - **Never bundle `src/data/seed/seed.json` into the client.** It holds every paid question, and `dist/` is public. The admin uploads it through a file input (Admin → Сборники, shown only when the DB is empty).
+- New collections for a non-empty DB go through Admin → Сборники → «Добавить сборники из файла» (`importCollectionsFile` in `src/features/admin/data.ts`). The file is `{ format: 'protocol75-collections', importId, title, collections: [{ questions }] }` with kk+ru in each question. It is built from Word files (parse the docx XML, match RU and KZ by order in the file — question numbers can repeat). Such files live in `src/data/seed/collections-*.json`, are gitignored and never bundled. `importId` blocks loading the same file twice.
 
 ### Client (`src/`, Vite + TypeScript + Tailwind, no framework)
 - `index.html` holds **every screen as static markup** (`<section id="screen-<id>" class="screen-view">`). Screens are shown and hidden by toggling `hidden`. Feature modules fill dynamic parts by element `id`.
