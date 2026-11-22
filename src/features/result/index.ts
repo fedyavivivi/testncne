@@ -3,6 +3,7 @@
 import { state } from '../../app/store.js';
 import { saveAttempt, saveMistakesOutcome, type AnswerOutcome } from '../../app/session.js';
 import { mistakesButton } from '../mistakes/index.js';
+import { clearExamProgress } from '../../app/progress.js';
 import { navigateTo, stopExamTimer } from '../../app/router.js';
 import { applyLocale } from '../../components/layout/shell.js';
 import { t, tf, x, qt } from '../../shared/i18n/index.js';
@@ -50,6 +51,8 @@ export function renderResultScreen(): void {
     return;
   }
   const isExam = state.testMode === 'exam';
+  // симулятор завершён (досрочно, по таймеру или после перезагрузки) — продолжать больше нечего
+  if (isExam) clearExamProgress();
   const isMistakes = state.testMode === 'mistakes';
   const subEl = document.getElementById('resultSubtext');
   if (subEl) {

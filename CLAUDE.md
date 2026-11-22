@@ -47,6 +47,7 @@ Firebase setup for a new project is in `FIREBASE.md`. That covers creating the p
   - `attempts/{id}`.
   - `vipLog/{id}`.
   - `config/payment`: transfer details shown on the payment screen. Only signed-in users with an active session can read it; admins edit it in Admin → Оплата. Keep these details out of the bundle.
+  - `paymentRequests/{uid}`: «Я оплатил» requests, one per user (doc id = uid). The user creates only their own, only `pending`, and may re-submit only after it was resolved; admins approve (VIP +30 days and `vipLog` in the same batch) or reject in Admin → Оплата.
   - Client `Question.id` is `"<colId>/<qid>"`.
 - **Email verification**: `register()` creates the account and profile, sends the verification email and signs out. `login()` and `initSession()` refuse unverified users (and resend the email). Bootstrap admins are exempt, because they're created in the console without verification. The rules' `activeSession()` also requires `email_verified` (bootstrap admins exempt).
 - **One device per account**: login writes the token's `auth_time` to `users/{uid}.sessionAuthTime`. The rules' `activeSession()` only lets a token with that same `auth_time` read paid data or act as admin. The client also subscribes to its own user doc (`onSnapshot`) and signs out with a "replaced" message when the value changes. An admin's "log out everywhere" sets it to 0.

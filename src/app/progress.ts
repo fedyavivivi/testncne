@@ -106,7 +106,9 @@ export function restoreCollectionProgress(collectionId: string): boolean {
 // закрыли вкладку, обновили страницу): сохраняем молча — браузер может выгрузить страницу,
 // и без этого ответы пропали бы. При следующем открытии сборника спросим «Продолжить / Начать заново».
 function autosave(): void {
-  if (state.currentScreen === 'test' && state.testMode === 'collection') saveCollectionProgress();
+  if (state.currentScreen !== 'test') return;
+  if (state.testMode === 'collection') saveCollectionProgress();
+  else if (state.testMode === 'exam') saveExamProgress();
 }
 
 export function initProgressAutosave(): void {
@@ -129,4 +131,117 @@ export function clearCollectionProgress(collectionId: string | null | undefined)
 export function hasCollectionProgress(collectionId: string): boolean {
   const p = read(collectionId);
   return Boolean(p && Object.keys(p.answers).length > 0);
+}
+
+// ---------- симулятор НЦНЭ ----------
+// Незаконченный симулятор хранится так же в localStorage — один на аккаунт (или гостя).
+// Таймер не останавливается: сохраняем время старта и окончания, после перезагрузки осталось
+// ровно endsAt − сейчас. Если время вышло, пока вкладка была закрыта, — сразу показываем результат.
+// Сохраняем при каждом ответе и переходе между вопросами, а также когда страница уходит в фон.
+
+export interface SavedExam {
+  v: 1;
+  bundleId: string;
+  answers: Record<string, number>; // id вопроса → индекс выбранного варианта
+  optionOrder: Record<string, number[]>; // id вопроса → порядок вариантов на экране
+  order: string[]; // порядок вопросов на экране (id)
+  currentQid: string;
+  startedAt: number;
+  endsAt: number;
+  savedAt: number;
+}
+
+const EXAM_KEY_PREFIX = 'medaccred_exam_';
+
+function examKey(): string {
+  const owner = state.isAuthenticated && state.currentUser?.id ? state.currentUser.id : 'guest';
+  return `${EXAM_KEY_PREFIX}${owner}`;
+}
+
+/** Сохранённый незаконченный симулятор текущего аккаунта (или null). */
+export function readExamProgress(): SavedExam | null {
+  try {
+    const raw = localStorage.getItem(examKey());
+    if (!raw) return null;
+    const p = JSON.parse(raw) as SavedExam;
+    const ok =
+      p && p.v === 1 && typeof p.bundleId === 'string' && p.bundleId &&
+      p.answers && typeof p.answers === 'object' &&
+      typeof p.startedAt === 'number' && typeof p.endsAt === 'number' && Number.isFinite(p.endsAt);
+    return ok ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Сколько миллисекунд осталось у сохранённого симулятора (0 — время вышло). */
+export function examTimeLeft(p: Pick<SavedExam, 'endsAt'>, now = Date.now()): number {
+  return Math.max(0, p.endsAt - now);
+}
+
+/** Сколько вопросов отвечено в сохранённом симуляторе. */
+export function examAnsweredCount(p: Pick<SavedExam, 'answers'>): number {
+  return Object.keys(p.answers).length;
+}
+
+/** Сохранить идущий симулятор (state → localStorage). */
+export function saveExamProgress(): void {
+  const bundleId = state.activeExamBundleId;
+  if (state.testMode !== 'exam' || !bundleId || !state.examEndsAt) return;
+  const questions = getActiveTestQuestions();
+  const answers: Record<string, number> = {};
+  const optionOrder: Record<string, number[]> = {};
+  questions.forEach((q, i) => {
+    const a = state.answers[i];
+    if (a !== null && a !== undefined) answers[q.id] = a;
+    if (state.questionOptionOrder[q.id]) optionOrder[q.id] = state.questionOptionOrder[q.id];
+  });
+  const data: SavedExam = {
+    v: 1,
+    bundleId,
+    answers,
+    optionOrder,
+    order: questions.map((q) => q.id),
+    currentQid: questions[state.currentQuestionIndex]?.id || '',
+    startedAt: state.attemptStartedAt,
+    endsAt: state.examEndsAt,
+    savedAt: Date.now(),
+  };
+  try {
+    localStorage.setItem(examKey(), JSON.stringify(data));
+  } catch {
+    /* хранилище переполнено или запрещено — просто не сохраняем */
+  }
+}
+
+/**
+ * Перенести сохранённый симулятор в state. Вопросы симулятора уже должны быть загружены,
+ * а state подготовлен как для нового запуска этого симулятора (testMode, activeExamBundleId, перемешанные варианты).
+ * Вопросы, которых нет в сохранении (админ добавил), остаются в конце со своим новым порядком вариантов.
+ */
+export function restoreExamProgress(p: SavedExam): void {
+  if (Array.isArray(p.order) && p.order.length) state.questionOrder = p.order.filter((id) => typeof id === 'string');
+  const questions = getActiveTestQuestions();
+  state.answers = {};
+  questions.forEach((q, i) => {
+    const a = p.answers[q.id];
+    const order = p.optionOrder?.[q.id];
+    if (Array.isArray(order) && order.length === (state.questionOptionOrder[q.id] || []).length) {
+      state.questionOptionOrder[q.id] = order;
+    }
+    // ответ берём, только если такой вариант у вопроса ещё есть
+    if (typeof a === 'number' && a >= 0 && a < (state.questionOptionOrder[q.id] || []).length) state.answers[i] = a;
+  });
+  const idx = questions.findIndex((q) => q.id === p.currentQid);
+  state.currentQuestionIndex = idx >= 0 ? idx : 0;
+  state.attemptStartedAt = p.startedAt;
+  state.examEndsAt = p.endsAt;
+}
+
+export function clearExamProgress(): void {
+  try {
+    localStorage.removeItem(examKey());
+  } catch {
+    /* ignore */
+  }
 }

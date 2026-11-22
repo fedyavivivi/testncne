@@ -8,9 +8,14 @@ import { join } from 'node:path';
 const env = { ...process.env };
 const isWin = process.platform === 'win32';
 
-// Java не в PATH (только что поставили, терминал старый) — ищем Temurin в стандартной папке.
+// Нужна Java 21+. Если её нет в PATH (только что поставили, терминал старый) или первой в PATH стоит
+// старая Java 8 (её ставит Oracle в Common Files) — ищем Temurin в стандартной папке и ставим её первой.
 function hasJava() {
-  return spawnSync('java', ['-version'], { env, stdio: 'ignore', shell: isWin }).status === 0;
+  const r = spawnSync('java', ['-version'], { env, encoding: 'utf8', shell: isWin });
+  if (r.status !== 0) return false;
+  const m = /version "(\d+)(?:\.(\d+))?/.exec(`${r.stderr}${r.stdout}`);
+  const major = m ? (m[1] === '1' ? Number(m[2]) : Number(m[1])) : 0;
+  return major >= 21;
 }
 if (!hasJava() && isWin) {
   const base = 'C:\\Program Files\\Eclipse Adoptium';

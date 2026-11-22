@@ -8,7 +8,7 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, setLogLevel, serverTimestamp, Timestamp,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, setLogLevel, serverTimestamp, Timestamp, writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 
@@ -367,5 +367,87 @@ describe('одно устройство на аккаунт (sessionAuthTime)', 
     await assertFails(updateDoc(userDoc(as(ADMIN), VIP.uid), { sessionsRevokedAt: Timestamp.fromMillis(Date.now() + 365 * DAY) }));
     await assertFails(updateDoc(userDoc(as(ADMIN), VIP.uid), { sessionsRevokedAt: 0 }));
     await assertFails(updateDoc(userDoc(as(VIP), VIP.uid), { sessionsRevokedAt: serverTimestamp() }));
+  });
+});
+
+describe('заявки «Я оплатил» (paymentRequests)', () => {
+  const req = (db: Firestore, uid: string) => doc(db, 'paymentRequests', uid);
+  const fresh = (w: Who) => ({ uid: w.uid, email: w.email, status: 'pending', createdAt: serverTimestamp() });
+  /** Заявка, уже лежащая в базе (как будто создана раньше). */
+  async function putRequest(uid: string, email: string, status: string): Promise<void> {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, 'paymentRequests', uid), {
+        uid, email, status, createdAt: Timestamp.fromMillis(Date.now() - DAY),
+      });
+    });
+  }
+
+  it('пользователь создаёт свою заявку и читает её', async () => {
+    await assertSucceeds(setDoc(req(as(STUDENT), STUDENT.uid), fresh(STUDENT)));
+    await assertSucceeds(getDoc(req(as(STUDENT), STUDENT.uid)));
+  });
+
+  it('нельзя: заявка за другого, чужой email, сразу approved, своё время, лишние поля', async () => {
+    const db = as(STUDENT);
+    await assertFails(setDoc(req(db, OTHER.uid), { ...fresh(STUDENT), uid: OTHER.uid }));
+    await assertFails(setDoc(req(db, OTHER.uid), fresh(OTHER)));
+    await assertFails(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), email: 'other@example.com' }));
+    await assertFails(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), status: 'approved' }));
+    await assertFails(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), createdAt: Timestamp.fromMillis(Date.now()) }));
+    await assertFails(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), vipDays: 365 }));
+  });
+
+  it('гость, старое устройство, неподтверждённая почта и забаненный заявку не создают', async () => {
+    await assertFails(setDoc(req(guest(), STUDENT.uid), fresh(STUDENT)));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore() as unknown as Firestore, 'users', STUDENT.uid), { sessionAuthTime: T_OTHER_DEVICE });
+    });
+    await assertFails(setDoc(req(as(STUDENT), STUDENT.uid), fresh(STUDENT)));
+    await assertFails(setDoc(req(as(UNVERIFIED_VIP), UNVERIFIED_VIP.uid), fresh(UNVERIFIED_VIP)));
+    await assertFails(setDoc(req(as(BANNED), BANNED.uid), fresh(BANNED)));
+  });
+
+  it('одна активная заявка: пока pending — новую не подать и статус себе не поменять', async () => {
+    await putRequest(STUDENT.uid, STUDENT.email, 'pending');
+    const db = as(STUDENT);
+    await assertFails(setDoc(req(db, STUDENT.uid), fresh(STUDENT)));
+    await assertFails(updateDoc(req(db, STUDENT.uid), { status: 'approved' }));
+    await assertFails(deleteDoc(req(db, STUDENT.uid)));
+  });
+
+  it('после рассмотрения можно подать новую, но только как pending', async () => {
+    await putRequest(STUDENT.uid, STUDENT.email, 'rejected');
+    await assertFails(updateDoc(req(as(STUDENT), STUDENT.uid), { status: 'approved' }));
+    await assertSucceeds(setDoc(req(as(STUDENT), STUDENT.uid), fresh(STUDENT)));
+    await putRequest(VIP.uid, VIP.email, 'approved');
+    await assertSucceeds(setDoc(req(as(VIP), VIP.uid), fresh(VIP)));
+  });
+
+  it('чужую заявку не читает и не меняет', async () => {
+    await putRequest(OTHER.uid, OTHER.email, 'pending');
+    await assertFails(getDoc(req(as(STUDENT), OTHER.uid)));
+    await assertFails(updateDoc(req(as(VIP), OTHER.uid), { status: 'approved', resolvedAt: serverTimestamp(), resolvedBy: VIP.uid }));
+  });
+
+  it('админ видит заявки и одобряет: VIP + журнал + статус одним пакетом', async () => {
+    await putRequest(STUDENT.uid, STUDENT.email, 'pending');
+    const db = as(ADMIN);
+    await assertSucceeds(getDoc(req(db, STUDENT.uid)));
+    const b = writeBatch(db);
+    b.update(userDoc(db, STUDENT.uid), { vipUntil: Date.now() + 30 * DAY });
+    b.set(doc(collection(db, 'vipLog')), { userId: STUDENT.uid, adminId: ADMIN.uid, adminName: 'admin', action: 'add', vipUntil: 1, createdAt: 1 });
+    b.update(req(db, STUDENT.uid), { status: 'approved', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid });
+    await assertSucceeds(b.commit());
+  });
+
+  it('админ отклоняет; нельзя: рассмотреть повторно, чужое имя или время, лишние поля', async () => {
+    await putRequest(STUDENT.uid, STUDENT.email, 'pending');
+    const db = as(ADMIN);
+    await assertFails(updateDoc(req(db, STUDENT.uid), { status: 'approved', resolvedAt: serverTimestamp(), resolvedBy: OTHER.uid }));
+    await assertFails(updateDoc(req(db, STUDENT.uid), { status: 'approved', resolvedAt: Timestamp.fromMillis(1), resolvedBy: ADMIN.uid }));
+    await assertFails(updateDoc(req(db, STUDENT.uid), { status: 'paid', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
+    await assertFails(updateDoc(req(db, STUDENT.uid), { status: 'approved', email: 'x@example.com', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
+    await assertSucceeds(updateDoc(req(db, STUDENT.uid), { status: 'rejected', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
+    await assertFails(updateDoc(req(db, STUDENT.uid), { status: 'approved', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
   });
 });

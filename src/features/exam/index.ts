@@ -1,9 +1,10 @@
 // Порция 3. Симулятор экзамена: список сборных по 150, открытие, таймер.
 // 1:1 из монолита, только onclick -> data-action.
-import { state } from '../../app/store.js';
+import { state, type ExamBundle } from '../../app/store.js';
 import { navigateTo, stopExamTimer } from '../../app/router.js';
-import { applyLocale, isAdminUser } from '../../components/layout/shell.js';
-import { t, tf, specialtyName, collectionTitle, langBadgeText, qt, bundleTitle } from '../../shared/i18n/index.js';
+import { applyLocale, isAdminUser, askChoice } from '../../components/layout/shell.js';
+import { readExamProgress, restoreExamProgress, clearExamProgress, examTimeLeft, examAnsweredCount, type SavedExam } from '../../app/progress.js';
+import { t, tf, x, specialtyName, collectionTitle, langBadgeText, qt, bundleTitle } from '../../shared/i18n/index.js';
 import { errorText } from '../../app/session.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { SPECIALTIES_SHARED } from '../../shared/config.js';
@@ -25,17 +26,52 @@ export function selectExamSpecialtyTab(specialtyId: string): void {
 export async function openExamBundle(bundleId: string): Promise<void> {
   const bundle = state.examBundles.find((b) => b.id === bundleId);
   if (!bundle) return;
+  // Есть незаконченный симулятор (таймер ещё идёт) — сначала спрашиваем: продолжить его или начать заново.
+  const saved = readExamProgress();
+  if (saved) {
+    const savedBundle = state.examBundles.find((b) => b.id === saved.bundleId);
+    if (!savedBundle) {
+      clearExamProgress();
+    } else if (examTimeLeft(saved) <= 0) {
+      // время вышло, пока сайт был закрыт: показываем результат того симулятора
+      await resumeExam(savedBundle, saved);
+      return;
+    } else {
+      const choice = await askChoice({
+        title: x('examResumeTitle'),
+        body: tf('examResumeBody', { n: examAnsweredCount(saved), left: formatExamTime(examTimeLeft(saved)) }),
+        okLabel: t('resumeContinue'),
+        altLabel: t('resumeRestart'),
+        cancelLabel: t('confirmCancel'),
+      });
+      if (choice === 'cancel' || state.currentScreen !== 'exam') return;
+      if (choice === 'ok') {
+        await resumeExam(savedBundle, saved);
+        return;
+      }
+      clearExamProgress();
+    }
+  }
+  await startExam(bundle);
+}
+
+/**
+ * Загрузить вопросы симулятора и подготовить state для нового запуска.
+ * Возвращает false, если открыть нельзя (нет входа/подписки, ошибка сети, пусто) — тогда уже показано, что делать.
+ */
+async function prepareExam(bundle: ExamBundle): Promise<boolean> {
+  const bundleId = bundle.id;
   const box = document.getElementById('examNoticeBox');
   if (box) box.classList.add('hidden');
   if (!bundle.isFree && !state.isAuthenticated) {
     state.authMode = 'login';
     void navigateTo('auth');
-    return;
+    return false;
   }
   if (!bundle.isFree && !state.subscriptionActive) {
     state.paymentStatus = 'waiting';
     void navigateTo('payment');
-    return;
+    return false;
   }
   let qList;
   try {
@@ -50,14 +86,14 @@ export async function openExamBundle(bundleId: string): Promise<void> {
       box.textContent = errorText(e);
       box.classList.remove('hidden');
     }
-    return;
+    return false;
   }
   if (qList.length === 0) {
     if (box) {
       box.textContent = t('examEmptyBundle');
       box.classList.remove('hidden');
     }
-    return;
+    return false;
   }
   state.testMode = 'exam';
   state.activeExamBundleId = bundleId;
@@ -79,7 +115,49 @@ export async function openExamBundle(bundleId: string): Promise<void> {
     }
     state.questionOptionOrder[q.id] = arr;
   });
-  void navigateTo('test');
+  return true;
+}
+
+async function startExam(bundle: ExamBundle): Promise<void> {
+  if (await prepareExam(bundle)) void navigateTo('test');
+}
+
+/** Продолжить сохранённый симулятор; если его время уже вышло — сразу результат. */
+async function resumeExam(bundle: ExamBundle, saved: SavedExam): Promise<void> {
+  if (!(await prepareExam(bundle))) return;
+  restoreExamProgress(saved);
+  void navigateTo(examTimeLeft(saved) > 0 ? 'test' : 'result');
+}
+
+/**
+ * При открытии сайта: был незаконченный симулятор (перезагрузили страницу, закрыли вкладку) —
+ * предлагаем продолжить с того же места; таймер всё это время шёл. Время вышло — сразу результат.
+ */
+export async function resumeSavedExamOnStart(): Promise<void> {
+  const saved = readExamProgress();
+  if (!saved) return;
+  const bundle = state.examBundles.find((b) => b.id === saved.bundleId);
+  if (!bundle) {
+    clearExamProgress();
+    return;
+  }
+  if (examTimeLeft(saved) <= 0) {
+    await resumeExam(bundle, saved);
+    return;
+  }
+  const choice = await askChoice({
+    title: x('examResumeTitle'),
+    body: tf('examResumeBody', { n: examAnsweredCount(saved), left: formatExamTime(examTimeLeft(saved)) }),
+    okLabel: t('resumeContinue'),
+    altLabel: x('examResumeFinish'),
+    cancelLabel: x('examResumeLater'),
+  });
+  if (choice === 'cancel') return;
+  // «Завершить» — показываем результат по отвеченным, как при досрочном завершении
+  if (choice === 'alt') saved.endsAt = Math.min(saved.endsAt, Date.now());
+  const fresh = readExamProgress(); // пока окно было открыто, симулятор могли продолжить в другой вкладке
+  if (!fresh || fresh.startedAt !== saved.startedAt) return;
+  await resumeExam(bundle, choice === 'alt' ? saved : fresh);
 }
 
 export function updateExamTimer(): void {

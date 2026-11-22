@@ -162,6 +162,17 @@ export async function listUsers(search: string): Promise<AdmUser[]> {
 /** action: add (дней), set (до даты), revoke. Пишет и в журнал vipLog. */
 export async function setVip(userId: string, action: 'add' | 'set' | 'revoke', value: number | string | null, admin: { id: string; name: string }): Promise<void> {
   return guard(async () => {
+    const b = writeBatch(db());
+    await addVipToBatch(b, userId, action, value, admin);
+    await b.commit();
+  });
+}
+
+/** Общая логика VIP: считает новую дату и кладёт в пакет обновление профиля и запись в vipLog. */
+async function addVipToBatch(
+  b: WriteBatch, userId: string, action: 'add' | 'set' | 'revoke', value: number | string | null, admin: { id: string; name: string },
+): Promise<number> {
+  {
     const ref = doc(db(), 'users', userId);
     const snap = await getDoc(ref);
     if (!snap.exists()) throw new BackendError('not_found', 'Пользователь не найден');
@@ -175,9 +186,51 @@ export async function setVip(userId: string, action: 'add' | 'set' | 'revoke', v
       until = new Date(String(value)).getTime();
       if (!Number.isFinite(until) || until < now) throw new BackendError('bad_date', 'Дата должна быть в будущем');
     }
-    const b = writeBatch(db());
     b.update(ref, { vipUntil: until });
     b.set(doc(collection(db(), 'vipLog')), { userId, adminId: admin.id, adminName: admin.name, action, vipUntil: until, createdAt: now });
+    return until;
+  }
+}
+
+// ---------- заявки «Я оплатил» ----------
+export interface AdmPaymentRequest {
+  uid: string;
+  email: string;
+  createdAt: number;
+}
+
+/** Срок VIP по заявке «Я оплатил». */
+export const PAYMENT_VIP_DAYS = 30;
+
+/** Заявки, ждущие проверки (старые — первыми). Сортируем в браузере: так не нужен составной индекс. */
+export async function listPendingPaymentRequests(): Promise<AdmPaymentRequest[]> {
+  return guard(async () => {
+    const snap = await getDocs(query(collection(db(), 'paymentRequests'), where('status', '==', 'pending'), limit(200)));
+    return snap.docs
+      .map((d) => {
+        const v = d.data();
+        const ts = v.createdAt as { toMillis?: () => number } | undefined;
+        return { uid: d.id, email: String(v.email || ''), createdAt: ts && typeof ts.toMillis === 'function' ? ts.toMillis() : 0 };
+      })
+      .sort((a, b) => a.createdAt - b.createdAt);
+  });
+}
+
+/** Одобрить: VIP +30 дней (как «+30 дн.» во вкладке пользователей, с записью в vipLog) и закрыть заявку — одним пакетом. */
+export async function approvePaymentRequest(userId: string, admin: { id: string; name: string }): Promise<void> {
+  return guard(async () => {
+    const b = writeBatch(db());
+    await addVipToBatch(b, userId, 'add', PAYMENT_VIP_DAYS, admin);
+    b.update(doc(db(), 'paymentRequests', userId), { status: 'approved', resolvedAt: serverTimestamp(), resolvedBy: admin.id });
+    await b.commit();
+  });
+}
+
+/** Отклонить заявку (перевода не нашли). Пользователь увидит статус и сможет подать новую. */
+export async function rejectPaymentRequest(userId: string, admin: { id: string }): Promise<void> {
+  return guard(async () => {
+    const b = writeBatch(db());
+    b.update(doc(db(), 'paymentRequests', userId), { status: 'rejected', resolvedAt: serverTimestamp(), resolvedBy: admin.id });
     await b.commit();
   });
 }

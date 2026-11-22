@@ -157,6 +157,8 @@ export function bootstrap(): void {
         void import('../features/payment/index.js').then((m) => m.setPaymentStatus((actionEl.dataset.status as 'waiting' | 'success' | 'error') || 'waiting'));
       } else if (action === 'copy-payment') {
         void import('../features/payment/index.js').then((m) => m.copyPaymentValue(actionEl));
+      } else if (action === 'payment-request') {
+        void import('../features/payment/index.js').then((m) => m.sendPaymentRequest());
       } else if (action === 'google-sign-in') {
         void import('../features/auth/index.js').then((m) => m.googleSignIn());
       } else if (action === 'forgot-password') {
@@ -349,4 +351,10 @@ async function initFromServer(): Promise<void> {
   renderLandingHeader();
   if (['collections', 'exam', 'admin', 'payment'].includes(state.currentScreen)) await navigateTo(state.currentScreen, false);
   showSignedOutModal(signedOutReason);
+  // Незаконченный симулятор НЦНЭ (перезагрузили страницу, закрыли вкладку) — предложить продолжить.
+  // Не мешаем окну «вы вышли» и тесту, который человек уже успел открыть.
+  if (!signedOutReason && state.currentScreen !== 'test') {
+    const { resumeSavedExamOnStart } = await import('../features/exam/index.js');
+    await resumeSavedExamOnStart();
+  }
 }

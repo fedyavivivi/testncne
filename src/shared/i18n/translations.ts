@@ -753,3 +753,55 @@ Object.assign(UI_EXTRA.en, {
 Object.assign(UI_EXTRA.ru, { kbOr: 'или', kbAnswer: '— выбрать ответ', kbNav: '— листать вопросы', kbNext: '— далее' });
 Object.assign(UI_EXTRA.kk, { kbOr: 'немесе', kbAnswer: '— жауап таңдау', kbNav: '— сұрақтарды ауыстыру', kbNext: '— келесі' });
 Object.assign(UI_EXTRA.en, { kbOr: 'or', kbAnswer: '— choose an answer', kbNav: '— move between questions', kbNext: '— next' });
+
+// Незаконченный симулятор НЦНЭ после перезагрузки страницы (tf подставляет {n} и {left}).
+Object.assign(I18N.ru, { examResumeBody: 'Вы не закончили симулятор НЦНЭ: отвечено {n} вопросов, осталось {left}. Таймер шёл, пока сайт был закрыт.' });
+Object.assign(I18N.kk, { examResumeBody: 'НЦНЭ симуляторын аяқтамадыңыз: {n} сұраққа жауап берілді, {left} қалды. Сайт жабық тұрғанда да таймер жүрді.' });
+Object.assign(I18N.en, { examResumeBody: 'You have an unfinished NCIE simulator: {n} questions answered, {left} left. The timer kept running while the site was closed.' });
+Object.assign(UI_EXTRA.ru, { examResumeTitle: 'Незаконченный симулятор', examResumeFinish: 'Завершить и посмотреть результат', examResumeLater: 'Позже' });
+Object.assign(UI_EXTRA.kk, { examResumeTitle: 'Аяқталмаған симулятор', examResumeFinish: 'Аяқтап, нәтижені көру', examResumeLater: 'Кейінірек' });
+Object.assign(UI_EXTRA.en, { examResumeTitle: 'Unfinished simulator', examResumeFinish: 'Finish and see the result', examResumeLater: 'Later' });
+
+// Заявка «Я оплатил» на экране оплаты (xf подставляет {date} и {email}).
+Object.assign(UI_EXTRA.ru, {
+  payReqBtn: 'Я оплатил',
+  payReqSending: 'Отправляем…',
+  payReqHint: 'Нажмите после перевода — администратор сверит оплату и включит подписку, обычно в течение дня.',
+  payReqHintRenew: 'Чтобы продлить подписку, переведите оплату снова и нажмите «Я оплатил».',
+  payReqPending: 'Заявка отправлена {date}. Проверяем перевод — как только подтвердим, подписка включится сама, статус обновится здесь.',
+  payReqApproved: 'Оплата подтверждена {date}: подписка включена.',
+  payReqRejected: 'Заявка от {date} отклонена: перевод не найден. Проверьте, что указали email в комментарии, и отправьте заявку снова или напишите @MedAccredADMIN в Telegram.',
+  payReqConfirmTitle: 'Вы уже перевели оплату?',
+  payReqConfirmBody: 'Отправим заявку администратору. Он найдёт ваш перевод по email {email} в комментарии и включит подписку.',
+  payReqConfirmOk: 'Да, отправить заявку',
+  payReqError: 'Не удалось отправить заявку. Проверьте интернет и попробуйте ещё раз.',
+  payReqDenied: 'Заявка уже отправлена и ждёт проверки — или нужно войти заново.',
+});
+Object.assign(UI_EXTRA.kk, {
+  payReqBtn: 'Төледім',
+  payReqSending: 'Жіберіп жатырмыз…',
+  payReqHint: 'Аударымнан кейін басыңыз — әкімші төлемді тексеріп, жазылымды қосады, әдетте бір күн ішінде.',
+  payReqHintRenew: 'Жазылымды ұзарту үшін төлемді қайта аударып, «Төледім» батырмасын басыңыз.',
+  payReqPending: 'Өтінім {date} жіберілді. Аударымды тексеріп жатырмыз — расталған соң жазылым өзі қосылады, күйі осында жаңарады.',
+  payReqApproved: 'Төлем {date} расталды: жазылым қосылды.',
+  payReqRejected: '{date} өтінімі қабылданбады: аударым табылмады. Түсініктемеде email жазылғанын тексеріп, өтінімді қайта жіберіңіз немесе Telegram-да @MedAccredADMIN-ге жазыңыз.',
+  payReqConfirmTitle: 'Төлемді аудардыңыз ба?',
+  payReqConfirmBody: 'Өтінімді әкімшіге жібереміз. Ол аударымыңызды түсініктемедегі {email} бойынша тауып, жазылымды қосады.',
+  payReqConfirmOk: 'Иә, өтінім жіберу',
+  payReqError: 'Өтінім жіберілмеді. Интернетті тексеріп, қайталап көріңіз.',
+  payReqDenied: 'Өтінім жіберіліп қойған және тексеруді күтуде — немесе қайта кіру керек.',
+});
+Object.assign(UI_EXTRA.en, {
+  payReqBtn: 'I have paid',
+  payReqSending: 'Sending…',
+  payReqHint: 'Press this after the transfer — an administrator checks the payment and enables the subscription, usually within a day.',
+  payReqHintRenew: 'To extend the subscription, transfer the payment again and press “I have paid”.',
+  payReqPending: 'Request sent on {date}. We are checking the transfer — once confirmed, the subscription turns on by itself and the status updates here.',
+  payReqApproved: 'Payment confirmed on {date}: the subscription is on.',
+  payReqRejected: 'The request from {date} was declined: the transfer was not found. Check that you put your email in the comment and send the request again, or message @MedAccredADMIN on Telegram.',
+  payReqConfirmTitle: 'Have you already transferred the payment?',
+  payReqConfirmBody: 'We will send a request to the administrator. They will find your transfer by the email {email} in the comment and enable the subscription.',
+  payReqConfirmOk: 'Yes, send the request',
+  payReqError: 'Could not send the request. Check your connection and try again.',
+  payReqDenied: 'A request is already waiting for review — or you need to sign in again.',
+});

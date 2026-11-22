@@ -9,7 +9,7 @@ import { getActiveTestQuestions, shuffleQuestionOrder } from '../../shared/examR
 import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { updateExamTimer } from '../exam/index.js';
 import { askConfirm, askChoice } from '../../components/layout/shell.js';
-import { saveCollectionProgress, clearCollectionProgress } from '../../app/progress.js';
+import { saveCollectionProgress, clearCollectionProgress, saveExamProgress } from '../../app/progress.js';
 
 export function selectAnswer(optIdx: number): void {
   state.answers[state.currentQuestionIndex] = optIdx;
@@ -195,6 +195,8 @@ export function renderTestScreen(): void {
     if (!state.examEndsAt) state.examEndsAt = Date.now() + EXAM_DURATION_MINUTES * 60 * 1000;
     updateExamTimer();
     if (!state.examTimerId) state.examTimerId = setInterval(updateExamTimer, 1000);
+    // экран перерисовывается при каждом ответе и переходе — сохраняем симулятор (переживёт перезагрузку)
+    if (state.examEndsAt > Date.now()) saveExamProgress();
   } else {
     const bar = document.getElementById('examTimerBar');
     if (bar) bar.classList.add('hidden');

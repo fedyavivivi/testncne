@@ -18,7 +18,7 @@ import {
 } from 'firebase/auth';
 import {
   getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy, where,
-  addDoc, increment, onSnapshot, type Firestore, type Unsubscribe, type DocumentData,
+  addDoc, increment, onSnapshot, serverTimestamp, type Firestore, type Unsubscribe, type DocumentData,
 } from 'firebase/firestore';
 import { firebaseConfig, BOOTSTRAP_ADMINS } from '../firebase.config.js';
 import type { Collection, ExamBundle, Question } from './store.js';
@@ -615,6 +615,46 @@ export async function fetchPaymentDetails(): Promise<PaymentDetails | null> {
     const out = {} as PaymentDetails;
     for (const k of PAYMENT_FIELDS) out[k] = String(d[k] ?? '').trim();
     return out.iban || out.recipient ? out : null;
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}
+
+/** Заявка «Я оплатил» (paymentRequests/{uid}): одна на пользователя, статус меняет только админ. */
+export interface PaymentRequest {
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: number;
+  resolvedAt: number | null;
+}
+
+const tsToMs = (v: unknown): number =>
+  v && typeof (v as { toMillis?: unknown }).toMillis === 'function' ? (v as { toMillis: () => number }).toMillis() : Number(v) || 0;
+
+/** Своя заявка (null — заявок ещё не было). */
+export async function fetchMyPaymentRequest(): Promise<PaymentRequest | null> {
+  const { db, auth } = fb();
+  const uid = auth.currentUser?.uid;
+  if (!uid) return null;
+  try {
+    const snap = await getDoc(doc(db, 'paymentRequests', uid));
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    const status = d.status === 'approved' || d.status === 'rejected' ? d.status : 'pending';
+    return { status, createdAt: tsToMs(d.createdAt), resolvedAt: d.resolvedAt ? tsToMs(d.resolvedAt) : null };
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}
+
+/** «Я оплатил»: новая заявка (или новая поверх рассмотренной — правила не дадут перезаписать pending). */
+export async function submitPaymentRequest(): Promise<void> {
+  const { db, auth } = fb();
+  const user = auth.currentUser;
+  if (!user) throw new BackendError('login_required', 'Войдите в аккаунт');
+  try {
+    await setDoc(doc(db, 'paymentRequests', user.uid), {
+      uid: user.uid, email: user.email || '', status: 'pending', createdAt: serverTimestamp(),
+    });
   } catch (e) {
     throw toBackendError(e);
   }

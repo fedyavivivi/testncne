@@ -157,6 +157,33 @@ service cloud.firestore {
         && request.resource.data.amount is string && request.resource.data.amount.size() <= 100;
     }
 
+    // ---------- заявки «Я оплатил» ----------
+    // Документ = uid пользователя, поэтому активная заявка у человека всегда одна.
+    // Пользователь создаёт только свою заявку и только в статусе pending, с email своего аккаунта и временем сервера.
+    // Новую заявку (поверх старой) можно подать, только когда прошлая уже рассмотрена — статус он сам не меняет.
+    // Админ переводит pending → approved / rejected (VIP выдаётся в том же пакете записей, см. admin/data.ts).
+    match /paymentRequests/{uid} {
+      function isFreshRequest() {
+        return request.resource.data.keys().hasOnly(['uid', 'email', 'status', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.status == 'pending'
+          && request.resource.data.createdAt == request.time;
+      }
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if activeSession() && request.auth.uid == uid && isFreshRequest();
+      allow update: if activeSession() && request.auth.uid == uid
+        && resource.data.status in ['approved', 'rejected']
+        && isFreshRequest();
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt', 'resolvedBy'])
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.resolvedAt == request.time
+        && request.resource.data.resolvedBy == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
     match /vipLog/{id} {
       allow read, create: if isAdmin();
     }

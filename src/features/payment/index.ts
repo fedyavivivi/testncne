@@ -1,8 +1,10 @@
 // Подписка. Оплата — переводом на счёт (Kaspi → «В другой банк»): реквизиты лежат в Firestore (config/payment),
 // их видят только вошедшие. У каждой строки — «Скопировать», человеку остаётся вставить и ввести сумму.
-// Доступ (VIP) после перевода выдаёт администратор в админ-панели.
+// После перевода человек жмёт «Я оплатил» — появляется заявка (paymentRequests/{uid}), её видно в админке → «Оплата»,
+// где админ одной кнопкой выдаёт VIP на 30 дней или отклоняет. Статус заявки человек видит здесь же.
 import { state } from '../../app/store.js';
-import { BackendError, fetchPaymentDetails, type PaymentDetails } from '../../app/backend.js';
+import { BackendError, fetchPaymentDetails, fetchMyPaymentRequest, submitPaymentRequest, type PaymentDetails, type PaymentRequest } from '../../app/backend.js';
+import { askConfirm } from '../../components/layout/shell.js';
 import { t, tf, x, fmtDate } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 
@@ -13,6 +15,13 @@ let cache: { uid: string; details: PaymentDetails | null } | null = null;
 let pending: Promise<void> | null = null;
 /** Когда загрузка последний раз не удалась: повторяем не чаще раза в 10 секунд, иначе перерисовка зациклится. */
 let failedAt = 0;
+
+/** Своя заявка «Я оплатил»: одно чтение при заходе на экран, не чаще раза в минуту (статус меняет админ). */
+let reqCache: { uid: string; req: PaymentRequest | null; at: number } | null = null;
+let reqPending: Promise<void> | null = null;
+let reqSending = false;
+let reqError = '';
+const REQ_TTL = 60_000;
 
 export function setPaymentStatus(status: PaymentStatus): void {
   state.paymentStatus = status;
@@ -34,6 +43,13 @@ export function renderPaymentScreen(): void {
   if (detailsBox) {
     detailsBox.innerHTML = uid ? renderDetails(uid) : '';
     detailsBox.classList.toggle('hidden', !uid);
+  }
+  // «Я оплатил» и статус заявки — только когда реквизиты показаны (без них переводить некуда)
+  const requestBox = document.getElementById('paymentRequestBox');
+  if (requestBox) {
+    const show = Boolean(uid && cache?.uid === uid && cache.details);
+    requestBox.innerHTML = show ? renderRequest(uid) : '';
+    requestBox.classList.toggle('hidden', !show);
   }
   if (state.subscriptionActive) {
     const until = state.currentUser?.vipUntil ? fmtDate(state.currentUser.vipUntil) : '';
@@ -117,6 +133,71 @@ function renderDetails(uid: string): string {
     <dl class="pay-list">${list}</dl>
     <a href="https://kaspi.kz/" target="_blank" rel="noopener noreferrer" class="btn-primary-classic pay-kaspi">${escapeHtml(x('payOpenKaspi'))}</a>
   </div>`;
+}
+
+function renderRequest(uid: string): string {
+  const stale = !reqCache || reqCache.uid !== uid || Date.now() - reqCache.at > REQ_TTL;
+  if (stale && !reqPending) {
+    reqPending = fetchMyPaymentRequest()
+      .then((req) => {
+        reqCache = { uid, req, at: Date.now() };
+      })
+      .catch(() => {
+        // не загрузилось (нет сети, правила не опубликованы) — показываем кнопку, повторим через минуту
+        reqCache = { uid, req: reqCache?.uid === uid ? reqCache.req : null, at: Date.now() };
+      })
+      .finally(() => {
+        reqPending = null;
+        if (state.currentScreen === 'payment') renderPaymentScreen();
+      });
+  }
+  if (!reqCache || reqCache.uid !== uid) return `<p class="text-xs text-[color:var(--text-muted)]">${escapeHtml(x('pfLoading'))}</p>`;
+  const r = reqCache.req;
+  const button = `<button type="button" data-action="payment-request" class="btn-primary-classic pay-request-btn"${reqSending ? ' disabled' : ''}>${escapeHtml(x(reqSending ? 'payReqSending' : 'payReqBtn'))}</button>`;
+  const err = reqError ? `<p class="text-xs text-red-700 dark:text-red-300">${escapeHtml(reqError)}</p>` : '';
+  let status = '';
+  let canSend = true;
+  if (r?.status === 'pending') {
+    canSend = false;
+    status = `<div class="pay-req-status is-pending">${escapeHtml(xf('payReqPending', { date: fmtDate(r.createdAt) }))}</div>`;
+  } else if (r?.status === 'approved') {
+    status = `<div class="pay-req-status is-approved">${escapeHtml(xf('payReqApproved', { date: fmtDate(r.resolvedAt || r.createdAt) }))}</div>`;
+  } else if (r?.status === 'rejected') {
+    status = `<div class="pay-req-status is-rejected">${escapeHtml(xf('payReqRejected', { date: fmtDate(r.createdAt) }))}</div>`;
+  }
+  const hint = canSend ? `<p class="text-xs text-[color:var(--text-muted)]">${escapeHtml(x(r?.status === 'approved' ? 'payReqHintRenew' : 'payReqHint'))}</p>` : '';
+  return `<div class="border-t border-[color:var(--sub-border)] pt-4 space-y-3">
+    ${status}
+    ${canSend ? button : ''}
+    ${hint}
+    ${err}
+  </div>`;
+}
+
+/** «Я оплатил»: подтверждение, затем заявка в Firestore. */
+export async function sendPaymentRequest(): Promise<void> {
+  const uid = state.currentUser?.id;
+  if (!uid || reqSending) return;
+  const ok = await askConfirm({
+    title: x('payReqConfirmTitle'),
+    body: xf('payReqConfirmBody', { email: state.currentUser?.email || '' }),
+    okLabel: x('payReqConfirmOk'),
+    cancelLabel: t('confirmCancel'),
+  });
+  if (!ok || state.currentScreen !== 'payment') return;
+  reqSending = true;
+  reqError = '';
+  renderPaymentScreen();
+  try {
+    await submitPaymentRequest();
+    reqCache = { uid, req: { status: 'pending', createdAt: Date.now(), resolvedAt: null }, at: Date.now() };
+  } catch (e) {
+    reqError = e instanceof BackendError && e.code === 'permission_denied' ? x('payReqDenied') : x('payReqError');
+    reqCache = null; // перечитаем: возможно, заявка уже есть
+  } finally {
+    reqSending = false;
+    if (state.currentScreen === 'payment') renderPaymentScreen();
+  }
 }
 
 /** «Скопировать» у строки реквизитов. */

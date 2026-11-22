@@ -28,6 +28,7 @@ const ui = {
   message: null as null | { kind: 'ok' | 'err'; text: string },
   loading: false,
   payment: null as PaymentDetails | null,
+  paymentRequests: [] as data.AdmPaymentRequest[],
 };
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -44,6 +45,8 @@ async function load(what: Tab | 'stats' | 'questions'): Promise<void> {
     ui.bundles = bundles;
   }
   if (what === 'stats') ui.stats = await data.loadStats(ui.collections);
+  // заявки «Я оплатил»: читаются только ждущие проверки, число — на вкладке «Оплата»
+  if (what === 'stats' || what === 'payment') ui.paymentRequests = await data.listPendingPaymentRequests().catch(() => ui.paymentRequests);
   if (what === 'users') ui.users = await data.listUsers(ui.userQuery);
   if (what === 'payment') ui.payment = await fetchPaymentDetails();
   if (what === 'questions' && ui.openCollectionId) {
@@ -104,7 +107,7 @@ function render(): void {
   const el = root();
   if (!el) return;
   const s = ui.stats;
-  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['payment', 'Оплата'], ['password', 'Мой пароль']];
+  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['payment', ui.paymentRequests.length ? `Оплата · заявки: ${ui.paymentRequests.length}` : 'Оплата'], ['password', 'Мой пароль']];
   el.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--sub-border)] pb-2">
       <h1 class="font-bold text-base text-[color:var(--text-primary)]">Админ-панель</h1>
@@ -307,7 +310,35 @@ function renderBundles(): string {
   </div>`;
 }
 
+function renderPaymentRequests(): string {
+  const list = ui.paymentRequests;
+  const rows = list
+    .map((r) => {
+      const when = r.createdAt ? new Date(r.createdAt).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+      return `<div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-[color:var(--sub-border)] first:border-t-0">
+        <div class="min-w-0">
+          <div class="font-bold text-[13px] break-all">${escapeHtml(r.email || r.uid)}</div>
+          <div class="text-[11.5px] text-[color:var(--text-muted)]">Заявка: ${escapeHtml(when)} · ID ${escapeHtml(r.uid)}</div>
+        </div>
+        <div class="flex gap-1 shrink-0">
+          ${btn(`Выдать VIP на ${data.PAYMENT_VIP_DAYS} дней`, 'pay-approve', { user: r.uid, email: r.email }, 'primary')}
+          ${btn('Отклонить', 'pay-reject', { user: r.uid, email: r.email }, 'danger')}
+        </div>
+      </div>`;
+    })
+    .join('');
+  return `<div class="classic-box max-w-2xl space-y-2">
+    <div class="font-bold text-xs">Заявки «Я оплатил»${list.length ? ` (${list.length})` : ''}</div>
+    <p class="text-[12.5px] text-[color:var(--text-muted)]">Найдите перевод в банке по email из комментария. «Выдать VIP» продлевает подписку на ${data.PAYMENT_VIP_DAYS} дней (от текущей даты окончания, если VIP ещё идёт) и пишет в журнал VIP. Пользователь увидит статус заявки на экране оплаты.</p>
+    ${rows || '<div class="text-xs text-[color:var(--text-muted)] py-2">Новых заявок нет</div>'}
+  </div>`;
+}
+
 function renderPayment(): string {
+  return `<div class="space-y-4">${renderPaymentRequests()}${renderPaymentForm()}</div>`;
+}
+
+function renderPaymentForm(): string {
   const p = ui.payment;
   const field = (name: keyof PaymentDetails, label: string, hint = '') => `<label class="block space-y-0.5">
       <span class="text-[12.5px] font-bold">${label}</span>
@@ -316,7 +347,7 @@ function renderPayment(): string {
     </label>`;
   return `<form data-adm-form="payment" class="classic-box max-w-lg space-y-2">
     <div class="font-bold text-xs">Реквизиты для оплаты переводом</div>
-    <p class="text-[12.5px] text-[color:var(--text-muted)]">Их видят только вошедшие пользователи на экране «Оплата подписки», у каждой строки есть кнопка «Скопировать». В сборку сайта реквизиты не попадают. После перевода выдайте VIP во вкладке «Пользователи и VIP»: в комментарии к переводу пользователь укажет свой email.</p>
+    <p class="text-[12.5px] text-[color:var(--text-muted)]">Их видят только вошедшие пользователи на экране «Оплата подписки», у каждой строки есть кнопка «Скопировать». В сборку сайта реквизиты не попадают. После перевода пользователь нажимает «Я оплатил» — заявка появится в списке выше; в комментарии к переводу он укажет свой email.</p>
     ${field('recipient', 'Получатель (ФИО)')}
     ${field('iin', 'ИИН получателя', '12 цифр. Kaspi спрашивает его при переводе в другой банк.')}
     ${field('bank', 'Банк получателя')}
@@ -489,6 +520,12 @@ async function onClick(b: HTMLElement): Promise<void> {
       ui.editQuestionId = null;
       render();
       return run(async () => {}, ui.tab === 'password' ? [] : [ui.tab]);
+    case 'pay-approve':
+      if (!window.confirm(`Перевод от ${d.email || user} найден? Выдать VIP на ${data.PAYMENT_VIP_DAYS} дней?`)) return;
+      return run(() => data.approvePaymentRequest(user, me()), ['payment', 'users', 'stats'], `VIP на ${data.PAYMENT_VIP_DAYS} дней выдан: ${d.email || user}`);
+    case 'pay-reject':
+      if (!window.confirm(`Отклонить заявку ${d.email || user}? Пользователь увидит, что перевод не найден.`)) return;
+      return run(() => data.rejectPaymentRequest(user, me()), ['payment', 'stats'], 'Заявка отклонена');
     case 'vip-add':
       return run(() => data.setVip(user, 'add', Number(d.days), me()), ['users', 'stats'], `VIP продлён на ${d.days} дн.`);
     case 'vip-exam': {
