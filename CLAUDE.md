@@ -72,6 +72,10 @@ The starting bank is built offline from Word files: `pandoc` → `scripts/questi
 - The old self-hosted Node/SQLite backend (`server/`) and the Android/Termux bundle were removed. Don't reintroduce a server: everything must work as static files plus Firebase.
 - `public/CNAME` holds the surge domain (`protocol-75.surge.sh`; the old `testncne.surge.sh` is no longer used). Vite copies it into `dist/`, so `surge` deploys there without asking.
 - `scripts/verify.mjs` checks that `index.html` ids are unique, that every `data-*` action has a handler, that i18n keys are complete, and that no TODO stubs are left. Run it after any HTML, handler or translation change.
+- **Bundle splitting**: the entry chunk (`main.ts` → `bootstrap.ts`, router, shell, i18n) must not statically import `src/app/backend.ts`, `src/app/session.ts`, `src/app/stats.ts` or anything from `firebase/*`.
+  - `bootstrap.ts` loads them with `loadServer()` (dynamic import) after the first render. Use `import type` for their types.
+  - `vite.config.ts` puts the whole Firebase SDK into one `firebase` chunk. Don't split it into app/auth/firestore: the parts import each other in a cycle, and the production build crashes with "Cannot access … before initialization".
+  - That crash is invisible in `npm run dev`. Check `npm run build` with `vite preview` (launch config `medaccred-preview`, port 4173).
 - Firebase Spark free-tier quotas: 50k reads and 20k writes per day. Opening a collection costs about 50 reads, a simulator about 150. Avoid patterns that read whole collections on every page view.
 - Add user-visible changes to `CHANGELOG.md` (newest first, in Russian).
 

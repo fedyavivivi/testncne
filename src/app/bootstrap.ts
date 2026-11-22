@@ -2,8 +2,9 @@
 // Все клики — через data-navigate / data-action / data-locale / data-admin-*.
 // Никаких inline onclick.
 import { state, dropLegacyBrowserData } from './store.js';
-import { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE, type ServerUser, type SignOutReason } from './backend.js';
-import { refreshCatalog, applyUser, errorText } from './session.js';
+// Firebase (backend.ts, session.ts — около 700 КБ) в стартовый файл не входит: грузится отдельным чанком
+// сразу после первой отрисовки. Главная показывается, не дожидаясь SDK. Только import type — он в сборку не попадает.
+import type { ServerUser, SignOutReason } from './backend.js';
 import { navigateTo } from './router.js';
 import { initProgressAutosave } from './progress.js';
 import { initScrollReveal } from '../components/landing/reveal.js';
@@ -51,6 +52,9 @@ function handleTestHotkey(e: KeyboardEvent): void {
     void import('../features/test/index.js').then((m) => m.handleNextQuestion());
   }
 }
+
+/** Backend и session одним вызовом (браузер кэширует модули — повторный вызов ничего не грузит). */
+const loadServer = () => Promise.all([import('./backend.js'), import('./session.js')]).then(([backend, session]) => ({ backend, session }));
 
 export function bootstrap(): void {
   // Порядок важен: сначала localStorage, потом миграция dentistry -> медицина, потом рендер оболочки.
@@ -232,9 +236,7 @@ export function bootstrap(): void {
     }
   });
 
-  // Firebase сообщает об изменениях профиля сразу (подписка на документ): выдали/забрали VIP,
-  // вошли с другого устройства, админ завершил все сеансы.
-  onSessionChange((ev) => void handleSessionEvent(ev.user, ev.reason));
+  // Подписка на изменения профиля (onSessionChange) ставится в initFromServer, когда Firebase загружен.
   // VIP мог истечь, пока вкладка открыта: пересчитываем при возвращении на вкладку.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && state.currentUser) void handleSessionEvent(state.currentUser);
@@ -260,6 +262,7 @@ async function handleSessionEvent(user: ServerUser | null, reason?: SignOutReaso
   const prev = state.currentUser;
   const hadVip = state.subscriptionActive;
   const wasAdmin = prev?.role === 'admin';
+  const { applyUser, refreshCatalog } = (await loadServer()).session;
   // vipActive считается по часам браузера: пересчитываем, чтобы истёкший VIP закрывал доступ
   applyUser({ ...user, vipActive: user.role === 'admin' || user.vipUntil > Date.now() });
   const { renderLandingHeader } = await import('../components/layout/shell.js');
@@ -285,6 +288,7 @@ async function handleSignedOut(reason?: SignOutReason): Promise<void> {
   try {
     const { resetLocalSession } = await import('../features/auth/index.js');
     resetLocalSession();
+    const { refreshCatalog } = (await loadServer()).session;
     await refreshCatalog().catch(() => {});
     state.authMode = 'login';
     await navigateTo('auth', false);
@@ -296,6 +300,24 @@ async function handleSignedOut(reason?: SignOutReason): Promise<void> {
 
 /** Первая загрузка: кто вошёл + каталог. Потом перерисовываем текущий экран. */
 async function initFromServer(): Promise<void> {
+  let server: Awaited<ReturnType<typeof loadServer>>;
+  try {
+    server = await loadServer();
+  } catch {
+    // Не загрузился сам чанк (обрыв сети) — показываем как ошибку каталога, кнопки остаются рабочими.
+    const box = document.getElementById('collectionsNoticeBox');
+    if (box) {
+      box.textContent = t('authNetwork');
+      box.classList.remove('hidden');
+    }
+    state.catalogLoaded = true;
+    return;
+  }
+  const { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE } = server.backend;
+  const { refreshCatalog, applyUser, errorText } = server.session;
+  // Firebase сообщает об изменениях профиля сразу (подписка на документ): выдали/забрали VIP,
+  // вошли с другого устройства, админ завершил все сеансы.
+  onSessionChange((ev) => void handleSessionEvent(ev.user, ev.reason));
   if (!isConfigured()) {
     const box = document.getElementById('collectionsNoticeBox');
     if (box) {

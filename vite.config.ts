@@ -40,6 +40,23 @@ export default defineConfig({
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
   // Без .map-файлов: на surge они не нужны, а весили 3 МБ из 4.
-  // Firebase SDK — около 750 КБ, отсюда большой основной файл; предупреждение об этом отключено.
-  build: { target: 'es2020', outDir: 'dist', emptyOutDir: true, sourcemap: false, chunkSizeWarningLimit: 1000 },
+  // Firebase SDK (~700 КБ) не входит в стартовый файл: bootstrap.ts грузит его динамически после первой отрисовки.
+  // Сам SDK — одним отдельным чанком: при обновлении нашего кода браузер берёт его из кэша.
+  // Делить SDK на app/auth/firestore нельзя: части ссылаются друг на друга по кругу, и в сборке
+  // падает «Cannot access … before initialization» (в dev этого не видно).
+  build: {
+    target: 'es2020',
+    outDir: 'dist',
+    emptyOutDir: true,
+    sourcemap: false,
+    chunkSizeWarningLimit: 750,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](@firebase|firebase|idb|tslib)[\\/]/.test(id)) return 'firebase';
+          return undefined;
+        },
+      },
+    },
+  },
 });
