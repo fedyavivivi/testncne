@@ -8,6 +8,9 @@ export const firebaseConfig = {
   storageBucket: 'ncne-666.firebasestorage.app',
   messagingSenderId: '865763892919',
   appId: '1:865763892919:web:5b318eb8d81bebac457732',
+  // Google Analytics: «Идентификатор потока» вида G-XXXXXXXXXX. Где взять: Firebase Console → ⚙ Настройки проекта →
+  // «Ваши приложения» → medaccred → «Конфигурация SDK» → measurementId. Пусто — аналитика выключена.
+  measurementId: 'G-0P1WXFFY16',
 };
 
 /**

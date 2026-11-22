@@ -5,6 +5,7 @@ import { renderLandingHeader } from '../../components/layout/shell.js';
 import { t, x } from '../../shared/i18n/index.js';
 import { BackendError, login as signIn, loginWithGoogle, register, logout, resetPassword, toBackendError, setEmailLanguage } from '../../app/backend.js';
 import { applyUser, refreshCatalog } from '../../app/session.js';
+import { track } from '../../app/track.js';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
 const val = (id: string) => ($<HTMLInputElement>(id)?.value || '').trim();
@@ -111,6 +112,7 @@ export async function submitAuthForm(e: Event): Promise<void> {
     if (reg) {
       // Аккаунт создан, но войти можно только после подтверждения почты по ссылке из письма.
       const sentTo = await register(name, login, password);
+      track('sign_up', { method: 'email' });
       clearPasswords();
       setAuthMode('login');
       const email = $<HTMLInputElement>('authEmail');
@@ -119,6 +121,7 @@ export async function submitAuthForm(e: Event): Promise<void> {
       return;
     }
     const user = await signIn(login, password);
+    track('login', { method: 'email' });
     applyUser(user);
     clearPasswords();
     await refreshCatalog().catch(() => {});
@@ -154,7 +157,9 @@ export async function googleSignIn(): Promise<void> {
   $('authErrorBox')?.classList.add('hidden');
   setEmailLanguage(state.locale);
   try {
-    await afterSignIn(await loginWithGoogle());
+    const user = await loginWithGoogle();
+    track('login', { method: 'google' });
+    await afterSignIn(user);
   } catch (err) {
     const e = toBackendError(err);
     if (e.code === 'cancelled') return; // закрыли окно Google — это не ошибка

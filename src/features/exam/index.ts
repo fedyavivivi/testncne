@@ -17,6 +17,7 @@ import {
   getBundleQuestionCount,
 } from '../../shared/examRules.js';
 import { formatExamTime, shuffleQuestionOrder } from '../../shared/examRules.js';
+import { track } from '../../app/track.js';
 
 export function selectExamSpecialtyTab(specialtyId: string): void {
   state.activeSpecialtyId = specialtyId;
@@ -119,7 +120,9 @@ async function prepareExam(bundle: ExamBundle): Promise<boolean> {
 }
 
 async function startExam(bundle: ExamBundle): Promise<void> {
-  if (await prepareExam(bundle)) void navigateTo('test');
+  if (!(await prepareExam(bundle))) return;
+  track('test_start', { mode: 'exam', target_id: bundle.id, resumed: false });
+  void navigateTo('test');
 }
 
 /** Продолжить сохранённый симулятор; если его время уже вышло — сразу результат. */

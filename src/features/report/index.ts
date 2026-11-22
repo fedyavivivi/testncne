@@ -7,6 +7,7 @@ import { navigateTo } from '../../app/router.js';
 import { askConfirm } from '../../components/layout/shell.js';
 import { t, x, qt } from '../../shared/i18n/index.js';
 import type { ReportKind } from '../../app/backend.js';
+import { track } from '../../app/track.js';
 
 const COMMENT_MAX = 300;
 let currentQid = '';
@@ -132,6 +133,7 @@ export async function sendReport(): Promise<void> {
       return;
     }
     if (send) send.textContent = x('reportSent');
+    track('question_report', { kind });
     window.setTimeout(() => {
       if (currentQid === qid) closeReportModal();
     }, 1200);

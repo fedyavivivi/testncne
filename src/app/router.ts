@@ -2,6 +2,7 @@ import { state, type ScreenId } from './store.js';
 import { updateActiveNavHighlight, openInfoModal, showLoader, isAdminUser, closeConfirmModal, updateSignupHint } from '../components/layout/shell.js';
 import { t } from '../shared/i18n/index.js';
 import { updateWatermark } from '../components/layout/watermark.js';
+import { track } from './track.js';
 
 export function stopExamTimer(): void {
   if (state.examTimerId) {
@@ -43,6 +44,8 @@ export async function navigateTo(screenId: ScreenId, withLoader = true): Promise
     document.querySelectorAll('.screen-view').forEach((el) => el.classList.add('hidden'));
     document.getElementById(`screen-${screenId}`)?.classList.remove('hidden');
     updateWatermark();
+    // «Просмотр страницы» для Google Analytics: у сайта одна страница, поэтому считаем экраны
+    track('page_view', { page_title: screenId, page_location: `${location.origin}/${screenId}`, page_path: `/${screenId}` });
     updateSignupHint(); // подсказка новичку — только на главной
     if (screenId !== 'test') stopExamTimer();
     if (screenId === 'admin') {

@@ -11,6 +11,7 @@ import { accessibleMistakes, MISTAKES_TEST_SIZE } from '../../shared/mistakes.js
 import { qt, x } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import type { Question } from '../../app/store.js';
+import { track } from '../../app/track.js';
 
 /** Сборники, вопросы которых пользователь может открыть сейчас (в каталоге и не закрыты подпиской). */
 function openCollectionIds(): Set<string> {
@@ -106,5 +107,6 @@ function beginTest(list: Question[]): void {
     state.questionOptionOrder[q.id] = arr;
   });
   shuffleQuestionOrder();
+  track('test_start', { mode: 'mistakes', target_id: 'mistakes', resumed: false });
   void navigateTo('test');
 }

@@ -345,6 +345,8 @@ async function initFromServer(): Promise<void> {
     state.catalogLoaded = true;
     return;
   }
+  // Google Analytics (если задан measurementId) — отдельным импортом, не задерживая вход
+  void import('./analytics.js').then((m) => m.initAnalytics()).catch(() => {});
   let signedOutReason: SignOutReason | undefined;
   try {
     const s = await initSession();

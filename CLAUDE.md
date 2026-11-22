@@ -84,6 +84,7 @@ The starting bank is built offline from Word files: `pandoc` → `scripts/questi
   - `bootstrap.ts` loads them with `loadServer()` (dynamic import) after the first render. Use `import type` for their types.
   - `vite.config.ts` puts the whole Firebase SDK into one `firebase` chunk. Don't split it into app/auth/firestore: the parts import each other in a cycle, and the production build crashes with "Cannot access … before initialization".
   - That crash is invisible in `npm run dev`. Check `npm run build` with `vite preview` (launch config `medaccred-preview`, port 4173).
+- **Analytics**: `track(name, params)` from `src/app/track.ts` (no Firebase import, safe in the entry chunk) queues events; `src/app/analytics.ts` (loaded with Firebase) sends them via `firebase/analytics` when `measurementId` is set in `firebase.config.ts` and the host isn't localhost. The router sends a `page_view` per screen (`send_page_view: false`). Never put email, names or uid into events. Google Analytics hosts are whitelisted in the CSP in `vite.config.ts`.
 - Firebase Spark free-tier quotas: 50k reads and 20k writes per day. Opening a collection costs about 50 reads, a simulator about 150. Avoid patterns that read whole collections on every page view.
 - Add user-visible changes to `CHANGELOG.md` (newest first, in Russian).
 

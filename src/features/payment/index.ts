@@ -10,6 +10,7 @@ import { askConfirm } from '../../components/layout/shell.js';
 import { t, tf, x, fmtDate } from '../../shared/i18n/index.js';
 import { escapeHtml, escapeAttr } from '../../shared/utils/escape.js';
 import { KASPI_QR_SRC, personalAmount, formatPriceKzt } from '../../shared/config.js';
+import { track } from '../../app/track.js';
 
 export type PaymentStatus = 'waiting' | 'success' | 'error';
 
@@ -137,6 +138,7 @@ export async function sendPaymentRequest(): Promise<void> {
   try {
     await submitPaymentRequest(personalAmount(uid));
     reqCache = { uid, req: { status: 'pending', createdAt: Date.now(), resolvedAt: null }, at: Date.now() };
+    track('payment_request', { value: personalAmount(uid), currency: 'KZT' });
   } catch (e) {
     reqError = e instanceof BackendError && e.code === 'permission_denied' ? x('payReqDenied') : x('payReqError');
     reqCache = null; // перечитаем: возможно, заявка уже есть

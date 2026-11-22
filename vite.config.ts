@@ -4,14 +4,14 @@ import path from 'node:path';
 // Политика безопасности контента (CSP): откуда странице можно грузить скрипты, стили, картинки и куда ходить.
 // Чужой внедрённый скрипт (XSS) не сможет ни выполниться inline, ни отправить данные на свой сервер.
 // Только для боевой сборки: в `npm run dev` Vite сам вставляет свои скрипты и websocket.
-// Разрешено: свой сайт, шрифты Google, Firebase (вход, Firestore), окно входа Google.
+// Разрешено: свой сайт, шрифты Google, Firebase (вход, Firestore), окно входа Google, Google Analytics.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://apis.google.com https://www.gstatic.com",
+  "script-src 'self' https://apis.google.com https://www.gstatic.com https://www.googletagmanager.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://*.googleusercontent.com",
-  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://apis.google.com",
+  "img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://apis.google.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
   'frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com',
   "object-src 'none'",
   "base-uri 'self'",

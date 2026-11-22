@@ -46,6 +46,12 @@ let app: FirebaseApp | null = null;
 let authInst: Auth | null = null;
 let dbInst: Firestore | null = null;
 
+/** Само приложение Firebase (для аналитики). */
+export function fbApp(): FirebaseApp {
+  fb();
+  return app!;
+}
+
 export function fb(): { auth: Auth; db: Firestore } {
   if (!isConfigured()) throw new BackendError('not_configured', NOT_CONFIGURED_MESSAGE);
   if (!app) {

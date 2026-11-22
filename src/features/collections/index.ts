@@ -16,6 +16,7 @@ import {
   getSpecialtyCollections,
   shuffleQuestionOrder,
 } from '../../shared/examRules.js';
+import { track } from '../../app/track.js';
 
 // «Начать подготовку»: сборники открыты всем — пробный вариант бесплатный, остальное попросит вход/подписку.
 export function handleStartPreparation(): void {
@@ -125,6 +126,7 @@ export async function openCollection(collectionId: string): Promise<void> {
   shuffleOptionsFor(qList);
   shuffleQuestionOrder();
   if (resume) restoreCollectionProgress(collectionId);
+  track('test_start', { mode: 'collection', target_id: collectionId, resumed: resume });
   void navigateTo('test');
 }
 

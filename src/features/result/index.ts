@@ -12,6 +12,7 @@ import { getActiveTestQuestions, getQuestionsByCollection } from '../../shared/e
 import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { passScore, isPassed, PASS_RATIO } from '../../shared/config.js';
 import { isSafeImageUrl } from '../../shared/utils/validation.js';
+import { track } from '../../app/track.js';
 
 // После завершения теста ниже показаны все вопросы без верного ответа (неверные и пропущенные).
 // Кнопка «Разбор ошибок» оставляет только те, на которые пользователь ответил неверно, и прокручивает к ним.
@@ -72,6 +73,12 @@ export function renderResultScreen(): void {
   const attemptKey = `${state.testMode}|${state.activeExamBundleId || state.activeCollectionId}|${state.attemptStartedAt}`;
   if (state.savedAttemptKey !== attemptKey) {
     state.savedAttemptKey = attemptKey;
+    // итог теста для аналитики: только вид, процент и порог (без ответов и личных данных)
+    track('test_finish', {
+      mode: state.testMode,
+      score_pct: total ? Math.round((correctCount / total) * 100) : 0,
+      passed: isPassed(correctCount, total),
+    });
     // Список ошибок: верные — из списка. Обычный тест: неверные — в начало списка, пропущенные не трогаем.
     // Тест по ошибкам — очередь: неверные и пропущенные уходят в конец, следующий тест берёт следующие 50.
     const outcome: AnswerOutcome = { wrong: [], right: [], toBack: [] };
