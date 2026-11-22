@@ -84,6 +84,17 @@ const btn = (label: string, act: string, data: Record<string, string | number> =
   const danger = kind === 'danger' ? ' text-red-700 dark:text-red-300' : '';
   return `<button type="button" class="${cls} py-1 px-2.5 text-[12.5px]${danger}" data-adm="${act}"${attrs}>${label}</button>`;
 };
+// Иконки Lucide (lucide.dev, ISC) в том же виде, что в навбаре (index.html, .nav-ico): контур, currentColor.
+const ICONS = {
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+};
+const ico = (name: keyof typeof ICONS, extra = '') =>
+  `<svg class="adm-ico${extra ? ` ${extra}` : ''}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+
 const pill = (text: string, tone: 'green' | 'blue' | 'gray' | 'amber' | 'purple' | 'red') => {
   const c = { green: 'bg-emerald-700', blue: 'bg-sky-700', gray: 'bg-gray-500', amber: 'bg-amber-600', purple: 'bg-violet-700', red: 'bg-red-700' }[tone];
   return `<span class="px-1.5 py-0.5 ${c} text-white text-[11.5px] font-bold whitespace-nowrap">${text}</span>`;
@@ -101,7 +112,7 @@ function render(): void {
     </div>
     ${s ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${[
       ['Пользователей', s.users], ['С VIP', s.vip], ['Новых за неделю', s.newWeek], ['Активных за неделю', s.activeWeek],
-      ['Вопросов', s.questions], ['Сборников', s.collections], ['Прохождений', s.attempts], ['⚠ Проверить ответ', s.needsReview],
+      ['Вопросов', s.questions], ['Сборников', s.collections], ['Прохождений', s.attempts], [`${ico('alert')}Проверить ответ`, s.needsReview],
     ].map(([k, v]) => `<div class="classic-box-alt p-2"><div class="text-[11.5px] text-[color:var(--text-muted)]">${k}</div><div class="font-bold text-base text-[color:var(--text-primary)]">${v}</div></div>`).join('')}</div>` : ''}
     <div class="flex flex-wrap gap-1 border-b border-[color:var(--panel-border)] pb-2">
       ${tabs.map(([id, label]) => `<button type="button" class="classic-tab ${ui.tab === id ? 'active' : ''}" data-adm="tab" data-tab="${id}">${label}</button>`).join('')}
@@ -161,7 +172,7 @@ function renderCollections(): string {
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div class="min-w-0">
         <div class="font-bold text-sm text-[color:var(--text-primary)]">${escapeHtml(c.title.ru)}${c.title.kk && c.title.kk !== c.title.ru ? ` <span class="font-normal text-[color:var(--text-muted)]">/ ${escapeHtml(c.title.kk)}</span>` : ''}</div>
-        <div class="text-[12.5px] text-[color:var(--text-muted)]">${c.questionCount} / ${COLLECTION_SIZE} вопросов${c.needsReview ? ` · ⚠ проверить: ${c.needsReview}` : ''}${c.usedInBundles.length ? ` · в симуляторе: ${escapeHtml(c.usedInBundles.join(', '))}` : ''}</div>
+        <div class="text-[12.5px] text-[color:var(--text-muted)]">${c.questionCount} / ${COLLECTION_SIZE} вопросов${c.needsReview ? ` · ${ico('alert', 'adm-ico-warn')}проверить: ${c.needsReview}` : ''}${c.usedInBundles.length ? ` · в симуляторе: ${escapeHtml(c.usedInBundles.join(', '))}` : ''}</div>
       </div>
       <div class="flex flex-wrap gap-1">
         ${c.hidden ? pill('СКРЫТ · видят только админы', 'amber') : ''}
@@ -170,7 +181,7 @@ function renderCollections(): string {
     </div>
     <div class="flex flex-wrap gap-1">
       ${btn('Вопросы', 'open-col', { col: c.id }, 'primary')}
-      ${c.hidden ? btn('👁 Показать пользователям', 'hide-col', { col: c.id, hidden: 0 }) : btn('🙈 Скрыть от пользователей', 'hide-col', { col: c.id, hidden: 1 })}
+      ${c.hidden ? btn(`${ico('eye')}Показать пользователям`, 'hide-col', { col: c.id, hidden: 0 }) : btn(`${ico('eyeOff')}Скрыть от пользователей`, 'hide-col', { col: c.id, hidden: 1 })}
       ${btn('Переименовать', 'rename-col', { col: c.id })}
       ${c.isFree ? btn('Сделать платным', 'free-col', { col: c.id, free: 0 }) : btn('Сделать пробником', 'free-col', { col: c.id, free: 1 })}
       ${btn('Удалить', 'delete-col', { col: c.id }, 'danger')}
@@ -238,11 +249,11 @@ function renderQuestions(): string {
     return `<div class="classic-box p-2.5 space-y-1 ${ui.editQuestionId === q.id ? 'hidden' : ''}">
       <div class="flex items-start justify-between gap-2">
         <div class="text-xs text-[color:var(--text-primary)] min-w-0"><b>${i + 1}.</b> ${escapeHtml(main?.text || '')}</div>
-        <div class="flex gap-1 shrink-0">${btn('Изменить', 'edit-q', { q: q.id })}${btn('✕', 'delete-q', { q: q.id }, 'danger')}</div>
+        <div class="flex gap-1 shrink-0">${btn('Изменить', 'edit-q', { q: q.id })}${btn(`${ico('x', 'adm-ico-only')}<span class="sr-only">Удалить вопрос</span>`, 'delete-q', { q: q.id }, 'danger')}</div>
       </div>
       <div class="text-[12.5px] text-emerald-700 dark:text-emerald-300">✓ ${LETTERS[q.correct]}) ${escapeHtml(main?.options[q.correct] || '')}</div>
       <div class="flex flex-wrap gap-1 text-[11.5px] text-[color:var(--text-muted)]">
-        ${kk ? pill('ҚАЗ', 'gray') : ''}${ru ? pill('RU', 'gray') : pill('нет RU', 'amber')}${q.image ? pill('🖼 картинка', 'gray') : ''}${q.needsReview ? pill('⚠ проверить ответ', 'amber') : ''}
+        ${kk ? pill('ҚАЗ', 'gray') : ''}${ru ? pill('RU', 'gray') : pill('нет RU', 'amber')}${q.image ? pill(`${ico('image')}картинка`, 'gray') : ''}${q.needsReview ? pill(`${ico('alert')}проверить ответ`, 'amber') : ''}
         ${q.source ? `<span>${escapeHtml(q.source)}</span>` : ''}
       </div>
     </div>${ui.editQuestionId === q.id ? questionForm(q) : ''}`;

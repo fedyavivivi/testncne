@@ -1043,3 +1043,9 @@ html.dark { --low: #fb923c; }
 .pay-copy { grid-area: copy; padding: 4px 8px; font-size: 12px; }
 .pay-copy.is-copied { color: var(--accent); border-color: var(--accent); }
 .pay-kaspi { display: flex; justify-content: center; width: 100%; padding: 12px 16px; font-size: 14px; text-decoration: none; }
+
+/* Иконки Lucide в админке — как .nav-ico в навбаре: контур 1.75, цвет текста. */
+.adm-ico { display: inline-block; flex: none; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; stroke-width: 1.75; }
+.adm-ico-only { margin-right: 0; width: 16px; height: 16px; vertical-align: -3px; }
+.adm-ico-warn { color: #b45309; }
+html.dark .adm-ico-warn { color: #fbbf24; }
