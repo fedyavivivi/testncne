@@ -1,0 +1,77 @@
+<!doctype html>
+<!--
+  Картинка для превью ссылки (Open Graph, 1200×630) → public/og-image.png.
+  Пересобрать: npm run og-image (нужен запущенный npm run dev: страница берёт logo75.png и шрифт как сайт).
+  Цвета — тёмная тема из src/styles/theme.css (как подвал сайта), шрифт Inter, знак 75 — маска logo75.png.
+-->
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=block" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0a0f1c; /* --page-bg (dark) */
+        --panel: #111a2b; /* --panel-bg (dark) */
+        --line: #24314a; /* --panel-border (dark) */
+        --ink: #e8edf6; /* --text-primary (dark) */
+        --muted: #96a2b9; /* --text-muted (dark) */
+        --brand: #6e9bff; /* --brand (dark) */
+        --accent: #2dd4bf; /* --accent (dark) */
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: 'Inter', system-ui, sans-serif;
+        position: relative;
+      }
+      .card {
+        position: absolute;
+        inset: 0;
+        padding: 72px 80px 64px;
+        display: flex;
+        flex-direction: column;
+      }
+      /* Логотип как в шапке: слово «Protocol» + знак 75 с галочкой (градиент brand → accent) */
+      .logo { display: flex; align-items: flex-end; gap: 12px; font-weight: 700; font-size: 72px; letter-spacing: -0.02em; line-height: 1; }
+      .logo-75 {
+        display: inline-block;
+        height: 1.12em;
+        width: 1.75em;
+        margin-bottom: -0.25em;
+        background: linear-gradient(100deg, var(--brand) 40%, var(--accent) 78%);
+        -webkit-mask: url('/logo75.png') center / contain no-repeat;
+        mask: url('/logo75.png') center / contain no-repeat;
+      }
+      h1 { margin-top: 64px; font-size: 76px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+      .sub { margin-top: 24px; max-width: 900px; font-size: 32px; font-weight: 500; line-height: 1.35; color: var(--muted); }
+      .foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+      .domain { font-size: 28px; font-weight: 600; color: var(--accent); letter-spacing: -0.01em; }
+      /* Шкала из 50 делений — как на карточках сборников и в «Прогрессе» */
+      .ticks { display: flex; gap: 4px; }
+      .ticks i { display: block; width: 8px; height: 32px; border-radius: 2px; background: var(--line); }
+      .ticks i.on { background: linear-gradient(180deg, var(--brand), var(--accent)); }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="logo"><span>Protocol</span><span class="logo-75" aria-hidden="true"></span></div>
+      <h1>Подготовка к НЦНЭ</h1>
+      <p class="sub">Сборники вопросов на казахском и русском, симулятор экзамена на 150 вопросов и разбор ошибок</p>
+      <div class="foot">
+        <span class="domain">protocol-75.surge.sh</span>
+        <span class="ticks" id="ticks"></span>
+      </div>
+    </div>
+    <script>
+      // 50 делений, закрашено 38 — «прогресс» в стиле сайта
+      const t = document.getElementById('ticks');
+      for (let i = 0; i < 50; i++) {
+        const el = document.createElement('i');
+        if (i < 38) el.className = 'on';
+        t.appendChild(el);
+      }
+    </script>
+  </body>
+</html>
