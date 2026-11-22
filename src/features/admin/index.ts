@@ -1,7 +1,7 @@
 // Админ-панель: пользователи и VIP, сборники и пробники, вопросы, симуляторы НЦНЭ, смена пароля.
 // Все данные — в Firebase (./data.ts). Вся разметка рендерится здесь, события — делегированием на #adminRoot.
 import { state } from '../../app/store.js';
-import { BackendError, changePassword, fetchPaymentDetails, type PaymentDetails } from '../../app/backend.js';
+import { BackendError, changePassword } from '../../app/backend.js';
 import { refreshCatalog } from '../../app/session.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { parseCsvText, CSV_TEMPLATE } from '../../shared/csv/parser.js';
@@ -9,7 +9,7 @@ import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
 import * as data from './data.js';
 import type { AdmUser, AdmCollection, AdmBundle, AdmQuestion, L, Tr } from './data.js';
 
-type Tab = 'users' | 'collections' | 'bundles' | 'payment' | 'password';
+type Tab = 'users' | 'collections' | 'bundles' | 'reports' | 'payment' | 'password';
 /** id редактируемого вопроса; NEW_Q — форма нового вопроса. */
 const NEW_Q = '__new__';
 
@@ -27,8 +27,8 @@ const ui = {
   importText: '',
   message: null as null | { kind: 'ok' | 'err'; text: string },
   loading: false,
-  payment: null as PaymentDetails | null,
   paymentRequests: [] as data.AdmPaymentRequest[],
+  reports: [] as data.AdmReport[],
 };
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -46,9 +46,10 @@ async function load(what: Tab | 'stats' | 'questions'): Promise<void> {
   }
   if (what === 'stats') ui.stats = await data.loadStats(ui.collections);
   // заявки «Я оплатил»: читаются только ждущие проверки, число — на вкладке «Оплата»
+  // жалобы на вопросы: только открытые, число — на вкладке «Жалобы»
+  if (what === 'stats' || what === 'reports') ui.reports = await data.listOpenReports().catch(() => ui.reports);
   if (what === 'stats' || what === 'payment') ui.paymentRequests = await data.listPendingPaymentRequests().catch(() => ui.paymentRequests);
   if (what === 'users') ui.users = await data.listUsers(ui.userQuery);
-  if (what === 'payment') ui.payment = await fetchPaymentDetails();
   if (what === 'questions' && ui.openCollectionId) {
     ui.questions = await data.listQuestions(ui.openCollectionId);
   }
@@ -107,7 +108,7 @@ function render(): void {
   const el = root();
   if (!el) return;
   const s = ui.stats;
-  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['payment', ui.paymentRequests.length ? `Оплата · заявки: ${ui.paymentRequests.length}` : 'Оплата'], ['password', 'Мой пароль']];
+  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['reports', ui.reports.length ? `Жалобы · ${ui.reports.length}` : 'Жалобы'], ['payment', ui.paymentRequests.length ? `Оплата · заявки: ${ui.paymentRequests.length}` : 'Оплата'], ['password', 'Мой пароль']];
   el.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--sub-border)] pb-2">
       <h1 class="font-bold text-base text-[color:var(--text-primary)]">Админ-панель</h1>
@@ -121,7 +122,7 @@ function render(): void {
       ${tabs.map(([id, label]) => `<button type="button" class="classic-tab ${ui.tab === id ? 'active' : ''}" data-adm="tab" data-tab="${id}">${label}</button>`).join('')}
     </div>
     ${ui.message ? `<div id="adminMessage" class="p-2.5 border text-xs ${ui.message.kind === 'ok' ? 'border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200' : 'border-red-600 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200'}">${escapeHtml(ui.message.text)}</div>` : ''}
-    ${ui.tab === 'users' ? renderUsers() : ui.tab === 'collections' ? (ui.openCollectionId ? renderQuestions() : renderCollections()) : ui.tab === 'bundles' ? renderBundles() : ui.tab === 'payment' ? renderPayment() : renderPassword()}
+    ${ui.tab === 'users' ? renderUsers() : ui.tab === 'collections' ? (ui.openCollectionId ? renderQuestions() : renderCollections()) : ui.tab === 'bundles' ? renderBundles() : ui.tab === 'reports' ? renderReports() : ui.tab === 'payment' ? renderPayment() : renderPassword()}
   `;
 }
 
@@ -310,13 +311,55 @@ function renderBundles(): string {
   </div>`;
 }
 
+const REPORT_KINDS: Record<string, [string, 'red' | 'amber' | 'gray']> = {
+  answer: ['Неверный ответ', 'red'],
+  typo: ['Опечатка', 'amber'],
+  other: ['Другое', 'gray'],
+};
+
+function renderReports(): string {
+  const list = ui.reports;
+  const cards = list
+    .map((r) => {
+      const [kindLabel, tone] = REPORT_KINDS[r.kind] || REPORT_KINDS.other;
+      const when = r.createdAt ? new Date(r.createdAt).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+      const col = ui.collections.find((c) => c.id === r.colId);
+      const qid = r.qid.slice(r.qid.indexOf('/') + 1);
+      return `<div class="classic-box p-2.5 space-y-1.5">
+        <div class="flex flex-wrap items-center gap-1.5 text-[11.5px] text-[color:var(--text-muted)]">
+          ${pill(kindLabel, tone)}
+          <span>${escapeHtml(when)}</span>
+          <span>· ${escapeHtml(r.email)}</span>
+          <span>· ${escapeHtml(col ? col.title.ru : r.colId)}</span>
+        </div>
+        <div class="text-xs text-[color:var(--text-primary)]">${escapeHtml(r.questionText || r.qid)}</div>
+        ${r.comment ? `<div class="text-[12.5px] border-l-2 border-[color:var(--brand)] pl-2 whitespace-pre-line">${escapeHtml(r.comment)}</div>` : ''}
+        <div class="flex flex-wrap gap-1 pt-0.5">
+          ${btn('Открыть вопрос', 'report-open', { col: r.colId, q: qid })}
+          ${btn('Решено', 'report-resolve', { id: r.id }, 'primary')}
+        </div>
+      </div>`;
+    })
+    .join('');
+  return `<div class="space-y-2 max-w-3xl">
+    <p class="text-[12.5px] text-[color:var(--text-muted)]">Жалобы пользователей на вопросы (новые сверху). «Открыть вопрос» — сразу форма редактирования в сборнике; после правки нажмите «Решено», и жалоба уйдёт из списка. От одного пользователя — не больше 10 жалоб в день.</p>
+    ${cards || '<div class="classic-box-alt text-xs text-center">Новых жалоб нет</div>'}
+  </div>`;
+}
+
 function renderPaymentRequests(): string {
   const list = ui.paymentRequests;
+  // одинаковая сумма у двух ждущих заявок (редко, но возможно) — по сумме их не различить, отмечаем
+  const seen = new Map<number, number>();
+  for (const r of list) if (r.amount) seen.set(r.amount, (seen.get(r.amount) || 0) + 1);
   const rows = list
     .map((r) => {
       const when = r.createdAt ? new Date(r.createdAt).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+      const dup = r.amount && (seen.get(r.amount) || 0) > 1;
+      const amount = r.amount ? `${r.amount.toLocaleString('ru-RU')} ₸` : 'сумма не указана';
       return `<div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-[color:var(--sub-border)] first:border-t-0">
         <div class="min-w-0">
+          <div class="flex flex-wrap items-baseline gap-2"><span class="font-extrabold text-base tabular-nums">${escapeHtml(amount)}</span>${dup ? pill('такая же сумма у другой заявки', 'amber') : ''}</div>
           <div class="font-bold text-[13px] break-all">${escapeHtml(r.email || r.uid)}</div>
           <div class="text-[11.5px] text-[color:var(--text-muted)]">Заявка: ${escapeHtml(when)} · ID ${escapeHtml(r.uid)}</div>
         </div>
@@ -329,34 +372,13 @@ function renderPaymentRequests(): string {
     .join('');
   return `<div class="classic-box max-w-2xl space-y-2">
     <div class="font-bold text-xs">Заявки «Я оплатил»${list.length ? ` (${list.length})` : ''}</div>
-    <p class="text-[12.5px] text-[color:var(--text-muted)]">Найдите перевод в банке по email из комментария. «Выдать VIP» продлевает подписку на ${data.PAYMENT_VIP_DAYS} дней (от текущей даты окончания, если VIP ещё идёт) и пишет в журнал VIP. Пользователь увидит статус заявки на экране оплаты.</p>
+    <p class="text-[12.5px] text-[color:var(--text-muted)]">Оплата идёт по Kaspi QR, у каждого аккаунта своя сумма (4 891–4 989 ₸). Найдите в истории Kaspi поступление ровно на сумму из заявки примерно в то же время. «Выдать VIP» продлевает подписку на ${data.PAYMENT_VIP_DAYS} дней (от текущей даты окончания, если VIP ещё идёт) и пишет в журнал VIP. Пользователь увидит статус заявки на экране оплаты.</p>
     ${rows || '<div class="text-xs text-[color:var(--text-muted)] py-2">Новых заявок нет</div>'}
   </div>`;
 }
 
 function renderPayment(): string {
-  return `<div class="space-y-4">${renderPaymentRequests()}${renderPaymentForm()}</div>`;
-}
-
-function renderPaymentForm(): string {
-  const p = ui.payment;
-  const field = (name: keyof PaymentDetails, label: string, hint = '') => `<label class="block space-y-0.5">
-      <span class="text-[12.5px] font-bold">${label}</span>
-      <input name="${name}" value="${escapeHtml(p?.[name] || '')}" maxlength="100" autocomplete="off" class="classic-input w-full" />
-      ${hint ? `<span class="block text-[11.5px] text-[color:var(--text-muted)]">${hint}</span>` : ''}
-    </label>`;
-  return `<form data-adm-form="payment" class="classic-box max-w-lg space-y-2">
-    <div class="font-bold text-xs">Реквизиты для оплаты переводом</div>
-    <p class="text-[12.5px] text-[color:var(--text-muted)]">Их видят только вошедшие пользователи на экране «Оплата подписки», у каждой строки есть кнопка «Скопировать». В сборку сайта реквизиты не попадают. После перевода пользователь нажимает «Я оплатил» — заявка появится в списке выше; в комментарии к переводу он укажет свой email.</p>
-    ${field('recipient', 'Получатель (ФИО)')}
-    ${field('iin', 'ИИН получателя', '12 цифр. Kaspi спрашивает его при переводе в другой банк.')}
-    ${field('bank', 'Банк получателя')}
-    ${field('bik', 'БИК')}
-    ${field('iban', 'Номер счёта (IBAN)', 'KZ и 18 знаков, пробелы уберутся сами.')}
-    ${field('amount', 'Сумма, ₸', 'Только цифры, например 4990.')}
-    <button type="submit" class="btn-primary-classic px-3 py-1.5 text-xs">Сохранить реквизиты</button>
-    ${p ? '' : '<p class="text-[12.5px] text-[color:var(--text-muted)]">Реквизиты ещё не заполнены: пользователи видят старую подсказку «напишите администратору».</p>'}
-  </form>`;
+  return `<div class="space-y-4">${renderPaymentRequests()}</div>`;
 }
 
 function renderPassword(): string {
@@ -432,11 +454,6 @@ async function onSubmit(form: HTMLFormElement): Promise<void> {
       return render();
     }
     return run(() => data.createBundle(String(fd.get('title') || ''), ids, fd.get('isFree') === 'on'), ['bundles'], 'Симулятор создан');
-  }
-  if (kind === 'payment') {
-    const input: Record<string, string> = {};
-    for (const [k, v] of fd.entries()) input[k] = String(v);
-    return run(() => data.savePaymentDetails(input), ['payment'], 'Реквизиты сохранены');
   }
   if (kind === 'password') {
     if (fd.get('next') !== fd.get('next2')) {
@@ -520,6 +537,23 @@ async function onClick(b: HTMLElement): Promise<void> {
       ui.editQuestionId = null;
       render();
       return run(async () => {}, ui.tab === 'password' ? [] : [ui.tab]);
+    case 'report-open':
+      // К вопросу: вкладка «Сборники», нужный сборник, форма редактирования вопроса
+      ui.tab = 'collections';
+      ui.openCollectionId = d.col || null;
+      ui.editQuestionId = String(d.q || '') || null;
+      ui.message = null;
+      await run(async () => {}, ['questions']);
+      if (ui.editQuestionId && !ui.questions.some((q) => q.id === ui.editQuestionId)) {
+        ui.editQuestionId = null;
+        ui.message = { kind: 'err', text: 'Этого вопроса больше нет в сборнике (удалён или перенесён).' };
+        render();
+        return;
+      }
+      root()?.querySelector('[data-adm-form="save-q"]')?.scrollIntoView({ block: 'start' });
+      return;
+    case 'report-resolve':
+      return run(() => data.resolveReport(String(d.id || ''), me()), ['reports'], 'Жалоба отмечена как решённая');
     case 'pay-approve':
       if (!window.confirm(`Перевод от ${d.email || user} найден? Выдать VIP на ${data.PAYMENT_VIP_DAYS} дней?`)) return;
       return run(() => data.approvePaymentRequest(user, me()), ['payment', 'users', 'stats'], `VIP на ${data.PAYMENT_VIP_DAYS} дней выдан: ${d.email || user}`);

@@ -593,39 +593,16 @@ export async function fetchMyAttempts(): Promise<AttemptRecord[]> {
   }
 }
 
-/** Реквизиты для оплаты переводом (config/payment). Правила дают читать их только вошедшим —
- *  в сборку сайта они не попадают, поэтому случайный посетитель и поисковики их не видят. */
-export interface PaymentDetails {
-  recipient: string;
-  iin: string;
-  bank: string;
-  bik: string;
-  iban: string;
-  /** Сумма в тенге (только цифры), подставляется в подсказку и кнопку «Скопировать». */
-  amount: string;
-}
-export const PAYMENT_FIELDS = ['recipient', 'iin', 'bank', 'bik', 'iban', 'amount'] as const;
-
-export async function fetchPaymentDetails(): Promise<PaymentDetails | null> {
-  const { db } = fb();
-  try {
-    const snap = await getDoc(doc(db, 'config', 'payment'));
-    if (!snap.exists()) return null;
-    const d = snap.data();
-    const out = {} as PaymentDetails;
-    for (const k of PAYMENT_FIELDS) out[k] = String(d[k] ?? '').trim();
-    return out.iban || out.recipient ? out : null;
-  } catch (e) {
-    throw toBackendError(e);
-  }
-}
-
 /** Заявка «Я оплатил» (paymentRequests/{uid}): одна на пользователя, статус меняет только админ. */
 export interface PaymentRequest {
   status: 'pending' | 'approved' | 'rejected';
   createdAt: number;
   resolvedAt: number | null;
 }
+
+/** Допустимые суммы заявки — как в правилах firestore.rules (цена минус 1…99 ₸). */
+export const PAYMENT_AMOUNT_MIN = 4891;
+export const PAYMENT_AMOUNT_MAX = 4989;
 
 const tsToMs = (v: unknown): number =>
   v && typeof (v as { toMillis?: unknown }).toMillis === 'function' ? (v as { toMillis: () => number }).toMillis() : Number(v) || 0;
@@ -646,16 +623,66 @@ export async function fetchMyPaymentRequest(): Promise<PaymentRequest | null> {
   }
 }
 
-/** «Я оплатил»: новая заявка (или новая поверх рассмотренной — правила не дадут перезаписать pending). */
-export async function submitPaymentRequest(): Promise<void> {
+/** «Я оплатил»: новая заявка (или новая поверх рассмотренной — правила не дадут перезаписать pending).
+ *  amount — сумма, которую человек перевёл по Kaspi QR (своя у каждого аккаунта). */
+export async function submitPaymentRequest(amount: number): Promise<void> {
   const { db, auth } = fb();
   const user = auth.currentUser;
   if (!user) throw new BackendError('login_required', 'Войдите в аккаунт');
+  if (!Number.isInteger(amount) || amount < PAYMENT_AMOUNT_MIN || amount > PAYMENT_AMOUNT_MAX) {
+    throw new BackendError('bad_request', 'Неверная сумма');
+  }
   try {
     await setDoc(doc(db, 'paymentRequests', user.uid), {
-      uid: user.uid, email: user.email || '', status: 'pending', createdAt: serverTimestamp(),
+      uid: user.uid, email: user.email || '', amount, status: 'pending', createdAt: serverTimestamp(),
     });
   } catch (e) {
     throw toBackendError(e);
+  }
+}
+
+// ---------- жалобы на вопросы ----------
+export type ReportKind = 'answer' | 'typo' | 'other';
+/** Жалоб в сутки (UTC) от одного пользователя — столько же разрешают правила firestore.rules. */
+export const REPORTS_PER_DAY = 10;
+export const REPORT_COMMENT_MAX = 300;
+
+/** Номер дня (UTC), как в правилах: floor(время / сутки). */
+export const reportDay = (ms = Date.now()): number => Math.floor(ms / 86_400_000);
+
+/** Первый свободный номер жалобы на сегодня (1…10) или null, если лимит исчерпан. */
+export function nextReportNumber(used: readonly number[]): number | null {
+  for (let n = 1; n <= REPORTS_PER_DAY; n++) if (!used.includes(n)) return n;
+  return null;
+}
+
+/** Отправить жалобу на вопрос. qid — «сборник/вопрос». Лимит — 10 в сутки (проверяют и правила). */
+export async function submitQuestionReport(input: { qid: string; kind: ReportKind; comment: string; questionText: string }): Promise<void> {
+  const { db, auth } = fb();
+  const user = auth.currentUser;
+  if (!user) throw new BackendError('login_required', 'Войдите в аккаунт');
+  const slash = input.qid.indexOf('/');
+  if (slash <= 0) throw new BackendError('bad_request', 'Неизвестный вопрос');
+  const day = reportDay();
+  try {
+    // Свои жалобы за сегодня: одно чтение на жалобу (их не больше 10)
+    const snap = await getDocs(query(collection(db, 'questionReports'), where('uid', '==', user.uid), where('day', '==', day)));
+    const n = nextReportNumber(snap.docs.map((d) => Number(d.data().n) || 0));
+    if (n === null) throw new BackendError('report_limit', 'Лимит жалоб на сегодня исчерпан');
+    await setDoc(doc(db, 'questionReports', `${user.uid}_${day}_${n}`), {
+      uid: user.uid,
+      email: user.email || '',
+      qid: input.qid,
+      colId: input.qid.slice(0, slash),
+      kind: input.kind,
+      comment: input.comment.trim().slice(0, REPORT_COMMENT_MAX),
+      questionText: input.questionText.slice(0, 300),
+      day,
+      n,
+      status: 'open',
+      createdAt: serverTimestamp(),
+    });
+  } catch (e) {
+    throw e instanceof BackendError ? e : toBackendError(e);
   }
 }

@@ -1,20 +1,17 @@
-// Подписка. Оплата — переводом на счёт (Kaspi → «В другой банк»): реквизиты лежат в Firestore (config/payment),
-// их видят только вошедшие. У каждой строки — «Скопировать», человеку остаётся вставить и ввести сумму.
-// После перевода человек жмёт «Я оплатил» — появляется заявка (paymentRequests/{uid}), её видно в админке → «Оплата»,
-// где админ одной кнопкой выдаёт VIP на 30 дней или отклоняет. Статус заявки человек видит здесь же.
+// Подписка. Оплата — по Kaspi QR (картинка public/pay/kaspi-qr.png): человек сканирует QR в приложении Kaspi
+// и сам вводит сумму. Комментарий к платежу по QR не оставить, поэтому у каждого аккаунта своя сумма
+// (personalAmount: цена минус 1…99 ₸) — по ней админ находит платёж в истории Kaspi.
+// После оплаты человек жмёт «Я оплатил» — появляется заявка (paymentRequests/{uid}) с этой суммой, её видно
+// в админке → «Оплата», где админ одной кнопкой выдаёт VIP на 30 дней или отклоняет. Статус заявки виден здесь же.
+// Своего сервера у сайта нет, поэтому подтверждение оплаты — ручное.
 import { state } from '../../app/store.js';
-import { BackendError, fetchPaymentDetails, fetchMyPaymentRequest, submitPaymentRequest, type PaymentDetails, type PaymentRequest } from '../../app/backend.js';
+import { BackendError, fetchMyPaymentRequest, submitPaymentRequest, type PaymentRequest } from '../../app/backend.js';
 import { askConfirm } from '../../components/layout/shell.js';
 import { t, tf, x, fmtDate } from '../../shared/i18n/index.js';
-import { escapeHtml } from '../../shared/utils/escape.js';
+import { escapeHtml, escapeAttr } from '../../shared/utils/escape.js';
+import { KASPI_QR_SRC, personalAmount, formatPriceKzt } from '../../shared/config.js';
 
 export type PaymentStatus = 'waiting' | 'success' | 'error';
-
-/** Реквизиты загружаем один раз на аккаунт (одно чтение Firestore). */
-let cache: { uid: string; details: PaymentDetails | null } | null = null;
-let pending: Promise<void> | null = null;
-/** Когда загрузка последний раз не удалась: повторяем не чаще раза в 10 секунд, иначе перерисовка зациклится. */
-let failedAt = 0;
 
 /** Своя заявка «Я оплатил»: одно чтение при заходе на экран, не чаще раза в минуту (статус меняет админ). */
 let reqCache: { uid: string; req: PaymentRequest | null; at: number } | null = null;
@@ -33,23 +30,20 @@ function xf(key: string, vars: Record<string, string | number>): string {
   return x(key).replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 
-const fmtAmount = (digits: string) => `${Number(digits).toLocaleString('ru-RU')} ₸`;
-
 export function renderPaymentScreen(): void {
   const box = document.getElementById('paymentStatusBox');
   const detailsBox = document.getElementById('paymentDetailsBox');
   if (!box) return;
   const uid = state.currentUser?.id || '';
+  // QR и сумма — только вошедшим: доступ выдаётся аккаунту, и сумма у каждого аккаунта своя
   if (detailsBox) {
-    detailsBox.innerHTML = uid ? renderDetails(uid) : '';
+    detailsBox.innerHTML = uid ? renderQr(uid) : '';
     detailsBox.classList.toggle('hidden', !uid);
   }
-  // «Я оплатил» и статус заявки — только когда реквизиты показаны (без них переводить некуда)
   const requestBox = document.getElementById('paymentRequestBox');
   if (requestBox) {
-    const show = Boolean(uid && cache?.uid === uid && cache.details);
-    requestBox.innerHTML = show ? renderRequest(uid) : '';
-    requestBox.classList.toggle('hidden', !show);
+    requestBox.innerHTML = uid ? renderRequest(uid) : '';
+    requestBox.classList.toggle('hidden', !uid);
   }
   if (state.subscriptionActive) {
     const until = state.currentUser?.vipUntil ? fmtDate(state.currentUser.vipUntil) : '';
@@ -61,77 +55,29 @@ export function renderPaymentScreen(): void {
   const fill = (text: string, token: string, html: string) => escapeHtml(text).replace(`{${token}}`, html);
   if (!uid) {
     box.className = 'p-3 border border-amber-600 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs space-y-1.5';
-    box.innerHTML = `<div>${escapeHtml(x('payGuestText'))}</div><div>${fill(t('paySignInFirst'), 'link', `<button type="button" data-navigate="auth" class="underline font-bold bg-transparent border-0 p-0 cursor-pointer text-inherit">${escapeHtml(t('paySignInLink'))}</button>`)}</div>`;
+    box.innerHTML = `<div>${escapeHtml(x('payQrGuest'))}</div><div>${fill(t('paySignInFirst'), 'link', `<button type="button" data-navigate="auth" class="underline font-bold bg-transparent border-0 p-0 cursor-pointer text-inherit">${escapeHtml(t('paySignInLink'))}</button>`)}</div>`;
     return;
   }
-  const details = cache?.uid === uid ? cache.details : null;
-  if (details) {
-    // Реквизиты есть — над ними короткая подсказка, что будет после перевода.
-    box.className = 'p-3 border border-[color:var(--panel-border)] text-xs text-[color:var(--text-muted)]';
-    box.textContent = x('payAfterTransfer');
-    return;
-  }
-  box.className = 'p-3 border border-amber-600 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs space-y-1.5';
-  box.innerHTML = `<div>${escapeHtml(t('paymentManual'))}</div><div>${fill(t('payYourAccount'), 'email', `<b>${escapeHtml(state.currentUser?.email || '')}</b>`)}</div>`;
+  box.className = 'hidden';
+  box.textContent = '';
 }
 
-function renderDetails(uid: string): string {
-  if (cache?.uid !== uid) {
-    const failed = Date.now() - failedAt < 10_000;
-    if (!pending && !failed) {
-      pending = fetchPaymentDetails()
-        .then((details) => {
-          cache = { uid, details };
-        })
-        .catch((e: unknown) => {
-          // Нет доступа (правила ещё не опубликованы, почта не подтверждена) — как будто реквизитов нет: старая подсказка.
-          if (e instanceof BackendError && e.code === 'permission_denied') cache = { uid, details: null };
-          else failedAt = Date.now();
-        })
-        .finally(() => {
-          pending = null;
-          if (state.currentScreen === 'payment') renderPaymentScreen();
-        });
-    }
-    if (failed) return `<p class="text-xs text-[color:var(--text-muted)]">${escapeHtml(x('payLoadError'))}</p>`;
-    return `<p class="text-xs text-[color:var(--text-muted)]">${escapeHtml(x('pfLoading'))}</p>`;
-  }
-  const d = cache.details;
-  if (!d) return '';
-  const price = document.getElementById('paymentPrice');
-  if (price && d.amount) price.textContent = fmtAmount(d.amount);
-  const email = state.currentUser?.email || '';
-  const rows: [string, string, string][] = [
-    ['payRecipient', d.recipient, 'recipient'],
-    ['payIin', d.iin, 'iin'],
-    ['payBank', d.bank, 'bank'],
-    ['payBik', d.bik, 'bik'],
-    ['payIban', d.iban, 'iban'],
-    ['payAmount', d.amount, 'amount'],
-    ['payComment', email, 'email'],
-  ];
-  const list = rows
-    .filter(([, v]) => v)
-    .map(([label, value, field]) => {
-      const shown = field === 'amount' ? fmtAmount(value) : value;
-      return `<div class="pay-row">
-        <dt>${escapeHtml(x(label))}</dt>
-        <dd class="pay-value">${escapeHtml(shown)}</dd>
-        <button type="button" class="btn-classic pay-copy" data-action="copy-payment" data-copy="${escapeHtml(value)}" aria-label="${escapeHtml(`${x('payCopy')}: ${x(label)}`)}">${escapeHtml(x('payCopy'))}</button>
-      </div>`;
-    })
-    .join('');
-  const steps = [
-    x('payStep1'),
-    x('payStep2'),
-    d.amount ? xf('payStep3', { amount: fmtAmount(d.amount) }) : x('payStep3NoAmount'),
-    x('payStep4'),
-  ];
-  return `<div class="border-t border-[color:var(--sub-border)] pt-4 space-y-4">
-    <div class="font-bold text-sm text-[color:var(--text-primary)]">${escapeHtml(x('payDetailsTitle'))}</div>
-    <ol class="pay-steps">${steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
-    <dl class="pay-list">${list}</dl>
-    <a href="https://kaspi.kz/" target="_blank" rel="noopener noreferrer" class="btn-primary-classic pay-kaspi">${escapeHtml(x('payOpenKaspi'))}</a>
+/** QR, крупная сумма с «Скопировать», предупреждение и шаги. */
+function renderQr(uid: string): string {
+  const amount = personalAmount(uid);
+  const shown = formatPriceKzt(amount);
+  const steps = [x('payQrStep1'), x('payQrStep2'), xf('payQrStep3', { amount: shown }), x('payQrStep4')];
+  return `<div class="pay-qr border-t border-[color:var(--sub-border)] pt-4">
+    <img src="${escapeAttr(KASPI_QR_SRC)}" alt="${escapeAttr(x('payQrAlt'))}" class="pay-qr-img" width="240" height="240" />
+    <div class="pay-qr-info">
+      <div class="text-sm text-[color:var(--text-muted)]">${escapeHtml(x('payQrExactly'))}</div>
+      <div class="pay-qr-amount">
+        <span class="pay-qr-sum">${escapeHtml(shown)}</span>
+        <button type="button" class="btn-classic pay-copy" data-action="copy-payment" data-copy="${amount}" aria-label="${escapeAttr(`${x('payCopy')}: ${shown}`)}">${escapeHtml(x('payCopy'))}</button>
+      </div>
+      <p class="pay-qr-warn">${escapeHtml(xf('payQrWarn', { amount: shown }))}</p>
+      <ol class="pay-steps">${steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
+    </div>
   </div>`;
 }
 
@@ -180,7 +126,7 @@ export async function sendPaymentRequest(): Promise<void> {
   if (!uid || reqSending) return;
   const ok = await askConfirm({
     title: x('payReqConfirmTitle'),
-    body: xf('payReqConfirmBody', { email: state.currentUser?.email || '' }),
+    body: xf('payQrConfirmBody', { amount: formatPriceKzt(personalAmount(uid)) }),
     okLabel: x('payReqConfirmOk'),
     cancelLabel: t('confirmCancel'),
   });
@@ -189,7 +135,7 @@ export async function sendPaymentRequest(): Promise<void> {
   reqError = '';
   renderPaymentScreen();
   try {
-    await submitPaymentRequest();
+    await submitPaymentRequest(personalAmount(uid));
     reqCache = { uid, req: { status: 'pending', createdAt: Date.now(), resolvedAt: null }, at: Date.now() };
   } catch (e) {
     reqError = e instanceof BackendError && e.code === 'permission_denied' ? x('payReqDenied') : x('payReqError');
@@ -200,7 +146,7 @@ export async function sendPaymentRequest(): Promise<void> {
   }
 }
 
-/** «Скопировать» у строки реквизитов. */
+/** «Скопировать» у суммы. */
 export async function copyPaymentValue(btn: HTMLElement): Promise<void> {
   const value = btn.dataset.copy || '';
   if (!value) return;

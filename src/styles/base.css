@@ -1084,3 +1084,98 @@ html.dark .adm-ico-warn { color: #fbbf24; }
 .dark .pay-req-status.is-pending { background: rgba(120, 53, 15, 0.35); color: #fde68a; }
 .dark .pay-req-status.is-approved { background: rgba(6, 78, 59, 0.35); color: #a7f3d0; }
 .dark .pay-req-status.is-rejected { background: rgba(127, 29, 29, 0.35); color: #fecaca; }
+
+/* ===== «Сообщить об ошибке в вопросе» ===== */
+.report-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.report-link:hover { color: var(--text-primary); text-decoration: underline; }
+.report-ico { width: 14px; height: 14px; flex: none; stroke-width: 1.75; }
+.report-question { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.report-kind { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-primary); cursor: pointer; }
+.report-kind input { width: 16px; height: 16px; accent-color: var(--brand); }
+
+/* ===== Плашка о конце подписки: тонкая полоса под шапкой ===== */
+.vip-banner { border-bottom: 1px solid var(--panel-border); background: var(--brand-soft); color: var(--text-primary); }
+.vip-banner.is-expired { background: var(--panel-alt); }
+.vip-banner-row {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.vip-banner-text { flex: 1; min-width: 0; }
+.vip-banner-renew {
+  flex: none;
+  padding: 4px 12px;
+  border: 1px solid var(--brand);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vip-banner-renew:hover { background: var(--brand); color: #fff; }
+.vip-banner-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.vip-banner-close:hover { background: var(--panel-alt); color: var(--text-primary); }
+.vip-banner-x { width: 16px; height: 16px; }
+/* Во время теста не отвлекаем, а на экране оплаты плашка не нужна — человек уже там */
+body[data-screen='test'] .vip-banner,
+body[data-screen='payment'] .vip-banner { display: none; }
+@media (max-width: 640px) {
+  .vip-banner-row { padding: 8px 12px; gap: 8px; font-size: 12px; }
+}
+
+/* ===== Прогресс: блоки «НЦНЭ» и «Мини-НЦНЭ» рядом, одинаковые ===== */
+.pf-rules { font-size: 13px; color: var(--text-muted); max-width: 65ch; }
+.pf-tracks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 860px) { .pf-tracks { grid-template-columns: minmax(0, 1fr); } }
+.pf-track-last { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.pf-track-label { width: 100%; font-size: 13px; color: var(--text-muted); }
+.pf-track-score { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; line-height: 1; }
+.pf-track-score small { font-size: 16px; font-weight: 600; color: var(--text-muted); }
+.pf-track-pct { font-size: 16px; font-variant-numeric: tabular-nums; }
+.pf-verdict { font-size: 13px; font-weight: 600; padding: 2px 8px; border: 1px solid; border-radius: 999px; }
+.pf-verdict-ok { color: var(--accent); border-color: var(--accent); }
+.pf-verdict-low { color: var(--low); border-color: var(--low); }
+.pf-track-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; border-top: 1px solid var(--sub-border); padding-top: 12px; }
+.pf-track-stats dt { font-size: 12px; color: var(--text-muted); }
+.pf-track-stats dd { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-top: 4px; }
+
+/* ===== Оплата по Kaspi QR ===== */
+.pay-qr { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
+.pay-qr-img { width: 200px; height: 200px; border: 1px solid var(--panel-border); border-radius: 8px; background: #fff; }
+.pay-qr-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pay-qr-amount { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pay-qr-sum { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.pay-qr-warn { padding: 8px 12px; border-left: 3px solid #d97706; background: var(--panel-alt); font-size: 12px; line-height: 1.5; color: var(--text-primary); }
+@media (max-width: 520px) {
+  .pay-qr { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .pay-qr-img { width: 240px; height: 240px; }
+  .pay-qr-info { width: 100%; }
+}

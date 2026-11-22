@@ -8,7 +8,7 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, setLogLevel, serverTimestamp, Timestamp, writeBatch,
+  doc, getDoc, getDocs, query, where, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, setLogLevel, serverTimestamp, Timestamp, writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 
@@ -88,7 +88,6 @@ async function seed(): Promise<void> {
     await setDoc(doc(db, 'users', BANNED.uid), profile(BANNED.email, { vipUntil: now + 30 * DAY, banned: true }));
     await setDoc(doc(db, 'users', UNVERIFIED_VIP.uid), profile(UNVERIFIED_VIP.email, { vipUntil: now + 30 * DAY }));
     await setDoc(doc(db, 'users', OTHER.uid), profile(OTHER.email));
-    await setDoc(doc(db, 'config', 'payment'), { recipient: 'X', iin: '', bank: '', bik: '', iban: 'KZ00', amount: '4990' });
   });
 }
 
@@ -127,9 +126,8 @@ describe('гость (без входа)', () => {
     await assertFails(getDoc(question(guest(), 'hiddenFree')));
   });
 
-  it('не читает профили, реквизиты и не пишет в каталог', async () => {
+  it('не читает профили и не пишет в каталог', async () => {
     await assertFails(getDoc(userDoc(guest(), STUDENT.uid)));
-    await assertFails(getDoc(doc(guest(), 'config', 'payment')));
     await assertFails(setDoc(doc(guest(), 'collections', 'new'), { isFree: true }));
     await assertFails(updateDoc(doc(guest(), 'collections', 'paid'), { isFree: true }));
   });
@@ -271,11 +269,15 @@ describe('админ', () => {
     await assertFails(updateDoc(userDoc(db, ADMIN.uid), { vipUntil: Date.now() + DAY }));
   });
 
-  it('пишет каталог и реквизиты; обычный пользователь — нет', async () => {
+  it('пишет каталог; обычный пользователь — нет', async () => {
     await assertSucceeds(updateDoc(doc(as(ADMIN), 'collections', 'paid'), { isFree: true }));
+    await assertFails(updateDoc(doc(as(VIP), 'collections', 'paid'), { isFree: true }));
+  });
+
+  it('старых реквизитов (config/payment) больше нет: их не читает и не пишет никто', async () => {
     const pay = { recipient: 'Y', iin: '', bank: '', bik: '', iban: 'KZ01', amount: '4990', updatedAt: 1 };
-    await assertSucceeds(setDoc(doc(as(ADMIN), 'config', 'payment'), pay));
-    await assertFails(setDoc(doc(as(VIP), 'config', 'payment'), pay));
+    await assertFails(setDoc(doc(as(ADMIN), 'config', 'payment'), pay));
+    await assertFails(getDoc(doc(as(VIP), 'config', 'payment')));
   });
 
   it('админ, снятый с роли (role = student), прав админа не имеет', async () => {
@@ -304,13 +306,14 @@ describe('одно устройство на аккаунт (sessionAuthTime)', 
     await assertSucceeds(getDoc(question(newDevice(VIP), 'paid')));
   });
 
-  it('старое устройство не сохраняет попытки и не видит реквизиты', async () => {
+  it('старое устройство не сохраняет попытки и не отправляет заявку об оплате', async () => {
     await loginFromAnotherDevice(STUDENT.uid);
     const attempt = { userId: STUDENT.uid, kind: 'collection', targetId: 'free', correct: 1, total: 2, createdAt: Date.now() };
     await assertFails(addDoc(collection(oldDevice(STUDENT), 'attempts'), attempt));
     await assertSucceeds(addDoc(collection(newDevice(STUDENT), 'attempts'), attempt));
-    await assertFails(getDoc(doc(oldDevice(STUDENT), 'config', 'payment')));
-    await assertSucceeds(getDoc(doc(newDevice(STUDENT), 'config', 'payment')));
+    const payReq = { uid: STUDENT.uid, email: STUDENT.email, amount: 4937, status: 'pending', createdAt: serverTimestamp() };
+    await assertFails(setDoc(doc(oldDevice(STUDENT), 'paymentRequests', STUDENT.uid), payReq));
+    await assertSucceeds(setDoc(doc(newDevice(STUDENT), 'paymentRequests', STUDENT.uid), payReq));
   });
 
   it('админ: со старого устройства прав админа нет', async () => {
@@ -372,12 +375,12 @@ describe('одно устройство на аккаунт (sessionAuthTime)', 
 
 describe('заявки «Я оплатил» (paymentRequests)', () => {
   const req = (db: Firestore, uid: string) => doc(db, 'paymentRequests', uid);
-  const fresh = (w: Who) => ({ uid: w.uid, email: w.email, status: 'pending', createdAt: serverTimestamp() });
+  const fresh = (w: Who) => ({ uid: w.uid, email: w.email, amount: 4937, status: 'pending', createdAt: serverTimestamp() });
   /** Заявка, уже лежащая в базе (как будто создана раньше). */
   async function putRequest(uid: string, email: string, status: string): Promise<void> {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore() as unknown as Firestore, 'paymentRequests', uid), {
-        uid, email, status, createdAt: Timestamp.fromMillis(Date.now() - DAY),
+        uid, email, amount: 4937, status, createdAt: Timestamp.fromMillis(Date.now() - DAY),
       });
     });
   }
@@ -395,6 +398,22 @@ describe('заявки «Я оплатил» (paymentRequests)', () => {
     await assertFails(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), status: 'approved' }));
     await assertFails(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), createdAt: Timestamp.fromMillis(Date.now()) }));
     await assertFails(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), vipDays: 365 }));
+  });
+
+  it('сумма оплаты по Kaspi QR: целое число от 4 891 до 4 989, без неё заявку не создать', async () => {
+    const db = as(STUDENT);
+    const { amount: _skip, ...noAmount } = fresh(STUDENT);
+    void _skip;
+    await assertFails(setDoc(req(db, STUDENT.uid), noAmount));
+    await assertFails(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), amount: 4890 }));
+    await assertFails(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), amount: 4990 }));
+    await assertFails(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), amount: 4937.5 }));
+    await assertFails(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), amount: '4937' }));
+    await assertSucceeds(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), amount: 4891 }));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore() as unknown as Firestore, 'paymentRequests', STUDENT.uid));
+    });
+    await assertSucceeds(setDoc(req(db, STUDENT.uid), { ...fresh(STUDENT), amount: 4989 }));
   });
 
   it('гость, старое устройство, неподтверждённая почта и забаненный заявку не создают', async () => {
@@ -449,5 +468,84 @@ describe('заявки «Я оплатил» (paymentRequests)', () => {
     await assertFails(updateDoc(req(db, STUDENT.uid), { status: 'approved', email: 'x@example.com', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
     await assertSucceeds(updateDoc(req(db, STUDENT.uid), { status: 'rejected', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
     await assertFails(updateDoc(req(db, STUDENT.uid), { status: 'approved', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
+  });
+});
+
+describe('жалобы на вопросы (questionReports)', () => {
+  const today = () => Math.floor(Date.now() / DAY);
+  const rid = (w: Who, n: number, day = today()) => `${w.uid}_${day}_${n}`;
+  const report = (w: Who, n: number, extra: Record<string, unknown> = {}) => ({
+    uid: w.uid, email: w.email, qid: 'free/q1', colId: 'free', kind: 'answer', comment: 'правильный ответ B',
+    questionText: 'Q', day: today(), n, status: 'open', createdAt: serverTimestamp(), ...extra,
+  });
+  const rep = (db: Firestore, id: string) => doc(db, 'questionReports', id);
+
+  it('пользователь отправляет жалобу на вопрос, в том числе из платного сборника', async () => {
+    await assertSucceeds(setDoc(rep(as(STUDENT), rid(STUDENT, 1)), report(STUDENT, 1)));
+    await assertSucceeds(setDoc(rep(as(VIP), rid(VIP, 1)), report(VIP, 1, { qid: 'paid/q1', colId: 'paid' })));
+  });
+
+  it('не больше 10 в день: номер 1…10 и занятый номер не перезаписать', async () => {
+    const db = as(STUDENT);
+    for (let n = 1; n <= 10; n++) await assertSucceeds(setDoc(rep(db, rid(STUDENT, n)), report(STUDENT, n)));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 11)), report(STUDENT, 11)));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 0)), report(STUDENT, 0)));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 3)), report(STUDENT, 3, { comment: 'ещё раз' })));
+  });
+
+  it('нельзя обойти лимит: чужой или вчерашний/завтрашний день, id не по формату', async () => {
+    const db = as(STUDENT);
+    await assertFails(setDoc(rep(db, rid(STUDENT, 1, today() + 1)), report(STUDENT, 1, { day: today() + 1 })));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 1, today() - 1)), report(STUDENT, 1, { day: today() - 1 })));
+    await assertFails(setDoc(rep(db, `${STUDENT.uid}_${today()}_1_x`), report(STUDENT, 1)));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 2)), report(STUDENT, 1)));
+    await assertFails(setDoc(rep(db, 'random-id'), report(STUDENT, 1)));
+  });
+
+  it('нельзя: за другого, чужой email, несуществующий вопрос, неверный вид, длинный комментарий, свой статус и время', async () => {
+    const db = as(STUDENT);
+    await assertFails(setDoc(rep(db, rid(OTHER, 1)), report(OTHER, 1)));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 1)), report(STUDENT, 1, { email: 'x@example.com' })));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 1)), report(STUDENT, 1, { qid: 'free/nope' })));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 1)), report(STUDENT, 1, { qid: 'paid/q1', colId: 'free' })));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 1)), report(STUDENT, 1, { kind: 'spam' })));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 1)), report(STUDENT, 1, { comment: 'x'.repeat(301) })));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 1)), report(STUDENT, 1, { status: 'resolved' })));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 1)), report(STUDENT, 1, { createdAt: Timestamp.fromMillis(1) })));
+    await assertFails(setDoc(rep(db, rid(STUDENT, 1)), report(STUDENT, 1, { extra: true })));
+    await assertSucceeds(setDoc(rep(db, rid(STUDENT, 1)), report(STUDENT, 1, { comment: 'x'.repeat(300) })));
+  });
+
+  it('гость, старое устройство, неподтверждённая почта и забаненный жалобы не отправляют', async () => {
+    await assertFails(setDoc(rep(guest(), rid(STUDENT, 1)), report(STUDENT, 1)));
+    await assertFails(setDoc(rep(as(UNVERIFIED_VIP), rid(UNVERIFIED_VIP, 1)), report(UNVERIFIED_VIP, 1)));
+    await assertFails(setDoc(rep(as(BANNED), rid(BANNED, 1)), report(BANNED, 1)));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore() as unknown as Firestore, 'users', STUDENT.uid), { sessionAuthTime: T_OTHER_DEVICE });
+    });
+    await assertFails(setDoc(rep(as(STUDENT), rid(STUDENT, 1)), report(STUDENT, 1)));
+  });
+
+  it('свои жалобы за сегодня видны (подсчёт лимита), чужие — нет; менять и удалять свои нельзя', async () => {
+    await assertSucceeds(setDoc(rep(as(STUDENT), rid(STUDENT, 1)), report(STUDENT, 1)));
+    await assertSucceeds(setDoc(rep(as(OTHER), rid(OTHER, 1)), report(OTHER, 1)));
+    const mine = await assertSucceeds(getDocs(query(collection(as(STUDENT), 'questionReports'),
+      where('uid', '==', STUDENT.uid), where('day', '==', today()))));
+    if (mine.size !== 1) throw new Error(`ожидалась 1 своя жалоба, получено ${mine.size}`);
+    await assertFails(getDocs(query(collection(as(STUDENT), 'questionReports'), where('status', '==', 'open'))));
+    await assertFails(getDoc(rep(as(STUDENT), rid(OTHER, 1))));
+    await assertFails(updateDoc(rep(as(STUDENT), rid(STUDENT, 1)), { comment: 'другое' }));
+    await assertFails(deleteDoc(rep(as(STUDENT), rid(STUDENT, 1))));
+  });
+
+  it('админ видит все открытые и отмечает «Решено» только своим uid и временем сервера, один раз', async () => {
+    await assertSucceeds(setDoc(rep(as(STUDENT), rid(STUDENT, 1)), report(STUDENT, 1)));
+    const db = as(ADMIN);
+    await assertSucceeds(getDocs(query(collection(db, 'questionReports'), where('status', '==', 'open'))));
+    await assertFails(updateDoc(rep(db, rid(STUDENT, 1)), { status: 'resolved', resolvedAt: serverTimestamp(), resolvedBy: OTHER.uid }));
+    await assertFails(updateDoc(rep(db, rid(STUDENT, 1)), { status: 'resolved', resolvedAt: Timestamp.fromMillis(1), resolvedBy: ADMIN.uid }));
+    await assertFails(updateDoc(rep(db, rid(STUDENT, 1)), { status: 'resolved', comment: '', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
+    await assertSucceeds(updateDoc(rep(db, rid(STUDENT, 1)), { status: 'resolved', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
+    await assertFails(updateDoc(rep(db, rid(STUDENT, 1)), { status: 'resolved', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
   });
 });

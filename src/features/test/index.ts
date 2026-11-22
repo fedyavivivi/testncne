@@ -268,6 +268,11 @@ export function renderTestScreen(): void {
 
   const qText = document.getElementById('testQuestionText');
   if (qText) qText.textContent = `${idx + 1}. ${localized.text}`;
+  // «Сообщить об ошибке в вопросе» — для текущего вопроса
+  const reportBtn = document.getElementById('testReportBtn');
+  if (reportBtn) reportBtn.dataset.qid = String(question.id);
+  const reportText = document.getElementById('testReportText');
+  if (reportText) reportText.textContent = x('reportBtn');
 
   const imgWrap = document.getElementById('testQuestionImageWrap');
   const imgEl = document.getElementById('testQuestionImage') as HTMLImageElement | null;

@@ -805,3 +805,151 @@ Object.assign(UI_EXTRA.en, {
   payReqError: 'Could not send the request. Check your connection and try again.',
   payReqDenied: 'A request is already waiting for review — or you need to sign in again.',
 });
+
+// Жалоба на вопрос.
+Object.assign(UI_EXTRA.ru, {
+  reportBtn: 'Сообщить об ошибке в вопросе',
+  reportTitle: 'Ошибка в вопросе',
+  reportKindLabel: 'Что не так?',
+  reportKindAnswer: 'Неверный ответ',
+  reportKindTypo: 'Опечатка',
+  reportKindOther: 'Другое',
+  reportCommentLabel: 'Комментарий',
+  reportCommentPlaceholder: 'Например: правильный ответ — B, см. учебник…',
+  reportSend: 'Отправить',
+  reportSending: 'Отправляем…',
+  reportSent: 'Спасибо, отправлено ✓',
+  reportNeedComment: 'Опишите, что не так, в комментарии.',
+  reportLimit: 'На сегодня лимит жалоб исчерпан (10 в день). Попробуйте завтра.',
+  reportError: 'Не удалось отправить. Проверьте интернет и попробуйте ещё раз.',
+  reportLoginBody: 'Сообщить об ошибке в вопросе могут только вошедшие пользователи.',
+});
+Object.assign(UI_EXTRA.kk, {
+  reportBtn: 'Сұрақтағы қате туралы хабарлау',
+  reportTitle: 'Сұрақтағы қате',
+  reportKindLabel: 'Не дұрыс емес?',
+  reportKindAnswer: 'Жауап қате',
+  reportKindTypo: 'Қате жазылған',
+  reportKindOther: 'Басқа',
+  reportCommentLabel: 'Түсініктеме',
+  reportCommentPlaceholder: 'Мысалы: дұрыс жауап — B, оқулықты қараңыз…',
+  reportSend: 'Жіберу',
+  reportSending: 'Жіберіп жатырмыз…',
+  reportSent: 'Рақмет, жіберілді ✓',
+  reportNeedComment: 'Түсініктемеде не дұрыс емес екенін жазыңыз.',
+  reportLimit: 'Бүгінгі шағым лимиті бітті (күніне 10). Ертең қайталап көріңіз.',
+  reportError: 'Жіберілмеді. Интернетті тексеріп, қайталап көріңіз.',
+  reportLoginBody: 'Сұрақтағы қате туралы тек кірген пайдаланушылар хабарлай алады.',
+});
+Object.assign(UI_EXTRA.en, {
+  reportBtn: 'Report a problem with this question',
+  reportTitle: 'Problem with a question',
+  reportKindLabel: 'What is wrong?',
+  reportKindAnswer: 'Wrong answer',
+  reportKindTypo: 'Typo',
+  reportKindOther: 'Other',
+  reportCommentLabel: 'Comment',
+  reportCommentPlaceholder: 'For example: the correct answer is B, see the textbook…',
+  reportSend: 'Send',
+  reportSending: 'Sending…',
+  reportSent: 'Thanks, sent ✓',
+  reportNeedComment: 'Please describe the problem in the comment.',
+  reportLimit: 'You have reached today’s report limit (10 a day). Please try tomorrow.',
+  reportError: 'Could not send. Check your connection and try again.',
+  reportLoginBody: 'Only signed-in users can report a problem with a question.',
+});
+
+// Плашка о конце подписки ({date} подставляет shell.ts).
+Object.assign(UI_EXTRA.ru, { vipBannerExpiring: 'Подписка заканчивается {date}', vipBannerExpired: 'Подписка закончилась', vipBannerRenew: 'Продлить', vipBannerClose: 'Скрыть до завтра' });
+Object.assign(UI_EXTRA.kk, { vipBannerExpiring: 'Жазылым {date} аяқталады', vipBannerExpired: 'Жазылым аяқталды', vipBannerRenew: 'Ұзарту', vipBannerClose: 'Ертеңге дейін жасыру' });
+Object.assign(UI_EXTRA.en, { vipBannerExpiring: 'Your subscription ends on {date}', vipBannerExpired: 'Your subscription has ended', vipBannerRenew: 'Renew', vipBannerClose: 'Hide until tomorrow' });
+
+// Прогресс по правилам НЦНЭ: блоки «НЦНЭ» и «Мини-НЦНЭ» с одним порогом в процентах.
+Object.assign(UI_EXTRA.ru, {
+  pfRules: 'Как на НЦНЭ: {n} вопросов, порог — {pass} баллов ({p} %). В Мини-НЦНЭ тот же порог: {cpass} из {cn}.',
+  pfTrackExam: 'НЦНЭ · симулятор',
+  pfTrackMini: 'Мини-НЦНЭ · сборники',
+  pfTrackSub: '{n} вопросов, порог — {pass} верных ({p} %)',
+  pfLast: 'Последний результат',
+  pfAbove: 'Порог пройден',
+  pfBelow: 'До порога не хватило {n}',
+  pfBest: 'Лучший',
+  pfAvgPct: 'В среднем',
+  pfAboveCount: 'Выше порога',
+  pfMiniEmpty: 'Вы ещё не проходили Мини-НЦНЭ. Сборник на 50 вопросов — удобный способ потренироваться по частям.',
+  pfToExam: 'К симулятору',
+});
+Object.assign(UI_EXTRA.kk, {
+  pfRules: 'НЦНЭ-дегідей: {n} сұрақ, шекті деңгей — {pass} балл ({p} %). Мини-НЦНЭ-де шегі сол: {cn} сұрақтан {cpass}.',
+  pfTrackExam: 'НЦНЭ · симулятор',
+  pfTrackMini: 'Мини-НЦНЭ · жинақтар',
+  pfTrackSub: '{n} сұрақ, шекті деңгей — {pass} дұрыс ({p} %)',
+  pfLast: 'Соңғы нәтиже',
+  pfAbove: 'Шекті деңгейден өтті',
+  pfBelow: 'Шекті деңгейге {n} жетпеді',
+  pfBest: 'Ең жақсы',
+  pfAvgPct: 'Орташа',
+  pfAboveCount: 'Шектен жоғары',
+  pfMiniEmpty: 'Мини-НЦНЭ-ні әлі өтпедіңіз. 50 сұрақтық жинақ — бөлім-бөлімімен жаттығудың ыңғайлы жолы.',
+  pfToExam: 'Симуляторға',
+});
+Object.assign(UI_EXTRA.en, {
+  pfRules: 'As on the NCIE: {n} questions, pass mark — {pass} points ({p} %). Mini-NCIE uses the same mark: {cpass} of {cn}.',
+  pfTrackExam: 'NCIE · simulator',
+  pfTrackMini: 'Mini-NCIE · collections',
+  pfTrackSub: '{n} questions, pass mark — {pass} correct ({p} %)',
+  pfLast: 'Latest result',
+  pfAbove: 'Pass mark reached',
+  pfBelow: '{n} short of the pass mark',
+  pfBest: 'Best',
+  pfAvgPct: 'Average',
+  pfAboveCount: 'Above the mark',
+  pfMiniEmpty: 'You have not taken a Mini-NCIE yet. A 50-question collection is a handy way to practise in parts.',
+  pfToExam: 'To the simulator',
+});
+
+// Порог на экране результата и подписи видов попыток.
+Object.assign(UI_EXTRA.ru, { resultPassed: 'Порог пройден: нужно {pass} из {n} ({p} %)', resultBelow: 'До порога не хватило {short}: нужно {pass} из {n}', pfKindCollection: 'Мини-НЦНЭ', pfKindExam: 'НЦНЭ' });
+Object.assign(UI_EXTRA.kk, { resultPassed: 'Шекті деңгейден өтті: {n} сұрақтан {pass} керек ({p} %)', resultBelow: 'Шекті деңгейге {short} жетпеді: {n} сұрақтан {pass} керек', pfKindCollection: 'Мини-НЦНЭ', pfKindExam: 'НЦНЭ' });
+Object.assign(UI_EXTRA.en, { resultPassed: 'Pass mark reached: {pass} of {n} needed ({p} %)', resultBelow: '{short} short of the pass mark: {pass} of {n} needed', pfKindCollection: 'Mini-NCIE', pfKindExam: 'NCIE' });
+Object.assign(UI_EXTRA.ru, { pfColsPassed: 'Сборников пройдено', pfAttemptsCount: 'Попыток' });
+Object.assign(UI_EXTRA.kk, { pfColsPassed: 'Өтілген жинақтар', pfAttemptsCount: 'Әрекеттер' });
+Object.assign(UI_EXTRA.en, { pfColsPassed: 'Collections passed', pfAttemptsCount: 'Attempts' });
+
+// Оплата по Kaspi QR ({amount} — своя сумма аккаунта, «4 937 ₸»).
+Object.assign(UI_EXTRA.ru, {
+  payQrGuest: 'Оплата — по Kaspi QR. QR и сумма для оплаты появятся после входа: доступ открывается на ваш аккаунт.',
+  payQrAlt: 'Kaspi QR для оплаты подписки',
+  payQrExactly: 'Переведите ровно',
+  payQrWarn: 'Сумма должна быть точной — {amount}, до тенге. Она своя у вашего аккаунта: по ней мы найдём ваш платёж. С другой суммой оплату не получится узнать.',
+  payQrStep1: 'Откройте приложение Kaspi.kz и нажмите «Kaspi QR».',
+  payQrStep2: 'Наведите камеру на этот QR-код. Если сайт открыт на том же телефоне, откройте его на компьютере или другом устройстве.',
+  payQrStep3: 'Введите сумму {amount} и подтвердите оплату.',
+  payQrStep4: 'Вернитесь сюда и нажмите «Я оплатил».',
+  payQrConfirmBody: 'Отправим заявку администратору. Он найдёт в Kaspi ваш платёж на {amount} и включит подписку.',
+  payReqRejected: 'Заявка от {date} отклонена: платёж не найден. Проверьте, что перевели ровно указанную сумму, и отправьте заявку снова или напишите @MedAccredADMIN в Telegram.',
+});
+Object.assign(UI_EXTRA.kk, {
+  payQrGuest: 'Төлем — Kaspi QR арқылы. QR мен төлем сомасы кіргеннен кейін шығады: қолжетімділік аккаунтыңызға ашылады.',
+  payQrAlt: 'Жазылымды төлеуге арналған Kaspi QR',
+  payQrExactly: 'Дәл осы соманы аударыңыз',
+  payQrWarn: 'Сома дәл болуы керек — {amount}, теңгеге дейін. Ол сіздің аккаунтыңызға ғана тән: төлеміңізді сол бойынша табамыз. Басқа сомамен төлемді анықтай алмаймыз.',
+  payQrStep1: 'Kaspi.kz қосымшасын ашып, «Kaspi QR» басыңыз.',
+  payQrStep2: 'Камераны осы QR-кодқа бағыттаңыз. Сайт сол телефонда ашық болса, оны компьютерде немесе басқа құрылғыда ашыңыз.',
+  payQrStep3: '{amount} сомасын енгізіп, төлемді растаңыз.',
+  payQrStep4: 'Осында оралып, «Төледім» батырмасын басыңыз.',
+  payQrConfirmBody: 'Өтінімді әкімшіге жібереміз. Ол Kaspi-де {amount} төлеміңізді тауып, жазылымды қосады.',
+  payReqRejected: '{date} өтінімі қабылданбады: төлем табылмады. Көрсетілген соманы дәл аударғаныңызды тексеріп, өтінімді қайта жіберіңіз немесе Telegram-да @MedAccredADMIN-ге жазыңыз.',
+});
+Object.assign(UI_EXTRA.en, {
+  payQrGuest: 'Payment is by Kaspi QR. The QR and the amount to pay appear after you sign in: access is opened for your account.',
+  payQrAlt: 'Kaspi QR for the subscription payment',
+  payQrExactly: 'Transfer exactly',
+  payQrWarn: 'The amount must be exact — {amount}, to the tenge. It is unique to your account: that is how we find your payment. With any other amount we cannot identify it.',
+  payQrStep1: 'Open the Kaspi.kz app and tap “Kaspi QR”.',
+  payQrStep2: 'Point the camera at this QR code. If the site is open on the same phone, open it on a computer or another device.',
+  payQrStep3: 'Enter {amount} and confirm the payment.',
+  payQrStep4: 'Come back here and press “I have paid”.',
+  payQrConfirmBody: 'We will send a request to the administrator. They will find your {amount} payment in Kaspi and enable the subscription.',
+  payReqRejected: 'The request from {date} was declined: the payment was not found. Check that you paid exactly the amount shown and send the request again, or message @MedAccredADMIN on Telegram.',
+});

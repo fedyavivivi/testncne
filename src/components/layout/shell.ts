@@ -3,6 +3,7 @@
 // id сохранены.
 
 import { state, type Locale } from '../../app/store.js';
+import { vipBannerKind, isBannerDismissed, dismissValue } from '../../shared/vipBanner.js';
 import { t, x, tf, fmtDate } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { formatPriceKzt } from '../../shared/config.js';
@@ -64,7 +65,54 @@ export function isAdminUser(): boolean {
   return Boolean(state.isAuthenticated && state.currentUser?.role === 'admin');
 }
 
+// ---------- плашка о конце подписки ----------
+// Данные — vipUntil из профиля (уже загружен при входе и обновляется подпиской на профиль), без чтений Firestore.
+// Закрыли — не показываем до конца дня (localStorage, отдельно для каждого аккаунта).
+const CLOSE_ICON = '<svg class="vip-banner-x" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+const bannerKey = (uid: string) => `medaccred_vipbanner_${uid}`;
+
+function readDismissed(uid: string): string | null {
+  try {
+    return localStorage.getItem(bannerKey(uid));
+  } catch {
+    return null;
+  }
+}
+
+export function updateVipBanner(): void {
+  const el = document.getElementById('vipBanner');
+  if (!el) return;
+  const user = state.isAuthenticated ? state.currentUser : null;
+  const kind = vipBannerKind(user);
+  if (!user || !kind || isBannerDismissed(readDismissed(user.id), kind)) {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+  const text = kind === 'expiring' ? x('vipBannerExpiring').replace('{date}', fmtDate(user.vipUntil)) : x('vipBannerExpired');
+  el.className = `vip-banner is-${kind}`;
+  el.innerHTML = `<div class="vip-banner-row">
+      <span class="vip-banner-text">${escapeHtml(text)}</span>
+      <button type="button" data-action="vip-banner-renew" class="vip-banner-renew">${escapeHtml(x('vipBannerRenew'))}</button>
+      <button type="button" data-action="vip-banner-close" class="vip-banner-close" aria-label="${escapeHtml(x('vipBannerClose'))}" title="${escapeHtml(x('vipBannerClose'))}">${CLOSE_ICON}</button>
+    </div>`;
+}
+
+export function dismissVipBanner(): void {
+  const user = state.currentUser;
+  const kind = vipBannerKind(user);
+  if (user && kind) {
+    try {
+      localStorage.setItem(bannerKey(user.id), dismissValue(kind));
+    } catch {
+      /* хранилище недоступно — просто прячем до перезагрузки */
+    }
+  }
+  document.getElementById('vipBanner')?.classList.add('hidden');
+}
+
 export function renderLandingHeader(): void {
+  updateVipBanner();
   // Статус подписки показываем только вошедшим: гостю он ничего не говорит.
   let badgeClass = '';
   let badgeHtml = '';

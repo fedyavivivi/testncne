@@ -8,9 +8,42 @@ export const EXAM_BUNDLE_PARTS = 3;
 export const EXAM_BUNDLE_SIZE = COLLECTION_SIZE * EXAM_BUNDLE_PARTS;
 export const EXAM_DURATION_MINUTES = 180;
 
+// Порог НЦНЭ (официальные правила, первый блок): 150 вопросов за 180 минут, порог — 75 баллов (50 %).
+// Второго блока (10 вопросов за 30 минут) у нас нет. Тот же порог в процентах действует и для Мини-НЦНЭ:
+// в сборнике из 50 вопросов это 25 верных.
+export const EXAM_PASS_SCORE = 75;
+export const PASS_RATIO = EXAM_PASS_SCORE / EXAM_BUNDLE_SIZE;
+
+/** Сколько верных ответов нужно, чтобы пройти порог, при total вопросах (150 → 75, 50 → 25). */
+export function passScore(total: number): number {
+  return Math.ceil(total * PASS_RATIO - 1e-9);
+}
+
+/** Порог пройден: набрано не меньше порогового балла. */
+export function isPassed(correct: number, total: number): boolean {
+  return total > 0 && correct >= passScore(total);
+}
+
 // Подписка. ЦЕНА — ЗАГЛУШКА, поставьте свою.
 export const SUBSCRIPTION_PRICE_KZT = 4990;
 export const SUBSCRIPTION_DAYS = 30;
+
+// Оплата по Kaspi QR (картинка — public/pay/kaspi-qr.png). Покупатель сам вводит сумму, а комментарий
+// к платежу по QR оставить нельзя. Поэтому у каждого аккаунта своя сумма: цена минус 1…99 ₸ —
+// по ней в истории Kaspi видно, чей это платёж, и её же админ видит в заявке «Я оплатил».
+export const KASPI_QR_SRC = '/pay/kaspi-qr.png';
+export const PAYMENT_AMOUNT_SPREAD = 99;
+
+/** Сумма к оплате для аккаунта: всегда одна и та же для uid, от цены − 99 до цены − 1. */
+export function personalAmount(uid: string, price: number = SUBSCRIPTION_PRICE_KZT): number {
+  // FNV-1a: короткий стабильный хеш строки, одинаковый в любом браузере
+  let h = 0x811c9dc5;
+  for (let i = 0; i < uid.length; i++) {
+    h ^= uid.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return price - (1 + (h % PAYMENT_AMOUNT_SPREAD));
+}
 
 // Пока банк общий для медицины и педиатрии: вкладки специальностей скрыты, все видят все сборники.
 // Когда банки разделятся — поставьте false.

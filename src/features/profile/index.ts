@@ -1,13 +1,14 @@
-// Экран «Мой прогресс»: сводка, график симулятора, ведомость по сборникам, последние попытки.
+// Экран «Мой прогресс»: два одинаковых блока — «НЦНЭ» (симулятор, 150 вопросов) и «Мини-НЦНЭ» (сборники по 50)
+// с порогом как на экзамене (75 из 150 = 50 %, в сборнике 25 из 50), ведомость по сборникам, последние попытки.
 // Данные — свои попытки из Firestore (src/app/stats.ts), читаются один раз за сеанс.
 import { state } from '../../app/store.js';
 import { applyLocale } from '../../components/layout/shell.js';
 import { t, x, fmtDate, collectionTitle } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
-import { COLLECTION_SIZE } from '../../shared/config.js';
+import { COLLECTION_SIZE, EXAM_BUNDLE_SIZE, passScore, isPassed } from '../../shared/config.js';
 import { getSpecialtyCollections } from '../../shared/examRules.js';
 import {
-  loadMyAttempts, cachedAttempts, collectionStat, ratio, PASS_RATIO, type AttemptRecord, type CollectionStat,
+  loadMyAttempts, cachedAttempts, collectionStat, ratio, trackSummary, PASS_RATIO, type AttemptRecord, type CollectionStat,
 } from '../../app/stats.js';
 import { availableMistakes, mistakesButton } from '../mistakes/index.js';
 
@@ -71,19 +72,13 @@ export function renderProfileScreen(): void {
 function draw(attempts: AttemptRecord[]): void {
   const cols = getSpecialtyCollections(state.activeSpecialtyId);
   const stats = cols.map((c) => ({ col: c, st: collectionStat(c.id, attempts) }));
-  const exams = attempts.filter((a) => a.kind === 'exam');
-  const passed = stats.filter((s) => s.st.status === 'passed').length;
-  const avg = attempts.length
-    ? Math.round((attempts.reduce((s, a) => s + ratio(a.correct, a.total), 0) / attempts.length) * 100)
-    : 0;
-  const bestExam = exams.reduce((m, a) => Math.max(m, pct(a.correct, a.total)), 0);
+  const passedCols = stats.filter((s) => s.st.status === 'passed').length;
 
-  const summary = `<dl class="pf-ledger">
-      <div><dt>${escapeHtml(x('pfAttempts'))}</dt><dd>${attempts.length}</dd></div>
-      <div><dt>${escapeHtml(x('pfPassed'))}</dt><dd>${passed}<small> / ${cols.length}</small></dd></div>
-      <div><dt>${escapeHtml(x('pfAvg'))}</dt><dd>${attempts.length ? `${avg}<small> %</small>` : '—'}</dd></div>
-      <div><dt>${escapeHtml(x('pfExamBest'))}</dt><dd>${exams.length ? `${bestExam}<small> %</small>` : '—'}</dd></div>
-    </dl>`;
+  // НЦНЭ и Мини-НЦНЭ — одинаковые блоки: последний результат, лучший, средний %, сколько раз выше порога, график.
+  const tracks = `<div class="pf-tracks">
+      ${trackPanel(attempts, 'exam')}
+      ${trackPanel(attempts, 'collection', `${passedCols} / ${cols.length}`)}
+    </div>`;
 
   // «Повторить мои ошибки»: список хранится в профиле, поэтому число известно без чтений Firestore.
   const mistakesN = availableMistakes().length;
@@ -94,14 +89,6 @@ function draw(attempts: AttemptRecord[]): void {
       </div>
       ${mistakesN ? `<div class="flex flex-wrap items-center gap-2">${mistakesButton('pfMistakesNotice', true)}</div>` : ''}
       <p id="pfMistakesNotice" class="hidden text-[13px] text-[color:var(--text-muted)]" role="status"></p>
-    </section>`;
-
-  const chart = `<section class="pf-panel space-y-3">
-      <div>
-        <h2 class="pf-h2">${escapeHtml(x('pfExamChart'))}</h2>
-        <p class="pf-sub">${escapeHtml(x('pfExamChartSub'))}</p>
-      </div>
-      ${exams.length ? examChart(exams) + legend() : `<p class="text-[15px] text-[color:var(--text-muted)] max-w-[65ch]">${escapeHtml(x('pfExamEmpty'))}</p>`}
     </section>`;
 
   const rows = stats
@@ -148,7 +135,7 @@ function draw(attempts: AttemptRecord[]): void {
                   <span class="pf-recent-date">${escapeHtml(fmtDate(a.createdAt))}</span>
                   <span class="pf-recent-kind">${escapeHtml(x(a.kind === 'exam' ? 'pfKindExam' : 'pfKindCollection'))}</span>
                   <span class="pf-recent-title">${escapeHtml(targetTitle(a))}</span>
-                  <span class="pf-num ${p >= PASS_RATIO * 100 ? 'pf-ok' : 'pf-low'}">${a.correct} / ${a.total} · ${p} %</span>
+                  <span class="pf-num ${isPassed(a.correct, a.total) ? 'pf-ok' : 'pf-low'}">${a.correct} / ${a.total} · ${p} %</span>
                 </li>`;
               })
               .join('')}</ol>`
@@ -156,7 +143,7 @@ function draw(attempts: AttemptRecord[]): void {
       }
     </section>`;
 
-  setRoot(`<div class="space-y-6 pf-appear">${summary}${mistakes}${chart}${table}${recent}</div>`);
+  setRoot(`<div class="space-y-6 pf-appear">${rulesNote()}${tracks}${mistakes}${table}${recent}</div>`);
 }
 
 function targetTitle(a: AttemptRecord): string {
@@ -168,14 +155,67 @@ function targetTitle(a: AttemptRecord): string {
   return c ? collectionTitle(c) : x('pfDeleted');
 }
 
+/** Правила порога — одной строкой над блоками. */
+function rulesNote(): string {
+  return `<p class="pf-rules">${escapeHtml(xf('pfRules', { n: EXAM_BUNDLE_SIZE, pass: passScore(EXAM_BUNDLE_SIZE), p: Math.round(PASS_RATIO * 100), cn: COLLECTION_SIZE, cpass: passScore(COLLECTION_SIZE) }))}</p>`;
+}
+
+/** Результат попытки: «82 / 150 · 55 %» и отметка порога. */
+function scoreLine(a: AttemptRecord): string {
+  const ok = isPassed(a.correct, a.total);
+  return `<span class="pf-num">${a.correct} / ${a.total}</span> <span class="pf-num ${ok ? 'pf-ok' : 'pf-low'}">${pct(a.correct, a.total)} %</span>`;
+}
+
+/** Блок «НЦНЭ» или «Мини-НЦНЭ»: одинаковые показатели и график с одной линией порога (50 %). */
+function trackPanel(attempts: AttemptRecord[], kind: AttemptRecord['kind'], colsPassed?: string): string {
+  const sum = trackSummary(attempts, kind);
+  const isExam = kind === 'exam';
+  const total = isExam ? EXAM_BUNDLE_SIZE : COLLECTION_SIZE;
+  const head = `<div>
+      <h2 class="pf-h2">${escapeHtml(x(isExam ? 'pfTrackExam' : 'pfTrackMini'))}</h2>
+      <p class="pf-sub">${escapeHtml(xf('pfTrackSub', { n: total, pass: passScore(total), p: Math.round(PASS_RATIO * 100) }))}</p>
+    </div>`;
+  if (!sum.count) {
+    return `<section class="pf-panel space-y-3">${head}
+      <p class="text-[15px] text-[color:var(--text-muted)] max-w-[65ch]">${escapeHtml(x(isExam ? 'pfExamEmpty' : 'pfMiniEmpty'))}</p>
+      <button type="button" data-navigate="${isExam ? 'exam' : 'collections'}" class="btn-classic">${escapeHtml(x(isExam ? 'pfToExam' : 'pfToCollections'))} →</button>
+    </section>`;
+  }
+  const last = sum.last as AttemptRecord;
+  const best = sum.best as AttemptRecord;
+  const verdict = isPassed(last.correct, last.total)
+    ? `<span class="pf-verdict pf-verdict-ok">${escapeHtml(x('pfAbove'))}</span>`
+    : `<span class="pf-verdict pf-verdict-low">${escapeHtml(xf('pfBelow', { n: Math.max(0, passScore(last.total) - last.correct) }))}</span>`;
+  const list = attempts.filter((a) => a.kind === kind && a.total > 0).sort((a, b) => a.createdAt - b.createdAt);
+  return `<section class="pf-panel space-y-4">
+      ${head}
+      <div class="pf-track-last">
+        <span class="pf-track-label">${escapeHtml(x('pfLast'))}</span>
+        <span class="pf-track-score">${last.correct}<small> / ${last.total}</small></span>
+        <span class="pf-track-pct ${isPassed(last.correct, last.total) ? 'pf-ok' : 'pf-low'}">${pct(last.correct, last.total)} %</span>
+        ${verdict}
+      </div>
+      <dl class="pf-track-stats">
+        <div><dt>${escapeHtml(x('pfBest'))}</dt><dd>${scoreLine(best)}</dd></div>
+        <div><dt>${escapeHtml(x('pfAvgPct'))}</dt><dd><span class="pf-num">${sum.avgPct} %</span></dd></div>
+        <div><dt>${escapeHtml(x('pfAboveCount'))}</dt><dd><span class="pf-num">${sum.passedCount} / ${sum.count}</span></dd></div>
+        ${colsPassed
+          ? `<div><dt>${escapeHtml(x('pfColsPassed'))}</dt><dd><span class="pf-num">${colsPassed}</span></dd></div>`
+          : `<div><dt>${escapeHtml(x('pfAttemptsCount'))}</dt><dd><span class="pf-num">${sum.count}</span></dd></div>`}
+      </dl>
+      ${resultChart(list, x(isExam ? 'pfTrackExam' : 'pfTrackMini'))}
+      ${legend()}
+    </section>`;
+}
+
 function legend(): string {
   return `<p class="pf-legend"><span class="pf-legend-pass" aria-hidden="true"></span>${escapeHtml(xf('pfPassLine', { p: Math.round(PASS_RATIO * 100) }))}<span class="pf-legend-dot pf-legend-ok" aria-hidden="true"></span>${escapeHtml(x('stPassed'))}<span class="pf-legend-dot pf-legend-low" aria-hidden="true"></span>${escapeHtml(x('stFailed'))}</p>`;
 }
 
-/** Линейный график процента правильных по попыткам симулятора (SVG, без библиотек). */
-function examChart(exams: AttemptRecord[]): string {
-  const list = exams.slice(-30); // последние 30 попыток — иначе точки слипаются
-  const W = window.innerWidth < 640 ? 360 : 640; // на телефоне — узкая рамка, чтобы подписи не мельчили
+/** Линейный график процента правильных по попыткам (SVG, без библиотек). Шкала и линия порога — одни для обоих блоков. */
+function resultChart(all: AttemptRecord[], label: string): string {
+  const list = all.slice(-30); // последние 30 попыток — иначе точки слипаются
+  const W = 360; // блоки стоят рядом — график узкий, растягивается по ширине блока
   const H = 200;
   const padL = 40;
   const padR = 16;
@@ -194,12 +234,12 @@ function examChart(exams: AttemptRecord[]): string {
   const dots = pts
     .map((p) => {
       const v = pct(p.a.correct, p.a.total);
-      return `<circle cx="${p.x}" cy="${p.y}" r="4" class="${v >= PASS_RATIO * 100 ? 'pf-dot-ok' : 'pf-dot-low'}"><title>${escapeHtml(fmtDate(p.a.createdAt))}: ${p.a.correct} / ${p.a.total} (${v} %)</title></circle>`;
+      return `<circle cx="${p.x}" cy="${p.y}" r="4" class="${isPassed(p.a.correct, p.a.total) ? 'pf-dot-ok' : 'pf-dot-low'}"><title>${escapeHtml(fmtDate(p.a.createdAt))}: ${p.a.correct} / ${p.a.total} (${v} %)</title></circle>`;
     })
     .join('');
   const first = list[0];
   const last = list[list.length - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" class="pf-chart" role="img" aria-label="${escapeHtml(x('pfExamChart'))}">
+  return `<svg viewBox="0 0 ${W} ${H}" class="pf-chart" role="img" aria-label="${escapeHtml(label)}">
       ${grid}
       <line x1="${padL}" x2="${W - padR}" y1="${passY}" y2="${passY}" class="pf-pass"/>
       ${line}${dots}

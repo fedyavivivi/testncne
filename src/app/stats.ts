@@ -6,8 +6,10 @@ import { hasCollectionProgress } from './progress.js';
 
 export type { AttemptRecord };
 
-/** Порог «пройден»: доля правильных в лучшей попытке. */
-export const PASS_RATIO = 0.5;
+import { PASS_RATIO, isPassed } from '../shared/config.js';
+
+/** Порог «пройден» — как на НЦНЭ: 75 из 150 (50 %), для сборника 25 из 50. */
+export { PASS_RATIO, isPassed };
 
 let cacheUid: string | null = null;
 let cache: AttemptRecord[] | null = null;
@@ -70,8 +72,35 @@ export function collectionStat(colId: string, attempts: AttemptRecord[] | null):
   const lastAt = list.reduce((m, a) => Math.max(m, a.createdAt), 0);
   const hasSaved = hasCollectionProgress(colId);
   let status: CollectionStat['status'] = 'new';
-  if (best && ratio(best.correct, best.total) >= PASS_RATIO) status = 'passed';
+  if (best && isPassed(best.correct, best.total)) status = 'passed';
   else if (hasSaved) status = 'started';
   else if (best) status = 'failed';
   return { count: list.length, bestCorrect: best?.correct ?? 0, bestTotal: best?.total ?? 0, lastAt, status };
+}
+
+/** Сводка по виду тестов: «НЦНЭ» (симулятор) или «Мини-НЦНЭ» (сборники). Проценты — одинаково для обоих. */
+export interface TrackSummary {
+  count: number;
+  /** Последняя попытка (или null). */
+  last: AttemptRecord | null;
+  /** Лучшая по проценту (при равенстве — более поздняя). */
+  best: AttemptRecord | null;
+  /** Средний процент верных по всем попыткам (0–100), округлён. */
+  avgPct: number;
+  /** Сколько попыток выше порога. */
+  passedCount: number;
+}
+
+export function trackSummary(attempts: readonly AttemptRecord[], kind: AttemptRecord['kind']): TrackSummary {
+  const list = attempts.filter((a) => a.kind === kind && a.total > 0).slice().sort((a, b) => a.createdAt - b.createdAt);
+  let best: AttemptRecord | null = null;
+  for (const a of list) if (!best || ratio(a.correct, a.total) >= ratio(best.correct, best.total)) best = a;
+  const avgPct = list.length ? Math.round((list.reduce((s, a) => s + ratio(a.correct, a.total), 0) / list.length) * 100) : 0;
+  return {
+    count: list.length,
+    last: list.length ? list[list.length - 1] : null,
+    best,
+    avgPct,
+    passedCount: list.filter((a) => isPassed(a.correct, a.total)).length,
+  };
 }

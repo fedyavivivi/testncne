@@ -143,29 +143,19 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ---------- реквизиты для оплаты ----------
-    // Видят только вошедшие (почта подтверждена, текущее устройство): случайный посетитель и поисковики — нет.
-    match /config/payment {
-      allow read: if activeSession();
-      allow write: if isAdmin()
-        && request.resource.data.keys().hasOnly(['recipient', 'iin', 'bank', 'bik', 'iban', 'amount', 'updatedAt'])
-        && request.resource.data.recipient is string && request.resource.data.recipient.size() <= 100
-        && request.resource.data.iin is string && request.resource.data.iin.size() <= 100
-        && request.resource.data.bank is string && request.resource.data.bank.size() <= 100
-        && request.resource.data.bik is string && request.resource.data.bik.size() <= 100
-        && request.resource.data.iban is string && request.resource.data.iban.size() <= 100
-        && request.resource.data.amount is string && request.resource.data.amount.size() <= 100;
-    }
-
     // ---------- заявки «Я оплатил» ----------
     // Документ = uid пользователя, поэтому активная заявка у человека всегда одна.
-    // Пользователь создаёт только свою заявку и только в статусе pending, с email своего аккаунта и временем сервера.
+    // Пользователь создаёт только свою заявку и только в статусе pending, с email своего аккаунта, суммой оплаты
+    // по Kaspi QR и временем сервера.
     // Новую заявку (поверх старой) можно подать, только когда прошлая уже рассмотрена — статус он сам не меняет.
     // Админ переводит pending → approved / rejected (VIP выдаётся в том же пакете записей, см. admin/data.ts).
     match /paymentRequests/{uid} {
       function isFreshRequest() {
-        return request.resource.data.keys().hasOnly(['uid', 'email', 'status', 'createdAt'])
+        return request.resource.data.keys().hasOnly(['uid', 'email', 'amount', 'status', 'createdAt'])
           && request.resource.data.uid == request.auth.uid
+          // сумма, переведённая по Kaspi QR: цена 4 990 ₸ минус 1…99 ₸ (своя у каждого аккаунта, см. config.ts)
+          && request.resource.data.amount is int
+          && request.resource.data.amount >= 4891 && request.resource.data.amount <= 4989
           && request.resource.data.email == request.auth.token.email
           && request.resource.data.status == 'pending'
           && request.resource.data.createdAt == request.time;
@@ -179,6 +169,47 @@ service cloud.firestore {
         && resource.data.status == 'pending'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt', 'resolvedBy'])
         && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.resolvedAt == request.time
+        && request.resource.data.resolvedBy == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    // ---------- жалобы на вопросы ----------
+    // Лимит 10 жалоб в сутки (UTC) на пользователя без счётчиков: id жалобы — «uid_день_n», n от 1 до 10.
+    // Создать документ с уже занятым id нельзя (это было бы изменение, а менять жалобы может только админ),
+    // поэтому за один день у пользователя физически не больше 10 жалоб.
+    match /questionReports/{reportId} {
+      function today() {
+        return math.floor(request.time.toMillis() / 86400000);
+      }
+      function qidParts() {
+        return request.resource.data.qid.split('/');
+      }
+      allow create: if activeSession()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'qid', 'colId', 'kind', 'comment', 'questionText',
+                                                 'day', 'n', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.kind in ['answer', 'typo', 'other']
+        && request.resource.data.comment is string && request.resource.data.comment.size() <= 300
+        && request.resource.data.questionText is string && request.resource.data.questionText.size() <= 300
+        && request.resource.data.colId is string && request.resource.data.colId.size() > 0
+        && request.resource.data.colId.size() <= 100
+        && request.resource.data.qid is string && request.resource.data.qid.size() <= 200
+        && qidParts().size() == 2 && qidParts()[0] == request.resource.data.colId
+        && exists(/databases/$(database)/documents/collections/$(request.resource.data.colId)/questions/$(qidParts()[1]))
+        && request.resource.data.day == today()
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 10
+        && reportId == request.auth.uid + '_' + string(request.resource.data.day) + '_' + string(request.resource.data.n)
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time;
+      // Свои жалобы пользователь видит (так клиент находит свободный номер на сегодня), все — админ.
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      // «Решено» — только админ, своим uid и временем сервера.
+      allow update: if isAdmin()
+        && resource.data.status == 'open'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt', 'resolvedBy'])
+        && request.resource.data.status == 'resolved'
         && request.resource.data.resolvedAt == request.time
         && request.resource.data.resolvedBy == request.auth.uid;
       allow delete: if isAdmin();

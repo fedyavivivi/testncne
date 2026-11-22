@@ -22,7 +22,7 @@ const ANSWER_KEY_CODES: Record<string, number> = {
 /** Открыто окно (подтверждение, справка) или идёт загрузка — клавиши теста не трогаем. */
 function overlayOpen(): boolean {
   if (isConfirmModalOpen()) return true;
-  return ['infoModal', 'confirmModal', 'loadingOverlay'].some((id) => {
+  return ['infoModal', 'confirmModal', 'reportModal', 'loadingOverlay'].some((id) => {
     const el = document.getElementById(id);
     return Boolean(el && !el.classList.contains('hidden'));
   });
@@ -79,6 +79,11 @@ export function bootstrap(): void {
     if (e.key === 'Escape') {
       if (isConfirmModalOpen()) {
         closeConfirmModal('cancel');
+        return;
+      }
+      const rm = document.getElementById('reportModal');
+      if (rm && !rm.classList.contains('hidden')) {
+        void import('../features/report/index.js').then((m) => m.closeReportModal());
         return;
       }
       const m = document.getElementById('infoModal');
@@ -157,6 +162,17 @@ export function bootstrap(): void {
         void import('../features/payment/index.js').then((m) => m.setPaymentStatus((actionEl.dataset.status as 'waiting' | 'success' | 'error') || 'waiting'));
       } else if (action === 'copy-payment') {
         void import('../features/payment/index.js').then((m) => m.copyPaymentValue(actionEl));
+      } else if (action === 'vip-banner-renew') {
+        state.paymentStatus = 'waiting';
+        void navigateTo('payment', true);
+      } else if (action === 'vip-banner-close') {
+        void import('../components/layout/shell.js').then((m) => m.dismissVipBanner());
+      } else if (action === 'report-question') {
+        void import('../features/report/index.js').then((m) => m.openReportModal(actionEl.dataset.qid || ''));
+      } else if (action === 'report-cancel') {
+        void import('../features/report/index.js').then((m) => m.closeReportModal());
+      } else if (action === 'report-send') {
+        void import('../features/report/index.js').then((m) => m.sendReport());
       } else if (action === 'payment-request') {
         void import('../features/payment/index.js').then((m) => m.sendPaymentRequest());
       } else if (action === 'google-sign-in') {

@@ -10,6 +10,7 @@ import { t, tf, x, qt } from '../../shared/i18n/index.js';
 import { escapeHtml, escapeAttr } from '../../shared/utils/escape.js';
 import { getActiveTestQuestions, getQuestionsByCollection } from '../../shared/examRules.js';
 import { EXAM_DURATION_MINUTES } from '../../app/store.js';
+import { passScore, isPassed, PASS_RATIO } from '../../shared/config.js';
 import { isSafeImageUrl } from '../../shared/utils/validation.js';
 
 // После завершения теста ниже показаны все вопросы без верного ответа (неверные и пропущенные).
@@ -91,6 +92,15 @@ export function renderResultScreen(): void {
   if (notice) notice.classList.add('hidden');
   const scoreEl = document.getElementById('resultScoreHeading');
   if (scoreEl) scoreEl.textContent = `${t('correctly')} ${correctCount} ${t('of')} ${total}`;
+  // Порог как на НЦНЭ (75 из 150 = 50 %; в сборнике 25 из 50) — для симулятора и Мини-НЦНЭ одинаково
+  const verdictEl = document.getElementById('resultVerdict');
+  if (verdictEl) {
+    const ok = isPassed(correctCount, total);
+    verdictEl.className = isMistakes ? 'hidden' : `pf-verdict ${ok ? 'pf-verdict-ok' : 'pf-verdict-low'} inline-block`;
+    verdictEl.textContent = ok
+      ? x('resultPassed').replace('{pass}', String(passScore(total))).replace('{n}', String(total)).replace('{p}', String(Math.round(PASS_RATIO * 100)))
+      : x('resultBelow').replace('{short}', String(passScore(total) - correctCount)).replace('{pass}', String(passScore(total))).replace('{n}', String(total));
+  }
   // При досрочном завершении показываем, сколько вопросов осталось без ответа.
   const unanswered = collectionQuestions.filter((_, idx) => state.answers[idx] === null || state.answers[idx] === undefined).length;
   if (subEl && unanswered > 0) subEl.textContent += ` ${tf('resultUnanswered', { n: unanswered })}`;
@@ -148,6 +158,7 @@ export function renderResultScreen(): void {
           ${q.image && isSafeImageUrl(q.image) ? `<img src="${escapeAttr(q.image)}" alt="${escapeAttr(`${t('question')} №${idx + 1}`)}" class="max-h-56 max-w-full rounded-lg border border-[color:var(--panel-border)]" />` : ''}
           <div class="space-y-1.5">${opts}</div>
           ${localized.explanation ? `<p class="text-[13px] text-[color:var(--text-muted)] pt-1 leading-relaxed">${escapeHtml(localized.explanation)}</p>` : ''}
+          <button type="button" data-action="report-question" data-qid="${escapeAttr(String(q.id))}" class="report-link"><svg class="report-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg><span>${escapeHtml(x('reportBtn'))}</span></button>
         </div>`;
       })
       .join('');

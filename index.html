@@ -58,6 +58,30 @@
     </div>
 
     <!-- Подтверждение действия. Вместо window.confirm: во встроенных браузерах (Telegram и др.) он часто не показывается. -->
+    <!-- Жалоба на вопрос (src/features/report): неверный ответ / опечатка / другое + комментарий -->
+    <div id="reportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+      <div class="classic-box max-w-md w-full space-y-3">
+        <h3 id="reportModalTitle" class="font-bold text-base text-[color:var(--text-primary)]">Ошибка в вопросе</h3>
+        <p id="reportModalQuestion" class="report-question text-xs text-[color:var(--text-muted)]"></p>
+        <fieldset class="space-y-2">
+          <legend id="reportKindLabel" class="text-sm font-bold text-[color:var(--text-primary)] mb-2">Что не так?</legend>
+          <label class="report-kind"><input type="radio" name="reportKind" id="reportKindAnswer" value="answer" checked /><span id="reportKindAnswerText">Неверный ответ</span></label>
+          <label class="report-kind"><input type="radio" name="reportKind" id="reportKindTypo" value="typo" /><span id="reportKindTypoText">Опечатка</span></label>
+          <label class="report-kind"><input type="radio" name="reportKind" id="reportKindOther" value="other" /><span id="reportKindOtherText">Другое</span></label>
+        </fieldset>
+        <label class="block space-y-1">
+          <span id="reportCommentLabel" class="text-sm font-bold text-[color:var(--text-primary)]">Комментарий</span>
+          <textarea id="reportComment" rows="3" maxlength="300" class="classic-input w-full text-sm"></textarea>
+          <span id="reportCounter" class="block text-right text-[11.5px] text-[color:var(--text-muted)] tabular-nums">0 / 300</span>
+        </label>
+        <p id="reportError" class="hidden text-sm text-red-700 dark:text-red-300"></p>
+        <div class="pt-1 flex flex-wrap justify-end gap-2">
+          <button type="button" id="reportCancelBtn" data-action="report-cancel" class="btn-classic">Отмена</button>
+          <button type="button" id="reportSendBtn" data-action="report-send" class="btn-primary-classic">Отправить</button>
+        </div>
+      </div>
+    </div>
+
     <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalBody">
       <div class="classic-box max-w-md w-full space-y-3">
         <h3 id="confirmModalTitle" class="font-bold text-base text-[color:var(--text-primary)]">Подтвердите действие</h3>
@@ -115,6 +139,8 @@
       </header>
 
       <div class="content-area" id="contentArea">
+        <!-- Плашка о конце подписки (shell.ts → updateVipBanner): за 3 дня до конца и после окончания -->
+        <div id="vipBanner" class="vip-banner hidden" role="status"></div>
         <main id="appRoot" class="portal-main page-container">
           <section id="screen-error" class="screen-view hidden space-y-4">
             <div class="classic-box border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/30 space-y-3 max-w-2xl mx-auto">
@@ -355,6 +381,7 @@
                 <img id="testQuestionImage" src="" alt="Иллюстрация к вопросу" class="max-h-72 max-w-full h-auto mx-auto rounded-lg" />
               </div>
               <div id="testOptionsContainer" class="space-y-2"></div>
+              <button type="button" id="testReportBtn" data-action="report-question" data-qid="" class="report-link"><svg class="report-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg><span id="testReportText">Сообщить об ошибке в вопросе</span></button>
               <div id="testUnansweredWarning" class="hidden border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-900 dark:text-amber-200">
                 <strong>!</strong> <span id="testUnansweredText">Ответ не выбран.</span>
               </div>
@@ -370,6 +397,7 @@
             <div class="classic-box text-center space-y-3 py-8">
               <div id="resultOverline" class="inline-flex px-3 py-1 rounded-full bg-[color:var(--accent-soft)] text-[color:var(--accent)] text-xs font-bold uppercase tracking-wide">Тестирование завершено</div>
               <h1 id="resultScoreHeading" class="font-extrabold text-3xl tracking-tight text-[color:var(--text-primary)]">Правильно 18 из 20</h1>
+              <p id="resultVerdict" class="hidden"></p>
               <p id="resultSubtext" class="text-sm text-[color:var(--text-muted)]">Результат тестирования по выбранному сборнику.</p>
               <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
                 <button type="button" id="resultRetryBtn" data-action="restart-test" class="btn-primary-classic">Пройти ещё раз</button>
