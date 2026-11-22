@@ -5,3 +5,7 @@ dist/
 tsconfig.tsbuildinfo
 # личные настройки Claude Code на этом компьютере
 .claude/settings.local.json
+# логи эмулятора Firebase (npm run test:rules)
+firestore-debug.log
+firebase-debug.log
+ui-debug.log

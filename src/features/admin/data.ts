@@ -1,7 +1,7 @@
 // Данные админ-панели в Firestore. Права проверяют правила firestore.rules: без прав админа эти запросы
 // отклоняются на стороне Google, даже если кто-то вызовет их вручную из консоли браузера.
 import {
-  collection, doc, getDoc, getDocs, setDoc, query, where, orderBy, limit, writeBatch, increment, getCountFromServer,
+  collection, doc, getDoc, getDocs, setDoc, query, where, orderBy, limit, writeBatch, increment, getCountFromServer, serverTimestamp,
   type DocumentData, type WriteBatch,
 } from 'firebase/firestore';
 import { fb, toBackendError, toServerUser, isBootstrapAdmin, BackendError, diagnoseAdminDenied, PAYMENT_FIELDS, type PaymentDetails } from '../../app/backend.js';
@@ -192,11 +192,12 @@ export async function setRole(userId: string, role: 'student' | 'admin'): Promis
   });
 }
 
-/** «Выйти на всех устройствах»: сбрасываем отметку текущего устройства — правила перестают пускать его токен. */
+/** «Выйти на всех устройствах»: сбрасываем отметку текущего устройства — правила перестают пускать его токен.
+ *  sessionsRevokedAt (время сервера): уже выданные токены не смогут вернуть себе сессию — только новый вход. */
 export async function logoutEverywhere(userId: string): Promise<void> {
   return guard(async () => {
     const b = writeBatch(db());
-    b.update(doc(db(), 'users', userId), { sessionAuthTime: 0 });
+    b.update(doc(db(), 'users', userId), { sessionAuthTime: 0, sessionsRevokedAt: serverTimestamp() });
     await b.commit();
   });
 }
@@ -216,7 +217,7 @@ export async function setBan(userId: string, banned: boolean, admin: { id: strin
     }
     const now = Date.now();
     const b = writeBatch(db());
-    b.update(ref, banned ? { banned: true, bannedAt: now, sessionAuthTime: 0 } : { banned: false, bannedAt: 0 });
+    b.update(ref, banned ? { banned: true, bannedAt: now, sessionAuthTime: 0, sessionsRevokedAt: serverTimestamp() } : { banned: false, bannedAt: 0 });
     b.set(doc(collection(db(), 'vipLog')), {
       userId, adminId: admin.id, adminName: admin.name, action: banned ? 'ban' : 'unban',
       vipUntil: Number(snap.data().vipUntil) || 0, createdAt: now,

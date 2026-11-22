@@ -17,8 +17,15 @@ npx vitest run tests/examRules.test.ts   # one test file (add -t "<name>" to run
 npm run verify         # static checks (scripts/verify.mjs)
 npm run lint           # eslint
 npm run typecheck      # tsc -b --noEmit
+npm run test:rules     # firestore.rules tests (tests-rules/) on the Firestore emulator; needs Java 21+
 VITE_FIREBASE_EMULATOR=1 npm run dev   # use local Firebase emulators (auth :9099, firestore :8080) instead
 ```
+
+Notes on `npm run test:rules`:
+- It runs `scripts/test-rules.mjs` → `firebase emulators:exec` with project `demo-protocol75`, so it never touches the real Firebase project.
+- The script puts Java's temp dir on an ASCII path. Without that, the emulator crashes on Windows when the user folder name is Cyrillic.
+- `npm test` excludes `tests-rules/` (see `vitest.config.ts`).
+- Run it after every `firestore.rules` change.
 
 Firebase setup for a new project is in `FIREBASE.md`. That covers creating the project, enabling email/password auth, creating the 3 bootstrap admins in the console, pasting `firestore.rules` and filling `src/firebase.config.ts`. Until `firebaseConfig` is filled, the site shows a "Firebase не настроен" notice.
 

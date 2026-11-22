@@ -54,27 +54,42 @@ service cloud.firestore {
         && request.resource.data.sessionAuthTime == request.auth.token.auth_time
         && request.resource.data.name is string && request.resource.data.name.size() <= 60;
 
-      // Сам пользователь: отметка устройства (только своим временем входа), время входа/активности, +1 тест,
+      // «Это устройство — текущее»: записать в sessionAuthTime время входа своего токена можно, только если
+      // этот вход НОВЕЕ записанного (последний вход побеждает: старое устройство не вернёт себе сессию запросом)
+      // и случился после того, как админ завершил все сеансы (sessionsRevokedAt). Иначе — войти заново.
+      // Допуск 1 с: auth_time в секундах, а время отзыва — в миллисекундах.
+      function claimsSessionFairly() {
+        return request.resource.data.sessionAuthTime == request.auth.token.auth_time
+          && request.auth.token.auth_time > resource.data.sessionAuthTime
+          && (!('sessionsRevokedAt' in resource.data)
+              || request.auth.token.auth_time * 1000 > resource.data.sessionsRevokedAt.toMillis() - 1000);
+      }
+
+      // Сам пользователь: отметка устройства (только своим, более новым входом), время входа/активности, +1 тест,
       // список своих ошибок (mistakes: id вопросов, не больше 300 — «Повторить мои ошибки»).
-      // Роль и VIP себе менять нельзя.
+      // Роль, VIP и время отзыва сеансов себе менять нельзя.
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['lastLoginAt', 'lastActiveAt', 'sessionAuthTime', 'attemptsCount', 'mistakes'])
         && (!('mistakes' in request.resource.data)
               || (request.resource.data.mistakes is list && request.resource.data.mistakes.size() <= 300))
-        && request.resource.data.sessionAuthTime in [resource.data.sessionAuthTime, request.auth.token.auth_time]
+        && (request.resource.data.sessionAuthTime == resource.data.sessionAuthTime || claimsSessionFairly())
         && request.resource.data.attemptsCount in [resource.data.attemptsCount, resource.data.attemptsCount + 1];
 
-      // Админ: VIP, назначить/снять админа, «выйти на всех устройствах» (sessionAuthTime = 0), бан — у других пользователей.
-      // Себе права менять нельзя — так всегда остаётся хотя бы один админ.
+      // Админ: VIP, назначить/снять админа, «выйти на всех устройствах», бан — у других пользователей.
+      // «Выйти на всех устройствах» и бан: sessionAuthTime = 0 и sessionsRevokedAt = время сервера (serverTimestamp),
+      // чтобы уже выданные токены не могли вернуть себе сессию. Себе права менять нельзя — так всегда остаётся админ.
       allow update: if isAdmin() && request.auth.uid != uid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['vipUntil', 'role', 'adminRevoked', 'sessionAuthTime', 'banned', 'bannedAt'])
+             .hasOnly(['vipUntil', 'role', 'adminRevoked', 'sessionAuthTime', 'sessionsRevokedAt', 'banned', 'bannedAt'])
         && request.resource.data.role in ['student', 'admin']
         && request.resource.data.get('adminRevoked', false) is bool
         && request.resource.data.get('banned', false) is bool
         && request.resource.data.vipUntil is number
-        && request.resource.data.sessionAuthTime in [resource.data.sessionAuthTime, 0];
+        && request.resource.data.sessionAuthTime in [resource.data.sessionAuthTime, 0]
+        && (!('sessionsRevokedAt' in request.resource.data)
+            || request.resource.data.sessionsRevokedAt == resource.data.get('sessionsRevokedAt', null)
+            || request.resource.data.sessionsRevokedAt == request.time);
 
       // Админ удаляет профиль другого пользователя (аккаунт входа удаляется только в Firebase Console → Authentication).
       allow delete: if isAdmin() && request.auth.uid != uid;
