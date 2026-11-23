@@ -288,6 +288,11 @@
                   <label id="authPassword2Label" for="authPassword2" class="block text-sm font-semibold mb-1.5">Повторите пароль</label>
                   <input id="authPassword2" type="password" placeholder="••••••••" autocomplete="new-password" class="classic-input w-full" />
                 </div>
+                <!-- Согласие с офертой и политикой: при регистрации — обязательная галочка (и для Google), при входе — строка «Продолжая, вы принимаете…» -->
+                <div id="authConsentRow" class="flex items-start gap-2 text-xs leading-relaxed text-[color:var(--text-muted)]">
+                  <input id="authConsent" type="checkbox" class="mt-0.5 shrink-0 hidden" />
+                  <label for="authConsent" id="authConsentLabel"><span id="authConsentPrefix">Продолжая, вы принимаете </span><button type="button" id="authConsentOfferBtn" data-action="open-offer" class="underline bg-transparent border-0 p-0 cursor-pointer text-[color:var(--brand)]">условия оферты</button><span id="authConsentMiddle"> и </span><button type="button" id="authConsentPrivacyBtn" data-action="open-privacy" class="underline bg-transparent border-0 p-0 cursor-pointer text-[color:var(--brand)]">политику конфиденциальности</button><span id="authConsentSuffix">.</span></label>
+                </div>
                 <button id="authSubmitBtn" type="submit" class="btn-primary-classic btn-lg w-full">Войти</button>
                 <button id="authForgotBtn" type="button" data-action="forgot-password" class="block mx-auto text-sm underline text-[color:var(--text-muted)] bg-transparent border-0 cursor-pointer">Забыли пароль?</button>
               </form>
@@ -391,6 +396,7 @@
               </div>
               <p id="testKeysHint" class="test-keys-hint"></p>
             </div>
+            <p id="testCopyNotice" class="text-xs text-center text-[color:var(--text-muted)] px-2">Вопросы — только для личной подготовки. Копировать и распространять их запрещено: аккаунт блокируется навсегда (оферта, раздел 7).</p>
           </section>
 
           <section id="screen-result" class="screen-view hidden space-y-4 max-w-4xl mx-auto">
@@ -436,7 +442,7 @@
               <button type="button" id="footerPrivacyBtn" data-action="open-privacy">Политика конфиденциальности</button>
               <button type="button" id="footerContactsBtn" data-action="open-contacts">Контакты</button>
               <!-- Багрепорт: пишет разработчикам в Telegram -->
-              <a id="footerBugReportLink" href="https://t.me/MedAccredADMIN" target="_blank" rel="noopener noreferrer"><span data-x="bugReport">Сообщить об ошибке</span> <span class="text-white/60">· @MedAccredADMIN</span></a>
+              <a id="footerBugReportLink" href="https://t.me/protocol_75" target="_blank" rel="noopener noreferrer"><span data-x="bugReport">Сообщить об ошибке</span> <span class="text-white/60">· @protocol_75</span></a>
               <button type="button" id="footerAdminBtn" data-navigate="admin" class="font-bold">Админка →</button>
             </div>
           </div>

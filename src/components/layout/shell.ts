@@ -369,6 +369,7 @@ export function applyLocale(): void {
 
       setText('testExitBtn', x('testExit'));
       setText('testUnansweredText', t('unansweredWarning'));
+      setText('testCopyNotice', t('testCopyNotice'));
 
       setText('resultOverline', t('testFinished'));
       setText('resultRetryBtn', t('retry'));

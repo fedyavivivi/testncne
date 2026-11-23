@@ -38,6 +38,13 @@ export function setAuthMode(mode: 'login' | 'register'): void {
   setLabel('authOrLabel', 'authOr');
   const google = $('authGoogleLabel');
   if (google) google.textContent = x('authGoogle');
+  // Согласие с офертой: при регистрации — обязательная галочка, при входе — строка «Продолжая, вы принимаете…»
+  $('authConsent')?.classList.toggle('hidden', !reg);
+  setLabel('authConsentPrefix', reg ? 'authConsentPrefixReg' : 'authConsentPrefixLogin');
+  setLabel('authConsentOfferBtn', 'authConsentOffer');
+  setLabel('authConsentMiddle', 'authConsentMiddle');
+  setLabel('authConsentPrivacyBtn', 'authConsentPrivacy');
+  setLabel('authConsentSuffix', reg ? 'authConsentSuffixReg' : 'authConsentSuffixLogin');
   $('authForgotBtn')?.classList.toggle('hidden', reg);
   const email = $<HTMLInputElement>('authEmail');
   if (email) {
@@ -46,6 +53,11 @@ export function setAuthMode(mode: 'login' | 'register'): void {
   }
   const pw = $<HTMLInputElement>('authPassword');
   if (pw) pw.autocomplete = reg ? 'new-password' : 'current-password';
+}
+
+/** Отмечена ли галочка «Я принимаю условия оферты и политику конфиденциальности». */
+function consentGiven(): boolean {
+  return Boolean($<HTMLInputElement>('authConsent')?.checked);
 }
 
 export function renderAuthScreen(): void {
@@ -94,6 +106,7 @@ export async function submitAuthForm(e: Event): Promise<void> {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login)) return showError(t('authEmailInvalid'));
     if (password.length < 8) return showError(t('authPasswordShort'));
     if (password !== password2) return showError(t('authPasswordMismatch'));
+    if (!consentGiven()) return showError(t('authConsentRequired'));
   } else if (!login || !password) {
     return showError(t('authLoginEmpty'));
   }
@@ -151,6 +164,8 @@ async function afterSignIn(user: Awaited<ReturnType<typeof signIn>>): Promise<vo
 /** «Войти через Google»: и вход, и регистрация — при первом входе профиль создаётся сам. */
 export async function googleSignIn(): Promise<void> {
   if (busy) return;
+  // На вкладке «Регистрация» Google создаёт аккаунт — без отметки согласия не пускаем.
+  if (state.authMode === 'register' && !consentGiven()) return showError(t('authConsentRequired'));
   busy = true;
   const btn = $<HTMLButtonElement>('authGoogleBtn');
   if (btn) btn.disabled = true;
