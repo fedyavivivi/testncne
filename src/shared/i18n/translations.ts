@@ -552,13 +552,13 @@ Object.assign(I18N.ru, {
 Редакция от 23.11.2026
 
 1. Кто мы
-Исполнитель — Варшавский Даниил Андреевич, ИИН 061021551114, плательщик специального налогового режима для самозанятых (далее — «Исполнитель», «мы»).
+Исполнитель - Варшавский Даниил Андреевич, ИИН 061021551114, плательщик специального налогового режима для самозанятых (далее - «Исполнитель», «мы»).
 Сайт: protocol-75.surge.sh. Связь: Telegram @protocol_75, email akkty80@gmail.com.
 
 2. Что это за договор
-2.1. Это публичная оферта — предложение заключить договор на условиях ниже (статья 395 Гражданского кодекса Республики Казахстан).
+2.1. Это публичная оферта - предложение заключить договор на условиях ниже (статья 395 Гражданского кодекса Республики Казахстан).
 2.2. Вы принимаете оферту (акцепт), когда регистрируетесь на сайте и отмечаете согласие, входите через Google или оплачиваете подписку. С этого момента договор считается заключённым.
-2.3. Если вы не согласны с условиями — не пользуйтесь сайтом.
+2.3. Если вы не согласны с условиями - не пользуйтесь сайтом.
 
 3. Что мы предоставляем
 3.1. Доступ к материалам для самостоятельной подготовки к оценке знаний НЦНЭ: сборники вопросов, симулятор экзамена, разбор ошибок, статистика.
@@ -567,8 +567,8 @@ Object.assign(I18N.ru, {
 3.4. Пробные сборники и пробный симулятор доступны бесплатно, без регистрации.
 
 4. Подписка и цена
-4.1. Полный доступ (VIP) — 4 990 ₸ за 30 дней.
-4.2. Оплата — через Kaspi QR или переводом по реквизитам на странице «Подписка». Сумма к оплате указана там же: она может быть меньше цены на 1–99 ₸ — по этой сумме мы находим ваш платёж.
+4.1. Полный доступ (VIP) - 4 990 ₸ за 30 дней.
+4.2. Оплата - через Kaspi QR или переводом по реквизитам на странице «Подписка». Сумма к оплате указана там же: она может быть меньше цены на 1-99 ₸ - по этой сумме мы находим ваш платёж.
 4.3. После оплаты нажмите «Я оплатил». Администратор проверит платёж и откроет доступ на ваш аккаунт, обычно в течение суток. 30 дней отсчитываются с момента открытия доступа.
 4.4. Подписка не продлевается автоматически, и деньги не списываются без вашего участия.
 4.5. Мы можем менять цену. Новая цена не касается уже оплаченного срока.
@@ -581,17 +581,17 @@ Object.assign(I18N.ru, {
 5.5. Если аккаунт заблокирован за нарушение раздела 7, деньги за оставшийся срок не возвращаются.
 
 6. Аккаунт
-6.1. Один аккаунт — для одного человека. Одновременно аккаунт работает на одном устройстве: вход на новом устройстве завершает сеанс на прежнем.
+6.1. Один аккаунт - для одного человека. Одновременно аккаунт работает на одном устройстве: вход на новом устройстве завершает сеанс на прежнем.
 6.2. Вы отвечаете за сохранность пароля и за действия под вашим аккаунтом.
-6.3. Указывайте настоящий email — на него приходят письма для подтверждения и восстановления пароля.
+6.3. Указывайте настоящий email - на него приходят письма для подтверждения и восстановления пароля.
 
 7. Правила использования. Запрет на распространение вопросов
-7.1. Все вопросы, варианты ответов, пояснения и подборки сборников — результат труда команды Protocol75. Они предоставляются только для вашей личной подготовки.
+7.1. Все вопросы, варианты ответов, пояснения и подборки сборников - результат труда команды Protocol75. Они предоставляются только для вашей личной подготовки.
 7.2. Запрещено:
-— копировать, фотографировать, делать скриншоты и записывать экран с вопросами;
-— пересылать, публиковать или продавать вопросы в любом виде: в чатах, Telegram-каналах, соцсетях, файлах, на других сайтах;
-— передавать аккаунт или пароль другим людям, пользоваться одним аккаунтом вдвоём и более;
-— автоматически скачивать материалы, обходить защиту сайта, вмешиваться в его работу.
+- копировать, фотографировать, делать скриншоты и записывать экран с вопросами;
+- пересылать, публиковать или продавать вопросы в любом виде: в чатах, Telegram-каналах, соцсетях, файлах, на других сайтах;
+- передавать аккаунт или пароль другим людям, пользоваться одним аккаунтом вдвоём и более;
+- автоматически скачивать материалы, обходить защиту сайта, вмешиваться в его работу.
 7.3. На экранах с вопросами отображается водяной знак с идентификатором (ID) вашего аккаунта. По нему мы определяем, с какого аккаунта распространены материалы.
 7.4. За нарушение пункта 7.2 мы навсегда блокируем аккаунт нарушителя и все его другие аккаунты, без предупреждения и без возврата денег. Повторная регистрация заблокированного лица также блокируется.
 7.5. Мы вправе требовать возмещения убытков, причинённых распространением материалов, в порядке, установленном законодательством Республики Казахстан.
@@ -610,28 +610,28 @@ Object.assign(I18N.ru, {
 Редакция от 23.11.2026
 
 1. Кто обрабатывает данные
-Оператор персональных данных — Варшавский Даниил Андреевич, ИИН 061021551114 (самозанятый). Связь: Telegram @protocol_75, email akkty80@gmail.com.
+Оператор персональных данных - Варшавский Даниил Андреевич, ИИН 061021551114 (самозанятый). Связь: Telegram @protocol_75, email akkty80@gmail.com.
 Политика составлена в соответствии с Законом Республики Казахстан «О персональных данных и их защите».
 
 2. Какие данные мы собираем
-2.1. Аккаунт: email и имя. Если вы входите через Google — имя и email из Google-аккаунта. Пароль хранит Google Firebase в зашифрованном виде, мы его не видим.
+2.1. Аккаунт: email и имя. Если вы входите через Google - имя и email из Google-аккаунта. Пароль хранит Google Firebase в зашифрованном виде, мы его не видим.
 2.2. Служебные данные аккаунта: идентификатор (ID), дата регистрации, время входа и последней активности, отметка текущего устройства (время входа) для правила «одно устройство», роль, статус и срок подписки, отметка о блокировке.
 2.3. Обучение: какие сборники и симуляторы вы проходили, результаты и время прохождения.
-2.4. Оплата: email, сумма, статус и время заявки «Я оплатил». Данные карты и банковского счёта к нам не попадают — их обрабатывают Kaspi и банк.
+2.4. Оплата: email, сумма, статус и время заявки «Я оплатил». Данные карты и банковского счёта к нам не попадают - их обрабатывают Kaspi и банк.
 2.5. Обращения: жалобы на вопросы (текст жалобы, вопрос, email) и переписка с поддержкой.
 2.6. Технические данные: при входе Google Firebase обрабатывает IP-адрес и сведения о браузере для защиты аккаунтов. При загрузке шрифтов ваш браузер обращается к Google Fonts.
 2.7. В вашем браузере (не у нас): язык, тема, незаконченные сборники и симуляторы.
-2.8. Статистика посещений: сайт использует Google Analytics. Он получает обезличенные сведения — какие экраны вы открываете, начало и окончание тестов, регистрацию, нажатие «Я оплатил», жалобы на вопросы, а также тип устройства и браузера и примерный регион. Для этого в браузере сохраняются cookie Google Analytics. Email, имя и ID аккаунта в аналитику не передаются. Отключить cookie можно в настройках браузера. Рекламу и рекламные cookie мы не используем.
+2.8. Статистика посещений: сайт использует Google Analytics. Он получает обезличенные сведения - какие экраны вы открываете, начало и окончание тестов, регистрацию, нажатие «Я оплатил», жалобы на вопросы, а также тип устройства и браузера и примерный регион. Для этого в браузере сохраняются cookie Google Analytics. Email, имя и ID аккаунта в аналитику не передаются. Отключить cookie можно в настройках браузера. Рекламу и рекламные cookie мы не используем.
 
 3. Зачем
-— регистрация, вход и восстановление пароля;
-— открытие оплаченного доступа и учёт оплат;
-— статистика и «Мой прогресс»;
-— обезличенная статистика посещений, чтобы улучшать сайт;
-— соблюдение правила «один аккаунт — одно устройство»;
-— защита материалов: водяной знак с ID аккаунта на экранах с вопросами, поиск аккаунтов, распространивших материалы, и их блокировка (раздел 7 оферты);
-— ответы на обращения и исправление ошибок в вопросах;
-— выполнение требований законодательства, в том числе налогового.
+- регистрация, вход и восстановление пароля;
+- открытие оплаченного доступа и учёт оплат;
+- статистика и «Мой прогресс»;
+- обезличенная статистика посещений, чтобы улучшать сайт;
+- соблюдение правила «один аккаунт - одно устройство»;
+- защита материалов: водяной знак с ID аккаунта на экранах с вопросами, поиск аккаунтов, распространивших материалы, и их блокировка (раздел 7 оферты);
+- ответы на обращения и исправление ошибок в вопросах;
+- выполнение требований законодательства, в том числе налогового.
 
 4. Основания
 Согласие, которое вы даёте при регистрации (отметка «Я принимаю…») или при входе через Google, и исполнение договора-оферты.
@@ -641,9 +641,9 @@ Object.assign(I18N.ru, {
 5.2. Принимая эту политику, вы соглашаетесь на трансграничную передачу ваших персональных данных в объёме, нужном для работы сайта.
 
 6. Кто видит данные
-6.1. Администраторы Protocol75 — в объёме, нужном для работы сайта.
-6.2. Google — как поставщик хранения данных (Firebase) и статистики посещений (Google Analytics), по своим правилам защиты данных.
-6.3. Государственные органы — только в случаях, предусмотренных законом.
+6.1. Администраторы Protocol75 - в объёме, нужном для работы сайта.
+6.2. Google - как поставщик хранения данных (Firebase) и статистики посещений (Google Analytics), по своим правилам защиты данных.
+6.3. Государственные органы - только в случаях, предусмотренных законом.
 Мы не продаём данные и не передаём их другим лицам.
 
 7. Как долго храним
@@ -652,10 +652,10 @@ Object.assign(I18N.ru, {
 7.3. Сведения о блокировке за распространение материалов (ID, email, дата и причина) храним, чтобы не допустить повторной регистрации нарушителя.
 
 8. Ваши права
-Вы можете узнать, какие данные о вас хранятся, потребовать исправить или удалить их и отозвать согласие. Напишите в Telegram @protocol_75 или на akkty80@gmail.com — ответим в течение 3 рабочих дней. При отзыве согласия аккаунт удаляется, оплаченный доступ прекращается.
+Вы можете узнать, какие данные о вас хранятся, потребовать исправить или удалить их и отозвать согласие. Напишите в Telegram @protocol_75 или на akkty80@gmail.com - ответим в течение 3 рабочих дней. При отзыве согласия аккаунт удаляется, оплаченный доступ прекращается.
 
 9. Защита
-Доступ к данным ограничен правилами безопасности Firebase: каждый пользователь видит только свои данные, полный доступ — только у администраторов. Соединение с сайтом защищено (HTTPS).
+Доступ к данным ограничен правилами безопасности Firebase: каждый пользователь видит только свои данные, полный доступ - только у администраторов. Соединение с сайтом защищено (HTTPS).
 
 10. Изменения
 Новая редакция публикуется на сайте с датой. О существенных изменениях сообщим на сайте.`,
@@ -665,11 +665,11 @@ Object.assign(I18N.kk, {
 23.11.2026 жылғы редакция
 
 1. Біз кімбіз
-Орындаушы — Варшавский Даниил Андреевич, ЖСН 061021551114, өзін-өзі жұмыспен қамтығандарға арналған арнаулы салық режимін төлеуші (бұдан әрі — «Орындаушы», «біз»).
+Орындаушы - Варшавский Даниил Андреевич, ЖСН 061021551114, өзін-өзі жұмыспен қамтығандарға арналған арнаулы салық режимін төлеуші (бұдан әрі - «Орындаушы», «біз»).
 Сайт: protocol-75.surge.sh. Байланыс: Telegram @protocol_75, email akkty80@gmail.com.
 
 2. Бұл қандай шарт
-2.1. Бұл — жария оферта, яғни төмендегі шарттармен шарт жасасу туралы ұсыныс (Қазақстан Республикасы Азаматтық кодексінің 395-бабы).
+2.1. Бұл - жария оферта, яғни төмендегі шарттармен шарт жасасу туралы ұсыныс (Қазақстан Республикасы Азаматтық кодексінің 395-бабы).
 2.2. Сіз сайтта тіркеліп, келісіміңізді белгілегенде, Google арқылы кіргенде немесе жазылымды төлегенде офертаны қабылдайсыз (акцепт). Осы сәттен бастап шарт жасалды деп саналады.
 2.3. Шарттармен келіспесеңіз, сайтты пайдаланбаңыз.
 
@@ -680,8 +680,8 @@ Object.assign(I18N.kk, {
 3.4. Сынақ жинақтары мен сынақ симуляторы тегін, тіркелусіз қолжетімді.
 
 4. Жазылым және баға
-4.1. Толық қолжетімділік (VIP) — 30 күнге 4 990 ₸.
-4.2. Төлем — Kaspi QR арқылы немесе «Жазылым» бетіндегі деректемелер бойынша аударыммен. Төленетін сома сол жерде көрсетілген: ол бағадан 1–99 ₸-ге аз болуы мүмкін — осы сома бойынша төлеміңізді табамыз.
+4.1. Толық қолжетімділік (VIP) - 30 күнге 4 990 ₸.
+4.2. Төлем - Kaspi QR арқылы немесе «Жазылым» бетіндегі деректемелер бойынша аударыммен. Төленетін сома сол жерде көрсетілген: ол бағадан 1-99 ₸-ге аз болуы мүмкін - осы сома бойынша төлеміңізді табамыз.
 4.3. Төлегеннен кейін «Мен төледім» батырмасын басыңыз. Әкімші төлемді тексеріп, аккаунтыңызға қолжетімділікті ашады, әдетте бір тәулік ішінде. 30 күн қолжетімділік ашылған сәттен бастап есептеледі.
 4.4. Жазылым автоматты түрде ұзартылмайды, ақша сіздің қатысуыңызсыз шешілмейді.
 4.5. Бағаны өзгерте аламыз. Жаңа баға бұрын төленген мерзімге қолданылмайды.
@@ -694,17 +694,17 @@ Object.assign(I18N.kk, {
 5.5. Аккаунт 7-бөлімді бұзғаны үшін бұғатталса, қалған мерзім үшін ақша қайтарылмайды.
 
 6. Аккаунт
-6.1. Бір аккаунт — бір адамға. Аккаунт бір уақытта бір құрылғыда жұмыс істейді: жаңа құрылғыдан кірсеңіз, алдыңғы құрылғыдағы сеанс аяқталады.
+6.1. Бір аккаунт - бір адамға. Аккаунт бір уақытта бір құрылғыда жұмыс істейді: жаңа құрылғыдан кірсеңіз, алдыңғы құрылғыдағы сеанс аяқталады.
 6.2. Құпиясөздің сақталуына және аккаунтыңыздан жасалған әрекеттерге өзіңіз жауап бересіз.
-6.3. Нақты email көрсетіңіз — растау және құпиясөзді қалпына келтіру хаттары соған келеді.
+6.3. Нақты email көрсетіңіз - растау және құпиясөзді қалпына келтіру хаттары соған келеді.
 
 7. Пайдалану ережелері. Сұрақтарды таратуға тыйым
-7.1. Барлық сұрақтар, жауап нұсқалары, түсіндірмелер және жинақтар — Protocol75 командасының еңбегі. Олар тек сіздің жеке дайындығыңыз үшін беріледі.
+7.1. Барлық сұрақтар, жауап нұсқалары, түсіндірмелер және жинақтар - Protocol75 командасының еңбегі. Олар тек сіздің жеке дайындығыңыз үшін беріледі.
 7.2. Тыйым салынады:
-— сұрақтары бар экранды көшіруге, суретке түсіруге, скриншот жасауға және жазып алуға;
-— сұрақтарды кез келген түрде жіберуге, жариялауға немесе сатуға: чаттарда, Telegram-арналарда, әлеуметтік желілерде, файлдарда, басқа сайттарда;
-— аккаунтты немесе құпиясөзді басқа адамдарға беруге, бір аккаунтты екі не одан көп адам болып пайдалануға;
-— материалдарды автоматты түрде жүктеп алуға, сайттың қорғанысын айналып өтуге, оның жұмысына араласуға.
+- сұрақтары бар экранды көшіруге, суретке түсіруге, скриншот жасауға және жазып алуға;
+- сұрақтарды кез келген түрде жіберуге, жариялауға немесе сатуға: чаттарда, Telegram-арналарда, әлеуметтік желілерде, файлдарда, басқа сайттарда;
+- аккаунтты немесе құпиясөзді басқа адамдарға беруге, бір аккаунтты екі не одан көп адам болып пайдалануға;
+- материалдарды автоматты түрде жүктеп алуға, сайттың қорғанысын айналып өтуге, оның жұмысына араласуға.
 7.3. Сұрақтары бар экрандарда аккаунтыңыздың сәйкестендіргіші (ID) бар су таңбасы көрсетіледі. Ол арқылы материалдардың қай аккаунттан таратылғанын анықтаймыз.
 7.4. 7.2-тармақты бұзғаны үшін бұзушының аккаунтын және оның барлық басқа аккаунттарын ескертусіз және ақша қайтармай біржола бұғаттаймыз. Бұғатталған адамның қайта тіркелуі де бұғатталады.
 7.5. Материалдарды таратудан келтірілген залалды Қазақстан Республикасының заңнамасында белгіленген тәртіппен өтеуді талап етуге құқылымыз.
@@ -723,28 +723,28 @@ Object.assign(I18N.kk, {
 23.11.2026 жылғы редакция
 
 1. Деректерді кім өңдейді
-Дербес деректердің операторы — Варшавский Даниил Андреевич, ЖСН 061021551114 (өзін-өзі жұмыспен қамтыған). Байланыс: Telegram @protocol_75, email akkty80@gmail.com.
+Дербес деректердің операторы - Варшавский Даниил Андреевич, ЖСН 061021551114 (өзін-өзі жұмыспен қамтыған). Байланыс: Telegram @protocol_75, email akkty80@gmail.com.
 Саясат Қазақстан Республикасының «Дербес деректер және оларды қорғау туралы» Заңына сәйкес жасалған.
 
 2. Қандай деректер жинаймыз
-2.1. Аккаунт: email және аты. Google арқылы кірсеңіз — Google аккаунтындағы аты мен email. Құпиясөзді Google Firebase шифрланған түрде сақтайды, біз оны көрмейміз.
+2.1. Аккаунт: email және аты. Google арқылы кірсеңіз - Google аккаунтындағы аты мен email. Құпиясөзді Google Firebase шифрланған түрде сақтайды, біз оны көрмейміз.
 2.2. Аккаунттың қызметтік деректері: сәйкестендіргіш (ID), тіркелу күні, кіру және соңғы белсенділік уақыты, «бір құрылғы» ережесі үшін ағымдағы құрылғының белгісі (кіру уақыты), рөлі, жазылымның мәртебесі мен мерзімі, бұғаттау белгісі.
 2.3. Оқу: қандай жинақтар мен симуляторлардан өткеніңіз, нәтижелер мен өту уақыты.
-2.4. Төлем: «Мен төледім» өтінімінің email-і, сомасы, мәртебесі және уақыты. Карта мен банк шотының деректері бізге келмейді — оларды Kaspi мен банк өңдейді.
+2.4. Төлем: «Мен төледім» өтінімінің email-і, сомасы, мәртебесі және уақыты. Карта мен банк шотының деректері бізге келмейді - оларды Kaspi мен банк өңдейді.
 2.5. Өтініштер: сұрақтарға шағымдар (шағым мәтіні, сұрақ, email) және қолдау қызметімен хат алмасу.
 2.6. Техникалық деректер: кіру кезінде Google Firebase аккаунттарды қорғау үшін IP-мекенжайды және браузер туралы мәліметтерді өңдейді. Қаріптерді жүктегенде браузеріңіз Google Fonts-қа жүгінеді.
 2.7. Браузеріңізде (бізде емес): тіл, тақырып, аяқталмаған жинақтар мен симуляторлар.
-2.8. Келу статистикасы: сайт Google Analytics қолданады. Ол иесіздендірілген мәліметтерді алады — қандай экрандарды ашатыныңыз, тесттердің басталуы мен аяқталуы, тіркелу, «Мен төледім» батырмасын басу, сұрақтарға шағымдар, сондай-ақ құрылғы мен браузер түрі және шамамен аймақ. Бұл үшін браузерде Google Analytics cookie-лері сақталады. Email, аты және аккаунт ID-сі аналитикаға берілмейді. Cookie-лерді браузер баптауларында өшіруге болады. Жарнаманы және жарнамалық cookie-лерді пайдаланбаймыз.
+2.8. Келу статистикасы: сайт Google Analytics қолданады. Ол иесіздендірілген мәліметтерді алады - қандай экрандарды ашатыныңыз, тесттердің басталуы мен аяқталуы, тіркелу, «Мен төледім» батырмасын басу, сұрақтарға шағымдар, сондай-ақ құрылғы мен браузер түрі және шамамен аймақ. Бұл үшін браузерде Google Analytics cookie-лері сақталады. Email, аты және аккаунт ID-сі аналитикаға берілмейді. Cookie-лерді браузер баптауларында өшіруге болады. Жарнаманы және жарнамалық cookie-лерді пайдаланбаймыз.
 
 3. Не үшін
-— тіркелу, кіру және құпиясөзді қалпына келтіру;
-— төленген қолжетімділікті ашу және төлемдерді есепке алу;
-— статистика және «Менің прогресім»;
-— сайтты жақсарту үшін иесіздендірілген келу статистикасы;
-— «бір аккаунт — бір құрылғы» ережесін сақтау;
-— материалдарды қорғау: сұрақтары бар экрандардағы аккаунт ID-сі бар су таңбасы, материалдарды таратқан аккаунттарды табу және оларды бұғаттау (офертаның 7-бөлімі);
-— өтініштерге жауап беру және сұрақтардағы қателерді түзету;
-— заңнаманың, оның ішінде салық заңнамасының талаптарын орындау.
+- тіркелу, кіру және құпиясөзді қалпына келтіру;
+- төленген қолжетімділікті ашу және төлемдерді есепке алу;
+- статистика және «Менің прогресім»;
+- сайтты жақсарту үшін иесіздендірілген келу статистикасы;
+- «бір аккаунт - бір құрылғы» ережесін сақтау;
+- материалдарды қорғау: сұрақтары бар экрандардағы аккаунт ID-сі бар су таңбасы, материалдарды таратқан аккаунттарды табу және оларды бұғаттау (офертаның 7-бөлімі);
+- өтініштерге жауап беру және сұрақтардағы қателерді түзету;
+- заңнаманың, оның ішінде салық заңнамасының талаптарын орындау.
 
 4. Негіздер
 Тіркелу кезінде («Қабылдаймын» белгісі) немесе Google арқылы кіргенде беретін келісіміңіз және оферта-шартты орындау.
@@ -754,9 +754,9 @@ Object.assign(I18N.kk, {
 5.2. Осы саясатты қабылдай отырып, сіз дербес деректеріңізді сайттың жұмысына қажетті көлемде трансшекаралық беруге келісесіз.
 
 6. Деректерді кім көреді
-6.1. Protocol75 әкімшілері — сайттың жұмысына қажетті көлемде.
-6.2. Google — деректерді сақтау (Firebase) және келу статистикасы (Google Analytics) қызметтерін жеткізуші ретінде, өзінің деректерді қорғау ережелері бойынша.
-6.3. Мемлекеттік органдар — тек заңда көзделген жағдайларда.
+6.1. Protocol75 әкімшілері - сайттың жұмысына қажетті көлемде.
+6.2. Google - деректерді сақтау (Firebase) және келу статистикасы (Google Analytics) қызметтерін жеткізуші ретінде, өзінің деректерді қорғау ережелері бойынша.
+6.3. Мемлекеттік органдар - тек заңда көзделген жағдайларда.
 Біз деректерді сатпаймыз және басқа тұлғаларға бермейміз.
 
 7. Қанша уақыт сақтаймыз
@@ -765,7 +765,7 @@ Object.assign(I18N.kk, {
 7.3. Материалдарды таратқаны үшін бұғаттау туралы мәліметтерді (ID, email, күні мен себебі) бұзушының қайта тіркелуіне жол бермеу үшін сақтаймыз.
 
 8. Сіздің құқықтарыңыз
-Сіз өзіңіз туралы қандай деректер сақталатынын біле аласыз, оларды түзетуді немесе жоюды талап ете аласыз және келісіміңізді кері қайтарып ала аласыз. Telegram @protocol_75 немесе akkty80@gmail.com мекенжайына жазыңыз — 3 жұмыс күні ішінде жауап береміз. Келісім кері қайтарылғанда аккаунт жойылады, төленген қолжетімділік тоқтатылады.
+Сіз өзіңіз туралы қандай деректер сақталатынын біле аласыз, оларды түзетуді немесе жоюды талап ете аласыз және келісіміңізді кері қайтарып ала аласыз. Telegram @protocol_75 немесе akkty80@gmail.com мекенжайына жазыңыз - 3 жұмыс күні ішінде жауап береміз. Келісім кері қайтарылғанда аккаунт жойылады, төленген қолжетімділік тоқтатылады.
 
 9. Қорғау
 Деректерге қолжетімділік Firebase қауіпсіздік ережелерімен шектелген: әр пайдаланушы тек өз деректерін көреді, толық қолжетімділік тек әкімшілерде. Сайтпен байланыс қорғалған (HTTPS).
@@ -782,7 +782,7 @@ The provider is Daniil Andreyevich Varshavsky, IIN 061021551114, a self-employed
 Site: protocol-75.surge.sh. Contact: Telegram @protocol_75, email akkty80@gmail.com.
 
 2. What this agreement is
-2.1. This is a public offer — a proposal to conclude an agreement on the terms below (Article 395 of the Civil Code of the Republic of Kazakhstan).
+2.1. This is a public offer - a proposal to conclude an agreement on the terms below (Article 395 of the Civil Code of the Republic of Kazakhstan).
 2.2. You accept the offer when you register on the site and tick the consent box, sign in with Google or pay for a subscription. From that moment the agreement is concluded.
 2.3. If you do not agree with the terms, do not use the site.
 
@@ -794,7 +794,7 @@ Site: protocol-75.surge.sh. Contact: Telegram @protocol_75, email akkty80@gmail.
 
 4. Subscription and price
 4.1. Full access (VIP) costs 4,990 ₸ for 30 days.
-4.2. You pay by Kaspi QR or by bank transfer using the details on the "Subscription" page. The amount to pay is shown there: it may be 1–99 ₸ less than the price — this is how we find your payment.
+4.2. You pay by Kaspi QR or by bank transfer using the details on the "Subscription" page. The amount to pay is shown there: it may be 1-99 ₸ less than the price - this is how we find your payment.
 4.3. After paying, press "I have paid". An administrator checks the payment and opens access for your account, usually within a day. The 30 days start when access is opened.
 4.4. The subscription does not renew automatically, and no money is charged without your action.
 4.5. We may change the price. A new price does not affect a period you have already paid for.
@@ -809,15 +809,15 @@ Site: protocol-75.surge.sh. Contact: Telegram @protocol_75, email akkty80@gmail.
 6. Account
 6.1. One account is for one person. An account works on one device at a time: signing in on a new device ends the session on the previous one.
 6.2. You are responsible for keeping your password safe and for actions under your account.
-6.3. Use a real email — confirmation and password reset emails are sent to it.
+6.3. Use a real email - confirmation and password reset emails are sent to it.
 
 7. Rules of use. Ban on distributing questions
 7.1. All questions, answer options, explanations and question sets are the work of the Protocol75 team. They are provided only for your personal preparation.
 7.2. It is prohibited to:
-— copy, photograph, screenshot or record the screen with questions;
-— forward, publish or sell questions in any form: in chats, Telegram channels, social networks, files or on other sites;
-— give your account or password to others, or share one account between two or more people;
-— download materials automatically, bypass the site's protection or interfere with its operation.
+- copy, photograph, screenshot or record the screen with questions;
+- forward, publish or sell questions in any form: in chats, Telegram channels, social networks, files or on other sites;
+- give your account or password to others, or share one account between two or more people;
+- download materials automatically, bypass the site's protection or interfere with its operation.
 7.3. Screens with questions show a watermark with your account identifier (ID). We use it to identify the account from which materials were distributed.
 7.4. For violating clause 7.2 we permanently block the violator's account and all of their other accounts, without warning and without a refund. New registrations by a blocked person are also blocked.
 7.5. We may claim compensation for losses caused by distributing the materials, as provided by the law of the Republic of Kazakhstan.
@@ -840,24 +840,24 @@ The personal data operator is Daniil Andreyevich Varshavsky, IIN 061021551114 (s
 This policy follows the Law of the Republic of Kazakhstan "On Personal Data and Their Protection".
 
 2. What data we collect
-2.1. Account: email and name. If you sign in with Google — the name and email from your Google account. Your password is stored encrypted by Google Firebase; we never see it.
+2.1. Account: email and name. If you sign in with Google - the name and email from your Google account. Your password is stored encrypted by Google Firebase; we never see it.
 2.2. Account service data: identifier (ID), registration date, sign-in and last activity time, current device marker (sign-in time) for the one-device rule, role, subscription status and period, block status.
 2.3. Learning: which sets and simulators you took, results and completion time.
-2.4. Payment: email, amount, status and time of the "I have paid" request. Card and bank account details never reach us — they are processed by Kaspi and the bank.
+2.4. Payment: email, amount, status and time of the "I have paid" request. Card and bank account details never reach us - they are processed by Kaspi and the bank.
 2.5. Requests: question reports (report text, question, email) and correspondence with support.
 2.6. Technical data: when you sign in, Google Firebase processes your IP address and browser details to protect accounts. When fonts load, your browser contacts Google Fonts.
 2.7. In your browser (not with us): language, theme, unfinished sets and simulators.
-2.8. Visit statistics: the site uses Google Analytics. It receives non-identifying information — which screens you open, test starts and finishes, sign-ups, "I have paid" clicks, question reports, plus device and browser type and approximate region. Google Analytics cookies are stored in your browser for this. Your email, name and account ID are not sent to analytics. You can turn off cookies in your browser settings. We do not use ads or advertising cookies.
+2.8. Visit statistics: the site uses Google Analytics. It receives non-identifying information - which screens you open, test starts and finishes, sign-ups, "I have paid" clicks, question reports, plus device and browser type and approximate region. Google Analytics cookies are stored in your browser for this. Your email, name and account ID are not sent to analytics. You can turn off cookies in your browser settings. We do not use ads or advertising cookies.
 
 3. Why
-— registration, sign-in and password recovery;
-— opening paid access and recording payments;
-— statistics and "My progress";
-— non-identifying visit statistics to improve the site;
-— enforcing the one-account-one-device rule;
-— protecting materials: a watermark with the account ID on screens with questions, finding accounts that distributed materials, and blocking them (section 7 of the offer);
-— answering requests and fixing errors in questions;
-— meeting legal requirements, including tax law.
+- registration, sign-in and password recovery;
+- opening paid access and recording payments;
+- statistics and "My progress";
+- non-identifying visit statistics to improve the site;
+- enforcing the one-account-one-device rule;
+- protecting materials: a watermark with the account ID on screens with questions, finding accounts that distributed materials, and blocking them (section 7 of the offer);
+- answering requests and fixing errors in questions;
+- meeting legal requirements, including tax law.
 
 4. Legal basis
 The consent you give when registering (the "I accept…" box) or signing in with Google, and performance of the offer agreement.
@@ -867,9 +867,9 @@ The consent you give when registering (the "I accept…" box) or signing in with
 5.2. By accepting this policy, you consent to the cross-border transfer of your personal data to the extent needed for the site to work.
 
 6. Who can see the data
-6.1. Protocol75 administrators — to the extent needed for the site to work.
-6.2. Google — as the provider of data storage (Firebase) and visit statistics (Google Analytics), under its own data protection rules.
-6.3. Government authorities — only where required by law.
+6.1. Protocol75 administrators - to the extent needed for the site to work.
+6.2. Google - as the provider of data storage (Firebase) and visit statistics (Google Analytics), under its own data protection rules.
+6.3. Government authorities - only where required by law.
 We do not sell data or share it with anyone else.
 
 7. How long we keep it
@@ -878,7 +878,7 @@ We do not sell data or share it with anyone else.
 7.3. Records of blocks for distributing materials (ID, email, date and reason) are kept to prevent the violator from registering again.
 
 8. Your rights
-You may find out what data we hold about you, ask us to correct or delete it, and withdraw your consent. Write to Telegram @protocol_75 or akkty80@gmail.com — we reply within 3 business days. If you withdraw consent, the account is deleted and paid access ends.
+You may find out what data we hold about you, ask us to correct or delete it, and withdraw your consent. Write to Telegram @protocol_75 or akkty80@gmail.com - we reply within 3 business days. If you withdraw consent, the account is deleted and paid access ends.
 
 9. Security
 Access to data is limited by Firebase security rules: each user sees only their own data, and only administrators have full access. The connection to the site is protected (HTTPS).
@@ -1209,7 +1209,7 @@ Object.assign(I18N.ru, {
   authConsentOffer: "условия оферты", authConsentMiddle: " и ", authConsentPrivacy: "политику конфиденциальности",
   authConsentSuffixReg: ", в том числе согласие на обработку и трансграничную передачу персональных данных.", authConsentSuffixLogin: ".",
   authConsentRequired: "Отметьте, что принимаете условия оферты и политику конфиденциальности.",
-  testCopyNotice: "Вопросы — только для личной подготовки. Копировать и распространять их запрещено: аккаунт блокируется навсегда (оферта, раздел 7).",
+  testCopyNotice: "Вопросы - только для личной подготовки. Копировать и распространять их запрещено: аккаунт блокируется навсегда (оферта, раздел 7).",
 });
 Object.assign(I18N.kk, {
   authConsentPrefixReg: "", authConsentPrefixLogin: "Жалғастыра отырып, сіз ",
