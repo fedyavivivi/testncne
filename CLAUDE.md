@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**New chat? Read `docs/HANDOFF.md` first:** current state, pending tasks, how the owner works, deploy and backup steps, Windows quirks.
+
 Protocol75 (formerly MedAccred) is a site that helps 3rd-year medical students prepare for the НЦНЭ exam. The README, CHANGELOG, code comments and UI text are all in Russian. Keep new comments and changelog entries in Russian to match. The UI has three locales: `ru`, `kk` (Kazakh) and `en`.
 
 **Deployment model:** the site is a static Vite build that the user deploys with `npm run build && cd dist && surge`. All data and auth live in **Firebase** (Authentication + Firestore). There is no server of ours in production. Security comes only from `firestore.rules`, so anything enforced only in the browser can be bypassed.
@@ -54,7 +56,7 @@ Firebase setup for a new project is in `FIREBASE.md`. That covers creating the p
 - **Access rules** (`firestore.rules`):
   - Free collections, and collections flagged `inFreeBundle`, can be read by anyone. Paid questions need VIP or admin.
   - Users may only touch whitelisted fields of their own profile and cannot change their own role or VIP.
-  - Admin = `role == 'admin'` on the profile, or a bootstrap email whose profile doesn't have `adminRevoked: true`. Any admin can promote or demote anyone else, bootstrap admins included (`setRole` writes `role` + `adminRevoked`). Nobody can change their own role.
+  - Admin = `role == 'admin'` on the profile only (bootstrap emails just skip email verification). Any admin can promote or demote anyone else (`setRole` writes `role` + `adminRevoked`). Nobody can change their own role.
   - After any bundle change, `syncFreeBundleFlags()` recomputes `inFreeBundle`.
 - **Never bundle `src/data/seed/seed.json` into the client.** It holds every paid question, and `dist/` is public. The admin uploads it through a file input (Admin → Сборники, shown only when the DB is empty).
 - New collections for a non-empty DB go through Admin → Сборники → «Добавить сборники из файла» (`importCollectionsFile` in `src/features/admin/data.ts`). The file is `{ format: 'protocol75-collections', importId, title, collections: [{ questions }] }` with kk+ru in each question. It is built from Word files (parse the docx XML, match RU and KZ by order in the file — question numbers can repeat). Such files live in `src/data/seed/collections-*.json`, are gitignored and never bundled. `importId` blocks loading the same file twice.
