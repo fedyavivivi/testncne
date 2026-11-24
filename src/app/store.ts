@@ -109,6 +109,8 @@ export interface AppState {
   examTimerId: ReturnType<typeof setInterval> | null;
   /** Вопросы текущего теста «Повторить мои ошибки» (отдельно от state.questions, чтобы не путать со сборниками). */
   mistakesQuestions: Question[];
+  /** Откуда вопросы теста-списка (testMode 'mistakes'): «Мои ошибки» или «Мои закладки». */
+  listSource: 'mistakes' | 'bookmarks';
 }
 
 export const LOCALE_KEY = 'medaccred_locale';
@@ -149,6 +151,7 @@ export const state: AppState = {
   examEndsAt: null,
   examTimerId: null,
   mistakesQuestions: [],
+  listSource: 'mistakes',
 };
 
 // Старые данные из первой версии (всё лежало в браузере) больше не нужны — удаляем, чтобы не занимали место.

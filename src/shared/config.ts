@@ -53,3 +53,13 @@ export function formatPriceKzt(amount: number = SUBSCRIPTION_PRICE_KZT): string 
   // 4990 -> «4 990 ₸» (неразрывный пробел между разрядами)
   return `${String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0')}\u00A0₸`;
 }
+
+// Дата основной сессии НЦНЭ для отсчёта «До экзамена N дней» на главной (блок «Продолжить подготовку»).
+// НЦНЭ проводит оценку 3 курса один раз в год, в июне; точную дату публикует за месяц — поменяйте здесь.
+export const EXAM_DATE_ISO = '2027-06-01';
+
+/** Сколько полных дней до экзамена (0 — сегодня или уже прошёл). */
+export function daysUntilExam(now = Date.now(), iso = EXAM_DATE_ISO): number {
+  const d = new Date(`${iso}T00:00:00`).getTime();
+  return Math.max(0, Math.ceil((d - now) / 86_400_000));
+}

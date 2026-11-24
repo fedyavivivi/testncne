@@ -214,8 +214,35 @@ describe('свой профиль: роль и VIP себе не поменят�
     await assertSucceeds(setDoc(userDoc(as(NEW), NEW.uid), base));
   });
 
-  it('нельзя удалить свой профиль', async () => {
-    await assertFails(deleteDoc(userDoc(as(STUDENT), STUDENT.uid)));
+  it('закладки и заметки: можно в своих пределах, больше 300 / 200 — нельзя', async () => {
+    const db = as(STUDENT);
+    await assertSucceeds(updateDoc(userDoc(db, STUDENT.uid), { bookmarks: ['free/q1', 'paid/q1'] }));
+    await assertSucceeds(updateDoc(userDoc(db, STUDENT.uid), { notes: { 'free/q1': 'запомнить' } }));
+    await assertFails(updateDoc(userDoc(db, STUDENT.uid), { bookmarks: Array.from({ length: 301 }, (_, i) => `free/q${i}`) }));
+    await assertFails(updateDoc(userDoc(db, STUDENT.uid), { bookmarks: 'free/q1' }));
+    const notes = Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`free/q${i}`, 'x']));
+    await assertFails(updateDoc(userDoc(db, STUDENT.uid), { notes }));
+    await assertFails(updateDoc(userDoc(db, STUDENT.uid), { notes: 'текст' }));
+    // чужие закладки не тронуть
+    await assertFails(updateDoc(userDoc(as(OTHER), STUDENT.uid), { bookmarks: [] }));
+  });
+
+  it('свой профиль можно удалить («Удалить аккаунт»), забаненному и админу — нельзя', async () => {
+    await assertSucceeds(deleteDoc(userDoc(as(STUDENT), STUDENT.uid)));
+    await assertFails(deleteDoc(userDoc(as(BANNED), BANNED.uid)));
+    await assertFails(deleteDoc(userDoc(as(ADMIN), ADMIN.uid)));
+  });
+
+  it('свои результаты можно удалить, чужие — нельзя', async () => {
+    let mine = '';
+    let theirs = '';
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      mine = (await addDoc(collection(db, 'attempts'), { userId: STUDENT.uid, kind: 'collection', targetId: 'free', correct: 1, total: 1, createdAt: 1 })).id;
+      theirs = (await addDoc(collection(db, 'attempts'), { userId: OTHER.uid, kind: 'collection', targetId: 'free', correct: 1, total: 1, createdAt: 1 })).id;
+    });
+    await assertFails(deleteDoc(doc(as(STUDENT), 'attempts', theirs)));
+    await assertSucceeds(deleteDoc(doc(as(STUDENT), 'attempts', mine)));
   });
 });
 

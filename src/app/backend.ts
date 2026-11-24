@@ -13,15 +13,16 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   signOut, sendPasswordResetEmail, sendEmailVerification, updatePassword, reauthenticateWithCredential, EmailAuthProvider,
-  GoogleAuthProvider, signInWithPopup,
+  GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, deleteUser,
   type Auth, type User,
 } from 'firebase/auth';
 import {
   getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy, where,
-  addDoc, increment, onSnapshot, serverTimestamp, type Firestore, type Unsubscribe, type DocumentData,
+  addDoc, increment, onSnapshot, serverTimestamp, writeBatch, type Firestore, type Unsubscribe, type DocumentData,
 } from 'firebase/firestore';
 import { firebaseConfig, BOOTSTRAP_ADMINS } from '../firebase.config.js';
 import type { Collection, ExamBundle, Question } from './store.js';
+import { parseNotes } from '../shared/bookmarks.js';
 
 export class BackendError extends Error {
   constructor(
@@ -132,6 +133,10 @@ export interface ServerUser {
   vipActive: boolean;
   /** Вопросы с неверным ответом («сборник/вопрос», свежие первыми) — для «Повторить мои ошибки». */
   mistakes: string[];
+  /** Закладки («сборник/вопрос», свежие первыми) — тест «Мои закладки». */
+  bookmarks: string[];
+  /** Заметки к вопросам: { «сборник/вопрос»: текст }. */
+  notes: Record<string, string>;
 }
 
 export const isBootstrapAdmin = (email: string | null | undefined): boolean =>
@@ -151,6 +156,8 @@ export function toServerUser(uid: string, d: DocumentData): ServerUser {
     vipUntil,
     vipActive: role === 'admin' || vipUntil > Date.now(),
     mistakes: Array.isArray(d.mistakes) ? d.mistakes.filter((m: unknown): m is string => typeof m === 'string') : [],
+    bookmarks: Array.isArray(d.bookmarks) ? d.bookmarks.filter((m: unknown): m is string => typeof m === 'string') : [],
+    notes: parseNotes(d.notes),
   };
 }
 
@@ -691,4 +698,59 @@ export async function submitQuestionReport(input: { qid: string; kind: ReportKin
   } catch (e) {
     throw e instanceof BackendError ? e : toBackendError(e);
   }
+}
+
+/** Сохранить закладки и/или заметки: одна запись в профиль. */
+export async function saveMarks(patch: { bookmarks?: string[]; notes?: Record<string, string> }): Promise<void> {
+  const { db, auth } = fb();
+  const uid = auth.currentUser?.uid;
+  if (!uid) return;
+  try {
+    await updateDoc(doc(db, 'users', uid), patch);
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}
+
+/**
+ * Удалить свой аккаунт: результаты тестов, профиль (с закладками, заметками, ошибками) и аккаунт входа.
+ * Перед удалением — повторный вход: пароль (вход по email) или окно Google. Заявки на оплату остаются
+ * (их требует налоговый учёт), как и сказано в политике конфиденциальности.
+ */
+export async function deleteMyAccount(password: string): Promise<void> {
+  const { db, auth } = fb();
+  const user = auth.currentUser;
+  if (!user) throw new BackendError('login_required', 'Войдите в аккаунт');
+  const google = user.providerData.some((p) => p.providerId === 'google.com');
+  try {
+    if (google) await reauthenticateWithPopup(user, new GoogleAuthProvider());
+    else await reauthenticateWithCredential(user, EmailAuthProvider.credential(String(user.email), password));
+  } catch (e) {
+    const err = toBackendError(e);
+    if (err.code === 'wrong_credentials') throw new BackendError('wrong_password', 'Неверный пароль');
+    throw err;
+  }
+  // Профиль сейчас исчезнет: без этого подписка на него сама выкинула бы из аккаунта раньше, чем он удалён.
+  stopProfileWatch();
+  try {
+    const attempts = await getDocs(query(collection(db, 'attempts'), where('userId', '==', user.uid)));
+    for (let i = 0; i < attempts.docs.length; i += 400) {
+      const b = writeBatch(db);
+      attempts.docs.slice(i, i + 400).forEach((d) => b.delete(d.ref));
+      await b.commit();
+    }
+    const b = writeBatch(db);
+    b.delete(doc(db, 'users', user.uid));
+    await b.commit();
+    await deleteUser(user);
+  } catch (e) {
+    throw toBackendError(e);
+  }
+}
+
+/** Как вошёл текущий пользователь: через Google или по паролю (null — не вошёл). */
+export function currentSignInMethod(): 'google' | 'password' | null {
+  const user = fb().auth.currentUser;
+  if (!user) return null;
+  return user.providerData.some((p) => p.providerId === 'google.com') ? 'google' : 'password';
 }

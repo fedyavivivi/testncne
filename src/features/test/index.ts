@@ -10,6 +10,7 @@ import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { updateExamTimer } from '../exam/index.js';
 import { askConfirm, askChoice } from '../../components/layout/shell.js';
 import { saveCollectionProgress, clearCollectionProgress, saveExamProgress } from '../../app/progress.js';
+import { isBookmarked, noteFor, editNote, flushNotes, toggleBookmarkFor } from '../../app/marks.js';
 
 export function selectAnswer(optIdx: number): void {
   state.answers[state.currentQuestionIndex] = optIdx;
@@ -121,7 +122,7 @@ export async function handleExitTest(target?: ScreenId): Promise<void> {
   if (state.testMode === 'mistakes') {
     const answered = getActiveTestQuestions().filter((_, i) => state.answers[i] !== null && state.answers[i] !== undefined).length;
     if (answered > 0) {
-      const ok = await askConfirm({ title: t('exitSaveTitle'), body: x('mistakesExitConfirm'), okLabel: x('testExit'), cancelLabel: t('exitSaveStay') });
+      const ok = await askConfirm({ title: t('exitSaveTitle'), body: x(state.listSource === 'bookmarks' ? 'bookmarksExitConfirm' : 'mistakesExitConfirm'), okLabel: x('testExit'), cancelLabel: t('exitSaveStay') });
       if (!ok || state.currentScreen !== 'test') return;
     }
     void navigateTo(target ?? 'profile');
@@ -149,7 +150,8 @@ export async function handleExitTest(target?: ScreenId): Promise<void> {
 export function restartTest(): void {
   // «Повторить мои ошибки» ещё раз — заново собираем тест из обновлённого списка ошибок.
   if (state.testMode === 'mistakes') {
-    void import('../mistakes/index.js').then((m) => m.startMistakesTest('resultMistakesNotice'));
+    const bookmarks = state.listSource === 'bookmarks';
+    void import('../mistakes/index.js').then((m) => (bookmarks ? m.startBookmarksTest('resultMistakesNotice') : m.startMistakesTest('resultMistakesNotice')));
     return;
   }
   // «Пройти ещё раз» — новая попытка, старый сохранённый прогресс больше не нужен.
@@ -273,6 +275,7 @@ export function renderTestScreen(): void {
   if (reportBtn) reportBtn.dataset.qid = String(question.id);
   const reportText = document.getElementById('testReportText');
   if (reportText) reportText.textContent = x('reportBtn');
+  renderMarks(String(question.id));
 
   const imgWrap = document.getElementById('testQuestionImageWrap');
   const imgEl = document.getElementById('testQuestionImage') as HTMLImageElement | null;
@@ -312,4 +315,61 @@ export function renderTestScreen(): void {
   if (warnEl2) warnEl2.classList.add('hidden');
   const nextBtn = document.getElementById('testNextBtn');
   if (nextBtn) nextBtn.textContent = idx === total - 1 ? t('finish') : t('next');
+}
+
+// ---------- закладка и заметка к текущему вопросу (только для вошедших) ----------
+let marksQid = '';
+let noteWired = false;
+
+function renderMarks(qid: string): void {
+  const logged = state.isAuthenticated;
+  const btn = document.getElementById('testBookmarkBtn');
+  const wrap = document.getElementById('testNoteWrap') as HTMLDetailsElement | null;
+  btn?.classList.toggle('hidden', !logged);
+  wrap?.classList.toggle('hidden', !logged);
+  if (!logged) return;
+  const on = isBookmarked(qid);
+  if (btn) {
+    btn.dataset.qid = qid;
+    btn.setAttribute('aria-pressed', String(on));
+  }
+  const btnText = document.getElementById('testBookmarkText');
+  if (btnText) btnText.textContent = x(on ? 'bookmarkOn' : 'bookmarkAdd');
+  const summary = document.getElementById('testNoteSummary');
+  if (summary) summary.textContent = x('noteTitle');
+  const ta = document.getElementById('testNote') as HTMLTextAreaElement | null;
+  // Новый вопрос — показать его заметку. Тот же вопрос (выбрали ответ) — не трогать то, что сейчас набирают.
+  if (ta && marksQid !== qid) {
+    flushNotes();
+    ta.value = noteFor(qid);
+    ta.dataset.qid = qid;
+    ta.placeholder = x('notePlaceholder');
+    if (wrap) wrap.open = Boolean(ta.value);
+    const hint = document.getElementById('testNoteHint');
+    if (hint) hint.textContent = x('noteHint');
+  }
+  wrap?.classList.toggle('has-note', Boolean(noteFor(qid)));
+  marksQid = qid;
+  wireNote();
+}
+
+function wireNote(): void {
+  if (noteWired) return;
+  const ta = document.getElementById('testNote') as HTMLTextAreaElement | null;
+  if (!ta) return;
+  noteWired = true;
+  ta.addEventListener('input', () => {
+    const ok = editNote(ta.dataset.qid || '', ta.value);
+    const hint = document.getElementById('testNoteHint');
+    if (hint) hint.textContent = x(ok ? 'noteHint' : 'noteFull');
+    document.getElementById('testNoteWrap')?.classList.toggle('has-note', Boolean(ta.value.trim()));
+  });
+  ta.addEventListener('blur', flushNotes);
+}
+
+/** Кнопка «В закладки» / «В закладках». */
+export function toggleBookmark(qid: string): void {
+  if (!qid) return;
+  toggleBookmarkFor(qid);
+  renderMarks(qid);
 }

@@ -10,7 +10,17 @@ import { getSpecialtyCollections } from '../../shared/examRules.js';
 import {
   loadMyAttempts, cachedAttempts, collectionStat, ratio, trackSummary, PASS_RATIO, type AttemptRecord, type CollectionStat,
 } from '../../app/stats.js';
-import { availableMistakes, mistakesButton } from '../mistakes/index.js';
+import { availableMistakes, mistakesButton, availableBookmarks, bookmarksButton } from '../mistakes/index.js';
+import { currentSignInMethod, deleteMyAccount, BackendError } from '../../app/backend.js';
+import { errorText } from '../../app/session.js';
+import { navigateTo } from '../../app/router.js';
+import { askConfirm, openInfoModal } from '../../components/layout/shell.js';
+import { isStandalone, canPromptInstall, isIOS, onInstallChange } from '../../app/pwa.js';
+
+// Браузер разрешил установку, пока открыт профиль, — показать кнопку «Установить».
+onInstallChange(() => {
+  if (state.currentScreen === 'profile') renderProfileScreen();
+});
 
 /** x() с подстановкой {переменных}. */
 function xf(key: string, vars: Record<string, string | number>): string {
@@ -143,7 +153,7 @@ function draw(attempts: AttemptRecord[]): void {
       }
     </section>`;
 
-  setRoot(`<div class="space-y-6 pf-appear">${rulesNote()}${tracks}${mistakes}${table}${recent}</div>`);
+  setRoot(`<div class="space-y-6 pf-appear">${rulesNote()}${tracks}${mistakes}${bookmarksPanel()}${table}${recent}${installPanel()}${accountPanel()}</div>`);
 }
 
 function targetTitle(a: AttemptRecord): string {
@@ -249,3 +259,99 @@ function resultChart(all: AttemptRecord[], label: string): string {
 }
 
 export { xf };
+
+// ---------- закладки ----------
+function bookmarksPanel(): string {
+  const n = availableBookmarks().length;
+  const notes = Object.keys(state.currentUser?.notes || {}).length;
+  return `<section class="pf-panel space-y-3">
+      <div>
+        <h2 class="pf-h2">${escapeHtml(x('bookmarksTitle'))}</h2>
+        <p class="pf-sub max-w-[65ch]">${escapeHtml(n ? xf('bookmarksSub', { n, notes }) : x('bookmarksNoneYet'))}</p>
+      </div>
+      ${n ? `<div class="flex flex-wrap items-center gap-2">${bookmarksButton('pfBookmarksNotice', true)}</div>` : ''}
+      <p id="pfBookmarksNotice" class="hidden text-[13px] text-[color:var(--text-muted)]" role="status"></p>
+    </section>`;
+}
+
+// ---------- приложение на телефон ----------
+function installPanel(): string {
+  if (isStandalone()) return '';
+  const text = canPromptInstall() ? x('installSub') : x(isIOS() ? 'installHowIos' : 'installSubManual');
+  return `<section class="pf-panel space-y-3">
+      <div>
+        <h2 class="pf-h2">${escapeHtml(x('installTitle'))}</h2>
+        <p class="pf-sub max-w-[65ch]">${escapeHtml(text)}</p>
+      </div>
+      ${canPromptInstall() ? `<button type="button" data-action="install-app" class="btn-primary-classic">${escapeHtml(x('installBtn'))}</button>` : ''}
+    </section>`;
+}
+
+// ---------- удаление аккаунта ----------
+function accountPanel(): string {
+  const admin = state.currentUser?.role === 'admin';
+  const google = currentSignInMethod() === 'google';
+  return `<section class="pf-panel pf-danger space-y-3">
+      <div>
+        <h2 class="pf-h2">${escapeHtml(x('accountDeleteTitle'))}</h2>
+        <p class="pf-sub max-w-[65ch]">${escapeHtml(x(admin ? 'accountDeleteAdmin' : 'accountDeleteSub'))}</p>
+      </div>
+      ${admin ? '' : `<div class="flex flex-wrap items-center gap-2">
+        ${google ? '' : `<input id="deletePassword" type="password" autocomplete="current-password" class="classic-input" placeholder="${escapeHtml(x('accountDeletePassword'))}" aria-label="${escapeHtml(x('accountDeletePassword'))}" />`}
+        <button type="button" data-action="delete-account" class="btn-classic pf-danger-btn">${escapeHtml(x('accountDeleteBtn'))}</button>
+      </div>`}
+      <p id="accountDeleteNotice" class="hidden text-[13px] text-[color:var(--text-muted)]" role="status"></p>
+    </section>`;
+}
+
+let deleting = false;
+
+/** «Удалить аккаунт»: подтверждение → повторный вход (пароль или Google) → удаление → на главную. */
+export async function deleteAccount(): Promise<void> {
+  if (deleting || !state.isAuthenticated) return;
+  const notice = document.getElementById('accountDeleteNotice');
+  const show = (text: string) => {
+    if (!notice) return;
+    notice.textContent = text;
+    notice.classList.toggle('hidden', !text);
+  };
+  const google = currentSignInMethod() === 'google';
+  const password = (document.getElementById('deletePassword') as HTMLInputElement | null)?.value || '';
+  if (!google && !password) {
+    show(x('accountDeleteNeedPassword'));
+    return;
+  }
+  const ok = await askConfirm({
+    title: x('accountDeleteConfirmTitle'),
+    body: x('accountDeleteConfirmBody'),
+    okLabel: x('accountDeleteBtn'),
+    cancelLabel: t('confirmCancel'),
+  });
+  if (!ok) return;
+  deleting = true;
+  show(x('accountDeleting'));
+  const uid = state.currentUser?.id || '';
+  try {
+    await deleteMyAccount(password);
+  } catch (e) {
+    const code = e instanceof BackendError ? e.code : '';
+    show(code === 'wrong_password' ? x('accountDeleteWrongPassword') : code === 'cancelled' ? '' : errorText(e));
+    deleting = false;
+    return;
+  }
+  // Прогресс этого аккаунта, сохранённый в браузере, тоже убираем.
+  try {
+    for (const k of Object.keys(localStorage)) if (uid && k.includes(uid)) localStorage.removeItem(k);
+  } catch {
+    /* ignore */
+  }
+  const { resetLocalSession } = await import('../auth/index.js');
+  resetLocalSession();
+  deleting = false;
+  await navigateTo('landing', false);
+  openInfoModal('deleted');
+  const tt = document.getElementById('infoModalTitle');
+  if (tt) tt.textContent = x('accountDeletedTitle');
+  const bb = document.getElementById('infoModalBody');
+  if (bb) bb.textContent = x('accountDeletedBody');
+}

@@ -1,4 +1,5 @@
 // «Повторить мои ошибки»: тест из вопросов, на которые пользователь ответил неверно (пропущенные не считаются).
+// «Мои закладки»: тот же механизм, только вопросы — отмеченные пользователем (state.listSource = 'bookmarks').
 // Список ошибок — в профиле (state.currentUser.mistakes, см. src/shared/mistakes.ts): показать кнопку ничего не стоит.
 // При запуске вопросы, уже загруженные в этом сеансе, берём из памяти, остальные читаем по одному
 // (не больше MISTAKES_TEST_SIZE чтений — как открыть один сборник).
@@ -24,6 +25,19 @@ export function availableMistakes(): string[] {
   return accessibleMistakes(state.currentUser?.mistakes || [], openCollectionIds());
 }
 
+/** Закладки, которые можно открыть сейчас (сборник в каталоге и не закрыт подпиской), по порядку. */
+export function availableBookmarks(): string[] {
+  if (!state.isAuthenticated) return [];
+  return accessibleMistakes(state.currentUser?.bookmarks || [], openCollectionIds());
+}
+
+/** Кнопка «Пройти закладки (N)». Пусто, если закладок нет. */
+export function bookmarksButton(noticeId: string, primary = false): string {
+  const n = availableBookmarks().length;
+  if (!n) return '';
+  return `<button type="button" data-action="repeat-bookmarks" data-notice="${noticeId}" class="${primary ? 'btn-primary-classic' : 'btn-classic'}">${escapeHtml(x('bookmarksRepeat'))} (${n})</button>`;
+}
+
 /** Кнопка «Повторить мои ошибки (N)» и место для сообщения под ней (noticeId). Пусто, если ошибок нет. */
 export function mistakesButton(noticeId: string, primary = false): string {
   const n = availableMistakes().length;
@@ -40,17 +54,27 @@ function showNotice(noticeId: string | undefined, text: string): void {
 
 let starting = false;
 
+/** Собрать тест из закладок и открыть его. */
+export function startBookmarksTest(noticeId?: string): Promise<void> {
+  return startListTest('bookmarks', noticeId);
+}
+
 /** Собрать тест из ошибок и открыть его. */
-export async function startMistakesTest(noticeId?: string): Promise<void> {
+export function startMistakesTest(noticeId?: string): Promise<void> {
+  return startListTest('mistakes', noticeId);
+}
+
+async function startListTest(source: 'mistakes' | 'bookmarks', noticeId?: string): Promise<void> {
   if (starting) return;
   if (!state.isAuthenticated) {
     state.authMode = 'login';
     void navigateTo('auth');
     return;
   }
-  const ids = availableMistakes().slice(0, MISTAKES_TEST_SIZE);
+  const ids = (source === 'bookmarks' ? availableBookmarks() : availableMistakes()).slice(0, MISTAKES_TEST_SIZE);
+  const noneKey = source === 'bookmarks' ? 'bookmarksNoneYet' : 'mistakesNoneYet';
   if (!ids.length) {
-    showNotice(noticeId, x('mistakesNoneYet'));
+    showNotice(noticeId, x(noneKey));
     return;
   }
   starting = true;
@@ -66,15 +90,18 @@ export async function startMistakesTest(noticeId?: string): Promise<void> {
       res.questions.forEach((q) => known.set(q.id, q));
       missing = res.missing;
     }
-    // Удалённые админом вопросы убираем из списка ошибок (одна запись в профиль).
-    if (missing.length) saveMistakesOutcome({ wrong: [], right: [] }, missing);
+    // Удалённые админом вопросы убираем из списка ошибок / закладок (одна запись в профиль).
+    if (missing.length) {
+      if (source === 'bookmarks') void import('../../app/marks.js').then((m) => m.dropBookmarks(missing));
+      else saveMistakesOutcome({ wrong: [], right: [] }, missing);
+    }
     const list = ids.map((id) => known.get(id)).filter((q): q is Question => Boolean(q));
     if (!list.length) {
-      showNotice(noticeId, x('mistakesNoneYet'));
+      showNotice(noticeId, x(noneKey));
       return;
     }
     showNotice(noticeId, '');
-    beginTest(list);
+    beginTest(list, source);
   } catch (e) {
     showNotice(noticeId, errorText(e));
   } finally {
@@ -82,12 +109,13 @@ export async function startMistakesTest(noticeId?: string): Promise<void> {
   }
 }
 
-function beginTest(list: Question[]): void {
+function beginTest(list: Question[], source: 'mistakes' | 'bookmarks'): void {
   if (state.examTimerId) {
     clearInterval(state.examTimerId);
     state.examTimerId = null;
   }
   state.testMode = 'mistakes';
+  state.listSource = source;
   state.mistakesQuestions = list;
   state.activeCollectionId = null;
   state.activeExamBundleId = null;
@@ -107,6 +135,6 @@ function beginTest(list: Question[]): void {
     state.questionOptionOrder[q.id] = arr;
   });
   shuffleQuestionOrder();
-  track('test_start', { mode: 'mistakes', target_id: 'mistakes', resumed: false });
+  track('test_start', { mode: source, target_id: source, resumed: false });
   void navigateTo('test');
 }

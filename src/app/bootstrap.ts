@@ -7,6 +7,7 @@ import { state, dropLegacyBrowserData } from './store.js';
 import type { ServerUser, SignOutReason } from './backend.js';
 import { navigateTo } from './router.js';
 import { initProgressAutosave } from './progress.js';
+import { initPwa } from './pwa.js';
 import { initScrollReveal } from '../components/landing/reveal.js';
 import { renderShell, updateActiveNavHighlight, toggleTheme, setLocale, closeInfoModal, openInfoModal, closeConfirmModal, isConfirmModalOpen, dismissSignupHint } from '../components/layout/shell.js';
 import { t } from '../shared/i18n/index.js';
@@ -57,6 +58,8 @@ function handleTestHotkey(e: KeyboardEvent): void {
 const loadServer = () => Promise.all([import('./backend.js'), import('./session.js')]).then(([backend, session]) => ({ backend, session }));
 
 export function bootstrap(): void {
+  // «Установить на телефон»: окно установки браузер присылает сразу после загрузки — ловим заранее.
+  initPwa();
   // Порядок важен: сначала localStorage, потом миграция dentistry -> медицина, потом рендер оболочки.
   try {
     const savedLocale = localStorage.getItem('medaccred_locale');
@@ -237,6 +240,18 @@ export function bootstrap(): void {
         void import('../features/result/index.js').then((m) => m.toggleMistakesReview());
       } else if (action === 'repeat-mistakes') {
         void import('../features/mistakes/index.js').then((m) => m.startMistakesTest(actionEl.dataset.notice));
+      } else if (action === 'continue-collection') {
+        void import('../features/landing/continue.js').then((m) => m.continueCollection(actionEl.dataset.collection || ''));
+      } else if (action === 'continue-exam') {
+        void import('../features/landing/continue.js').then((m) => m.continueExam());
+      } else if (action === 'delete-account') {
+        void import('../features/profile/index.js').then((m) => m.deleteAccount());
+      } else if (action === 'install-app') {
+        void import('./pwa.js').then((m) => m.promptInstall());
+      } else if (action === 'repeat-bookmarks') {
+        void import('../features/mistakes/index.js').then((m) => m.startBookmarksTest(actionEl.dataset.notice));
+      } else if (action === 'toggle-bookmark') {
+        void import('../features/test/index.js').then((m) => m.toggleBookmark(actionEl.dataset.qid || ''));
       } else if (action === 'review-show-all') {
         void import('../features/result/index.js').then((m) => m.showFullReview());
       }
@@ -368,6 +383,8 @@ async function initFromServer(): Promise<void> {
   const { renderLandingHeader } = await import('../components/layout/shell.js');
   renderLandingHeader();
   if (['collections', 'exam', 'admin', 'payment'].includes(state.currentScreen)) await navigateTo(state.currentScreen, false);
+  // Вернулся вошедший студент — на главной сразу «Продолжить подготовку».
+  if (state.currentScreen === 'landing') void import('../features/landing/continue.js').then((m) => m.renderContinueBox());
   showSignedOutModal(signedOutReason);
   // Незаконченный симулятор НЦНЭ (перезагрузили страницу, закрыли вкладку) — предложить продолжить.
   // Не мешаем окну «вы вышли» и тесту, который человек уже успел открыть.

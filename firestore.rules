@@ -66,13 +66,18 @@ service cloud.firestore {
       }
 
       // Сам пользователь: отметка устройства (только своим, более новым входом), время входа/активности, +1 тест,
-      // список своих ошибок (mistakes: id вопросов, не больше 300 — «Повторить мои ошибки»).
+      // список своих ошибок (mistakes: id вопросов, не больше 300 — «Повторить мои ошибки»),
+      // закладки (bookmarks: не больше 300) и заметки к вопросам (notes: не больше 200).
       // Роль, VIP и время отзыва сеансов себе менять нельзя.
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['lastLoginAt', 'lastActiveAt', 'sessionAuthTime', 'attemptsCount', 'mistakes'])
+             .hasOnly(['lastLoginAt', 'lastActiveAt', 'sessionAuthTime', 'attemptsCount', 'mistakes', 'bookmarks', 'notes'])
         && (!('mistakes' in request.resource.data)
               || (request.resource.data.mistakes is list && request.resource.data.mistakes.size() <= 300))
+        && (!('bookmarks' in request.resource.data)
+              || (request.resource.data.bookmarks is list && request.resource.data.bookmarks.size() <= 300))
+        && (!('notes' in request.resource.data)
+              || (request.resource.data.notes is map && request.resource.data.notes.size() <= 200))
         && (request.resource.data.sessionAuthTime == resource.data.sessionAuthTime || claimsSessionFairly())
         && request.resource.data.attemptsCount in [resource.data.attemptsCount, resource.data.attemptsCount + 1];
 
@@ -93,6 +98,11 @@ service cloud.firestore {
 
       // Админ удаляет профиль другого пользователя (аккаунт входа удаляется только в Firebase Console → Authentication).
       allow delete: if isAdmin() && request.auth.uid != uid;
+      // Сам пользователь удаляет свой профиль (Профиль → «Удалить аккаунт»). Забаненный — нет: запись о бане
+      // хранится, чтобы нарушитель не вернулся (политика конфиденциальности, п. 7.3). Админ — сначала снять права.
+      allow delete: if signedIn() && request.auth.uid == uid
+        && resource.data.get('banned', false) != true
+        && resource.data.role != 'admin';
     }
 
     // ---------- сборники и вопросы ----------
@@ -139,8 +149,8 @@ service cloud.firestore {
         && request.resource.data.createdAt < request.time.toMillis() + 600000;
       // Свои результаты пользователь читает сам (экран «Мой прогресс»); чужие — только админ.
       allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
-      // Админ удаляет результаты при удалении пользователя.
-      allow delete: if isAdmin();
+      // Админ удаляет результаты при удалении пользователя; пользователь — свои, при удалении своего аккаунта.
+      allow delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
     }
 
     // ---------- заявки «Я оплатил» ----------

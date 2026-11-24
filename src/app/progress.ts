@@ -81,6 +81,18 @@ export function getCollectionProgress(collectionId: string): ProgressSummary | n
   return { answered, total: questions.length, savedAt: p.savedAt };
 }
 
+/**
+ * Сводка сохранённой попытки без загрузки вопросов сборника — для блока «Продолжить подготовку» на главной.
+ * total — число вопросов из каталога (questionCount), ответы считаются по сохранённым.
+ */
+export function savedProgressSummary(collectionId: string, total: number): ProgressSummary | null {
+  const p = read(collectionId);
+  if (!p) return null;
+  const answered = Object.keys(p.answers).length;
+  if (answered === 0) return null;
+  return { answered, total: Math.max(total, answered), savedAt: p.savedAt };
+}
+
 /** Перенести сохранённую попытку в state (ответы, порядок вариантов, текущий вопрос). */
 export function restoreCollectionProgress(collectionId: string): boolean {
   const p = read(collectionId);

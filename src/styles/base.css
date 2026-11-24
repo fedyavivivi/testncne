@@ -1179,3 +1179,43 @@ body[data-screen='payment'] .vip-banner { display: none; }
   .pay-qr-img { width: 240px; height: 240px; }
   .pay-qr-info { width: 100%; }
 }
+
+/* ===== Закладка и заметка на экране теста ===== */
+.test-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+#testBookmarkBtn[aria-pressed='true'] { color: var(--brand); font-weight: 600; }
+#testBookmarkBtn[aria-pressed='true'] .report-ico { fill: currentColor; }
+.test-note summary { cursor: pointer; font-size: 14px; color: var(--text-muted); width: fit-content; }
+.test-note summary:hover { color: var(--text-primary); }
+.test-note[open] summary { color: var(--text-primary); font-weight: 600; }
+.test-note.has-note summary::after { content: ' •'; color: var(--brand); }
+
+/* ===== «Продолжить подготовку» на главной (src/features/landing/continue.ts) ===== */
+.continue-box {
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  border-radius: 16px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+.continue-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.continue-title { font-size: 20px; font-weight: 800; color: var(--text-primary); }
+.continue-days { font-size: 13px; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 4px 10px; border-radius: 999px; }
+.continue-items { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.continue-item {
+  display: grid; gap: 2px; text-align: left; cursor: pointer;
+  border: 1px solid var(--sub-border); background: var(--panel-alt); border-radius: 12px; padding: 12px 14px;
+  font: inherit; color: var(--text-primary);
+  transition: border-color 0.15s;
+}
+.continue-item:hover { border-color: var(--brand); }
+.continue-item-title { font-weight: 700; font-size: 15px; }
+.continue-item-sub { font-size: 13px; color: var(--text-muted); }
+.continue-empty { font-size: 15px; color: var(--text-muted); }
+.continue-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.continue-actions:empty { display: none; }
+
+/* ===== Профиль: удаление аккаунта ===== */
+.pf-danger { border-color: rgba(220, 38, 38, 0.35); }
+.pf-danger-btn { color: #b91c1c; border-color: rgba(220, 38, 38, 0.45); }
+html.dark .pf-danger-btn { color: #fca5a5; }

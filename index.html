@@ -6,6 +6,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#2563eb" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="description" content="Protocol75 — подготовка к НЦНЭ для студентов-медиков: сборники вопросов на казахском и русском, симулятор экзамена на 150 вопросов и разбор ошибок." />
     <link rel="canonical" href="https://protocol-75.surge.sh/" />
     <!-- Превью ссылки в Telegram, WhatsApp, VK, Facebook (Open Graph) и X/Twitter. Адреса — только полные.
@@ -157,6 +158,8 @@
           </section>
 
           <section id="screen-landing" class="screen-view space-y-12 sm:space-y-16">
+            <!-- «Продолжить подготовку» — для вошедших (src/features/landing/continue.ts) -->
+            <div id="continueBox" class="hidden"></div>
             <!-- Hero -->
             <div class="hero">
               <div class="hero-main">
@@ -386,7 +389,16 @@
                 <img id="testQuestionImage" src="" alt="Иллюстрация к вопросу" class="max-h-72 max-w-full h-auto mx-auto rounded-lg" />
               </div>
               <div id="testOptionsContainer" class="space-y-2"></div>
-              <button type="button" id="testReportBtn" data-action="report-question" data-qid="" class="report-link"><svg class="report-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg><span id="testReportText">Сообщить об ошибке в вопросе</span></button>
+              <div class="test-tools">
+                <button type="button" id="testReportBtn" data-action="report-question" data-qid="" class="report-link"><svg class="report-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg><span id="testReportText">Сообщить об ошибке в вопросе</span></button>
+                <!-- Закладка и заметка к вопросу — только для вошедших (хранятся в профиле) -->
+                <button type="button" id="testBookmarkBtn" data-action="toggle-bookmark" data-qid="" aria-pressed="false" class="report-link hidden"><svg class="report-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span id="testBookmarkText">В закладки</span></button>
+              </div>
+              <details id="testNoteWrap" class="test-note hidden">
+                <summary id="testNoteSummary">Моя заметка</summary>
+                <textarea id="testNote" maxlength="500" rows="3" class="classic-input w-full text-sm mt-2" aria-labelledby="testNoteSummary"></textarea>
+                <p id="testNoteHint" class="text-xs text-[color:var(--text-muted)] mt-1">Видна только вам. Сохраняется сама.</p>
+              </details>
               <div id="testUnansweredWarning" class="hidden border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-900 dark:text-amber-200">
                 <strong>!</strong> <span id="testUnansweredText">Ответ не выбран.</span>
               </div>

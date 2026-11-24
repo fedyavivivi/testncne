@@ -58,7 +58,9 @@ function onKeyDown(e: KeyboardEvent): void {
   const k = e.key.toLowerCase();
   const mod = e.ctrlKey || e.metaKey;
   const devtools = k === 'f12' || (mod && e.shiftKey && ['i', 'j', 'c'].includes(k));
-  if ((mod && ['c', 'x', 'a', 's', 'p', 'u'].includes(k)) || devtools) {
+  // В полях ввода (своя заметка к вопросу) выделять и копировать свой текст можно.
+  const inField = Boolean((e.target as HTMLElement | null)?.closest?.('input, textarea'));
+  if ((mod && !inField && ['c', 'x', 'a', 's', 'p', 'u'].includes(k)) || devtools) {
     e.preventDefault();
     e.stopPropagation();
   }

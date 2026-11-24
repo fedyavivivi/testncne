@@ -56,14 +56,16 @@ export function renderResultScreen(): void {
   // симулятор завершён (досрочно, по таймеру или после перезагрузки) — продолжать больше нечего
   if (isExam) clearExamProgress();
   const isMistakes = state.testMode === 'mistakes';
+  // Тест из закладок идёт тем же путём, что «Повторить мои ошибки», но без очереди ошибок.
+  const isBookmarks = isMistakes && state.listSource === 'bookmarks';
   const subEl = document.getElementById('resultSubtext');
   if (subEl) {
     subEl.textContent = isExam
       ? tf('resultExamSub', { n: collectionQuestions.length, min: EXAM_DURATION_MINUTES })
-      : isMistakes ? x('mistakesResultSub') : t('resultCollectionSub');
+      : isBookmarks ? x('bookmarksResultSub') : isMistakes ? x('mistakesResultSub') : t('resultCollectionSub');
   }
   const retryBtn = document.getElementById('resultRetryBtn');
-  if (retryBtn) retryBtn.textContent = isExam ? t('resultRetryExam') : isMistakes ? x('mistakesRetry') : t('retry');
+  if (retryBtn) retryBtn.textContent = isExam ? t('resultRetryExam') : isBookmarks ? x('bookmarksRetry') : isMistakes ? x('mistakesRetry') : t('retry');
   const total = collectionQuestions.length;
   let correctCount = 0;
   collectionQuestions.forEach((q, idx) => {
@@ -85,7 +87,7 @@ export function renderResultScreen(): void {
     collectionQuestions.forEach((q, idx) => {
       const a = state.answers[idx];
       if (a === q.correct) outcome.right.push(q.id);
-      else if (isMistakes) outcome.toBack?.push(q.id);
+      else if (isMistakes && !isBookmarks) outcome.toBack?.push(q.id);
       else if (!isNoAnswer(a)) outcome.wrong.push(q.id);
     });
     // Тест из ошибок — не сборник: в попытки (и статистику сборников) не пишем, только список ошибок.

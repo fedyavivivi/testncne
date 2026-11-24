@@ -76,6 +76,7 @@ export async function navigateTo(screenId: ScreenId, withLoader = true): Promise
     if (screenId === 'landing') {
       const { renderLandingHeader } = await import('../components/layout/shell.js');
       renderLandingHeader();
+      void import('../features/landing/continue.js').then((m) => m.renderContinueBox());
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
