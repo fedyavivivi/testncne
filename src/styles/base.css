@@ -812,6 +812,23 @@ html.dark #testOptionsContainer button.font-bold > span:first-child { color: #0a
 .tariff-list li { padding: 9px 0; border-bottom: 1px solid var(--sub-border); font-size: 15px; }
 .tariff-list li:last-child { border-bottom: none; }
 
+/* Групповые тарифы: строки прайса с точечной «дорожкой» между названием и ценой */
+.price-tiers { padding: 12px 16px; border-radius: 8px; background: var(--panel-alt); border-left: 3px solid var(--brand); }
+.price-tiers:empty { display: none; }
+.price-tiers-title { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
+.price-tiers dl { margin: 0; }
+.price-tier { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; font-size: 15px; }
+.price-tier dt { color: var(--text-primary); }
+.price-tier-dots { flex: 1; min-width: 16px; border-bottom: 2px dotted var(--sub-border); transform: translateY(-4px); }
+.price-tier dd { margin: 0; white-space: nowrap; color: var(--text-muted); font-size: 13px; }
+.price-tier dd b { font-size: 16px; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.price-tiers-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.price-tiers-note a { color: var(--brand); font-weight: 600; text-decoration: underline; }
+@media (max-width: 400px) {
+  .price-tier { flex-wrap: wrap; gap: 0 8px; }
+  .price-tier-dots { display: none; }
+}
+
 /* ================= МОДАЛКИ ================= */
 /* Затемнение без размытия: размытие тут ничего не даёт, а на слабых телефонах тормозит. */
 #infoModal:not(.hidden) > .classic-box,

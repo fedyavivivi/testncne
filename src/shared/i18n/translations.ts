@@ -893,6 +893,11 @@ Object.assign(UI_EXTRA.kk, { soonBadge: 'Жақында', soonTitle: 'Жаңа �
 Object.assign(UI_EXTRA.en, { soonBadge: 'Soon', soonTitle: 'New collections', soonText: 'We are preparing and checking new collections. They will appear here, stay tuned.' });
 
 // Короткие подписи для нижней панели разделов на телефоне.
+// Групповые тарифы (карточка «Тариф» на главной и экран оплаты). {n} — число человек.
+Object.assign(UI_EXTRA.ru, { groupTitle: 'Группой дешевле', groupRow: '{n} человек', groupEach: 'с каждого / мес', groupNote: 'Чтобы оплатить группой, напишите нам в Telegram' });
+Object.assign(UI_EXTRA.kk, { groupTitle: 'Топпен арзанырақ', groupRow: '{n} адам', groupEach: 'әр адамнан / ай', groupNote: 'Топпен төлеу үшін бізге Telegram-ға жазыңыз' });
+Object.assign(UI_EXTRA.en, { groupTitle: 'Cheaper as a group', groupRow: '{n} people', groupEach: 'per person / mo', groupNote: 'To pay as a group, message us on Telegram' });
+
 Object.assign(UI_EXTRA.ru, { navExamShort: 'НЦНЭ', navAdminShort: 'Админ' });
 Object.assign(UI_EXTRA.kk, { navExamShort: 'НЦНЭ', navAdminShort: 'Әкімші' });
 Object.assign(UI_EXTRA.en, { navExamShort: 'NCIE', navAdminShort: 'Admin' });

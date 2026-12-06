@@ -28,6 +28,13 @@ export function isPassed(correct: number, total: number): boolean {
 export const SUBSCRIPTION_PRICE_KZT = 4990;
 export const SUBSCRIPTION_DAYS = 30;
 
+// Групповые тарифы: цена с каждого участника в месяц. Оплата группой — через Telegram, вручную.
+export const GROUP_PRICES_KZT: ReadonlyArray<{ size: number; price: number }> = [
+  { size: 5, price: 4000 },
+  { size: 10, price: 3500 },
+];
+export const TELEGRAM_CONTACT = 'protocol_75';
+
 // Оплата по Kaspi QR (картинка — public/pay/kaspi-qr.png). Покупатель сам вводит сумму, а комментарий
 // к платежу по QR оставить нельзя. Поэтому у каждого аккаунта своя сумма: цена минус 1…99 ₸ —
 // по ней в истории Kaspi видно, чей это платёж, и её же админ видит в заявке «Я оплатил».

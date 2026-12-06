@@ -6,7 +6,7 @@ import { state, type Locale } from '../../app/store.js';
 import { vipBannerKind, isBannerDismissed, dismissValue } from '../../shared/vipBanner.js';
 import { t, x, tf, fmtDate } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
-import { formatPriceKzt } from '../../shared/config.js';
+import { formatPriceKzt, GROUP_PRICES_KZT, TELEGRAM_CONTACT } from '../../shared/config.js';
 
 export function applyTheme(): void {
   const htmlEl = document.documentElement;
@@ -408,6 +408,12 @@ export function applyLocale(): void {
       document.querySelectorAll<HTMLElement>('[data-x]').forEach((el) => {
         el.textContent = x(el.dataset.x || '');
       });
+
+      // Групповые тарифы: одна и та же таблица в карточке «Тариф» и на экране оплаты
+      const groupHtml = `<div class="price-tiers-title">${escapeHtml(x('groupTitle'))}</div>
+        <dl>${GROUP_PRICES_KZT.map((g) => `<div class="price-tier"><dt>${escapeHtml(x('groupRow').replace('{n}', String(g.size)))}</dt><span class="price-tier-dots" aria-hidden="true"></span><dd><b>${escapeHtml(formatPriceKzt(g.price))}</b> <span>${escapeHtml(x('groupEach'))}</span></dd></div>`).join('')}</dl>
+        <p class="price-tiers-note">${escapeHtml(x('groupNote'))}: <a href="https://t.me/${TELEGRAM_CONTACT}" target="_blank" rel="noopener noreferrer">@${TELEGRAM_CONTACT}</a></p>`;
+      document.querySelectorAll<HTMLElement>('.price-tiers').forEach((el) => { el.innerHTML = groupHtml; });
 
       renderLocaleSwitcher();
       renderLandingHeader();
