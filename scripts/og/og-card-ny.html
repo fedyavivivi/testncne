@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  Новогодняя картинка для превью ссылки (1200×630) → public/og-image-ny.jpg.
+  Пересобрать: npm run og-image -- ny (нужен запущенный npm run dev: страница берёт картинки, шрифт и гирлянду сайта).
+  Вид - главный блок сайта: вишнёвый фон, упряжка, гирлянда (src/shared/garlandShape.ts), снеговик и ёлки.
+  Крупный текст: в чате карточка шириной с ладонь.
+-->
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=block" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; }
+      body { position: relative; background: linear-gradient(135deg, #6b1128 0%, #8f1b34 60%, #a92a41 100%); color: #fff; font-family: 'Inter', system-ui, sans-serif; }
+      .scene { position: absolute; left: 0; bottom: 0; width: 1200px; height: 158px; }
+      .sleigh { position: absolute; right: 64px; top: 56px; width: 500px; }
+      .flake { position: absolute; opacity: 0.75; }
+      .garland { position: absolute; left: 0; top: 0; }
+      .text { position: absolute; left: 76px; top: 78px; }
+      .logo { position: relative; display: flex; align-items: flex-end; gap: 8px; font-weight: 700; font-size: 60px; letter-spacing: -0.02em; line-height: 1; }
+      .logo::before { content: ''; position: absolute; left: -22px; top: -32px; width: 54px; height: 38px; transform: rotate(-20deg); background: url('/ny/hat.svg') center / contain no-repeat; }
+      .logo-75 { display: inline-block; height: 1.12em; width: 1.75em; margin-bottom: -0.25em; background: linear-gradient(100deg, #ffd9a0 40%, #7fe0ad 78%); -webkit-mask: url('/logo75.png') center / contain no-repeat; mask: url('/logo75.png') center / contain no-repeat; }
+      h1 { margin-top: 70px; font-size: 98px; font-weight: 800; letter-spacing: -0.035em; line-height: 1; white-space: nowrap; }
+      .sub { margin-top: 26px; width: 1000px; font-size: 37px; font-weight: 500; line-height: 1.32; color: #fbe3d6; }
+    </style>
+  </head>
+  <body>
+    <img class="scene" src="/ny/scene.svg" alt="" />
+    <img class="sleigh" src="/ny/sleigh.svg" alt="" />
+    <div class="text">
+      <div class="logo"><span>Protocol</span><span class="logo-75"></span></div>
+      <h1>Подготовка к НЦНЭ</h1>
+      <p class="sub">Сборники вопросов на казахском и русском, симулятор на 150 вопросов, разбор ошибок</p>
+    </div>
+    <script type="module">
+      import { garlandShape, GARLAND_COLORS, GARLAND_PAD } from '/src/shared/garlandShape.ts';
+      // Гирлянда вдвое крупнее, чем на сайте: на уменьшенной карточке иначе не видно лампочек
+      const K = 2;
+      const inset = 26;
+      const w = (1200 - inset * 2) / K;
+      const h = (630 - inset * 2) / K;
+      const s = garlandShape(w, h, 14);
+      const lights = s.lamps.map((lamp, i) =>
+        `<g fill="${GARLAND_COLORS[i]}">${s.halos[i].map((d, k) => `<path d="${d}" fill-opacity="${[0.13, 0.2, 0.34][k]}"/>`).join('')}<path d="${lamp}"/></g>`).join('');
+      const off = inset - GARLAND_PAD * K;
+      document.body.insertAdjacentHTML('beforeend',
+        `<svg class="garland" width="1200" height="630" fill="none"><g transform="translate(${off} ${off}) scale(${K})"><path d="${s.wire}" stroke="#3f9a70" stroke-width="1.4"/><path d="${s.sockets}" fill="#22543e"/>${lights}<path d="${s.glints}" fill="#fff" opacity=".85"/></g></svg>`);
+      // Снежинки четырёх видов, как на сайте (snow.ts); места подобраны так, чтобы не попадать на текст
+      const SHAPES = ['#', '.#./###/.#.', '#.#/.#./#.#', '.#./#.#/.#.'];
+      const FLAKES = [[560, 70, 5, 1], [640, 190, 7, 2], [860, 196, 5, 3], [600, 120, 4, 2], [1110, 215, 8, 1], [1060, 330, 6, 2], [1120, 420, 5, 3], [980, 470, 4, 1], [700, 460, 6, 3], [420, 470, 5, 2], [250, 455, 7, 1], [90, 440, 5, 3], [840, 480, 7, 0], [520, 160, 8, 0], [1066, 268, 8, 0]];
+      for (const [x, y, px, n] of FLAKES) {
+        const cells = SHAPES[n].split('/').flatMap((row, r) => [...row].map((c, i) => (c === '#' ? `<rect x="${i * px}" y="${r * px}" width="${px}" height="${px}"/>` : ''))).join('');
+        document.querySelector('.scene').insertAdjacentHTML('beforebegin', `<svg class="flake" style="left:${x}px;top:${y}px" width="${px * 3}" height="${px * 3}" fill="#fff" shape-rendering="crispEdges">${cells}</svg>`);
+      }
+    </script>
+  </body>
+</html>

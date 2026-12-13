@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PAGES, pageByPath, pageForScreen } from '../src/shared/pages.js';
-import { siteFiles } from '../src/shared/pageHtml.js';
+import { seasonHtml, siteFiles } from '../src/shared/pageHtml.js';
 import { I18N } from '../src/shared/i18n/translations.js';
 
 const index = readFileSync('index.html', 'utf8');
@@ -37,6 +37,16 @@ describe('страницы сайта', () => {
       expect(visible).toEqual(p.needsSession ? [] : [p.screen]);
       expect(html).toContain(`<link rel="canonical" href="https://protocol-75.surge.sh${p.path}"`);
       expect(html.includes('content="noindex"')).toBe(!p.index);
+    }
+  });
+
+  it('в новогодней сборке у всех страниц новогодняя картинка превью, в обычной - обычная', () => {
+    expect(seasonHtml(index, false)).toBe(index);
+    const ny = seasonHtml(index, true);
+    for (const html of [ny, ...Object.entries(siteFiles(ny)).filter(([f]) => f.endsWith('.html')).map(([, h]) => h)]) {
+      expect(html.match(/content="https:\/\/protocol-75\.surge\.sh\/og-image-ny\.jpg"/g)).toHaveLength(3);
+      expect(html).not.toContain('content="https://protocol-75.surge.sh/og-image.png"');
+      expect(html).toContain('<meta property="og:image:type" content="image/jpeg"');
     }
   });
 

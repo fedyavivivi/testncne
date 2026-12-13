@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import path from 'node:path';
-import { siteFiles } from './src/shared/pageHtml.js';
+import { seasonHtml, siteFiles } from './src/shared/pageHtml.js';
+import { isNewYear } from './src/shared/newYear.js';
 
 // Политика безопасности контента (CSP): откуда странице можно грузить скрипты, стили, картинки и куда ходить.
 // Чужой внедрённый скрипт (XSS) не сможет ни выполниться inline, ни отправить данные на свой сервер.
@@ -40,6 +41,7 @@ function sitePages(): Plugin {
     name: 'protocol75-pages',
     apply: 'build',
     enforce: 'post',
+    transformIndexHtml: (html) => seasonHtml(html, isNewYear()),
     generateBundle: {
       order: 'post',
       handler(_options, bundle) {

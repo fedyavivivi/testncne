@@ -23,6 +23,17 @@ function must(html: string, re: RegExp, to: string): string {
 
 const noindex = (html: string): string => must(html, /<title>/, '<meta name="robots" content="noindex" />\n    <title>');
 
+/**
+ * Картинка превью ссылки по сезону. Соцсети не выполняют скрипты, поэтому выбираем при сборке:
+ * чтобы вернуть обычную картинку, после 14 января нужна новая выкладка. У картинок разные адреса -
+ * соцсети помнят старую по адресу.
+ */
+export function seasonHtml(index: string, newYear: boolean): string {
+  if (!newYear) return index;
+  const html = must(index, /\/og-image\.png" \/>/g, '/og-image-ny.jpg" />');
+  return must(html, /(<meta property="og:image:type" content=")image\/png/, '$1image/jpeg');
+}
+
 export function pageHtml(index: string, page: Page): string {
   if (page.key === 'landing') return index;
   const title = I18N.ru[page.titleKey];
