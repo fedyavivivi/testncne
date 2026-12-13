@@ -2,7 +2,7 @@
 // и чтобы оболочка сайта открывалась при плохом интернете.
 // Кэшируются ТОЛЬКО свои статические файлы (страница и файлы сборки /assets/). Запросы к Firebase
 // (вопросы, профиль, оплата) не трогаются и не кэшируются — платные вопросы на устройстве не сохраняются.
-const CACHE = 'p75-shell-v1';
+const CACHE = 'p75-shell-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -24,11 +24,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/index.html', copy));
+          // У каждой страницы свой файл: сохраняем по адресу без параметров (?collection=…).
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(url.pathname, copy));
+          }
           return res;
         })
-        .catch(() => caches.match('/index.html')),
+        .catch(() => caches.match(url.pathname).then((hit) => hit || caches.match('/'))),
     );
     return;
   }

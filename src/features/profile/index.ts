@@ -58,8 +58,8 @@ export function renderProfileScreen(): void {
         <h2 class="text-[18px] font-bold text-[color:var(--text-primary)]">${escapeHtml(x('profileGuestTitle'))}</h2>
         <p class="text-[15px] text-[color:var(--text-muted)]">${escapeHtml(x('profileGuestText'))}</p>
         <div class="flex flex-wrap gap-2 pt-1">
-          <button type="button" data-action="open-auth" data-mode="register" class="btn-primary-classic">${escapeHtml(x('signupHintCta'))}</button>
-          <button type="button" data-action="open-auth" data-mode="login" class="btn-classic">${escapeHtml(t('login'))}</button>
+          <a href="/register/" data-action="open-auth" data-mode="register" class="btn-primary-classic">${escapeHtml(x('signupHintCta'))}</a>
+          <a href="/login/" data-action="open-auth" data-mode="login" class="btn-classic">${escapeHtml(t('login'))}</a>
         </div>
       </div>`);
     return;
@@ -119,7 +119,7 @@ function draw(attempts: AttemptRecord[]): void {
           <h2 class="pf-h2">${escapeHtml(x('pfColTable'))}</h2>
           <p class="pf-sub">${escapeHtml(x('pfColTableSub'))}</p>
         </div>
-        <button type="button" data-navigate="collections" class="btn-classic">${escapeHtml(x('pfToCollections'))} →</button>
+        <a href="/collections/" data-navigate="collections" class="btn-classic">${escapeHtml(x('pfToCollections'))} →</a>
       </div>
       <div class="overflow-x-auto">
         <table class="pf-table">
@@ -188,7 +188,7 @@ function trackPanel(attempts: AttemptRecord[], kind: AttemptRecord['kind'], cols
   if (!sum.count) {
     return `<section class="pf-panel space-y-3">${head}
       <p class="text-[15px] text-[color:var(--text-muted)] max-w-[65ch]">${escapeHtml(x(isExam ? 'pfExamEmpty' : 'pfMiniEmpty'))}</p>
-      <button type="button" data-navigate="${isExam ? 'exam' : 'collections'}" class="btn-classic">${escapeHtml(x(isExam ? 'pfToExam' : 'pfToCollections'))} →</button>
+      <a href="/${isExam ? 'exam' : 'collections'}/" data-navigate="${isExam ? 'exam' : 'collections'}" class="btn-classic">${escapeHtml(x(isExam ? 'pfToExam' : 'pfToCollections'))} →</a>
     </section>`;
   }
   const last = sum.last as AttemptRecord;

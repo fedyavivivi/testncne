@@ -549,7 +549,7 @@ Object.assign(UI_EXTRA.en, {
 // Оферта и политика конфиденциальности (окно из подвала сайта).
 Object.assign(I18N.ru, {
   offerText: `Публичная оферта Protocol75
-Редакция от 23.11.2026
+Редакция от 13.12.2026
 
 1. Кто мы
 Исполнитель - Варшавский Даниил Андреевич, ИИН 061021551114, плательщик специального налогового режима для самозанятых (далее - «Исполнитель», «мы»).
@@ -572,6 +572,9 @@ Object.assign(I18N.ru, {
 4.3. После оплаты нажмите «Я оплатил». Администратор проверит платёж и откроет доступ на ваш аккаунт, обычно в течение суток. 30 дней отсчитываются с момента открытия доступа.
 4.4. Подписка не продлевается автоматически, и деньги не списываются без вашего участия.
 4.5. Мы можем менять цену. Новая цена не касается уже оплаченного срока.
+4.6. Групповая подписка - для группы от 5 до 10 человек на 30 дней. Цена с каждого: 5 человек - 4 000 ₸, 6 - 3 900 ₸, 7 - 3 800 ₸, 8 - 3 700 ₸, 9 - 3 600 ₸, 10 - 3 500 ₸. Один участник (старший группы) платит одной суммой за все места, в том числе свободные. Пункты 4.2-4.5 действуют и здесь: точная сумма указана на странице «Группа».
+4.7. После проверки платежа доступ получают все, кто уже вступил в группу. Кто вступит позже по ссылке, получит доступ сразу, но только до конца срока группы: этот срок для него не продлевается.
+4.8. Пока подписка группы действует, заменить одного участника другим нельзя, можно только занять свободные места. Если участник вышел из группы, его доступ остаётся до конца срока, место не освобождается, деньги за него не возвращаются.
 
 5. Возврат денег
 5.1. Вы можете отказаться от подписки и вернуть деньги в течение 1 часа после оплаты. Напишите в Telegram @protocol_75 или на akkty80@gmail.com: укажите email аккаунта и время оплаты. Доступ при этом закрывается.
@@ -579,6 +582,7 @@ Object.assign(I18N.ru, {
 5.3. Деньги возвращаются тем же способом, которым вы платили, обычно в течение 3 рабочих дней.
 5.4. В остальных случаях деньги возвращаются, если это прямо предусмотрено законодательством Республики Казахстан.
 5.5. Если аккаунт заблокирован за нарушение раздела 7, деньги за оставшийся срок не возвращаются.
+5.6. Групповую подписку возвращаем только целиком и только тому, кто её оплатил, по правилам пунктов 5.1-5.4. Час на отказ считается с момента оплаты. При возврате доступ закрывается у всех участников. Если заблокирован один участник, остальные пользуются подпиской дальше.
 
 6. Аккаунт
 6.1. Один аккаунт - для одного человека. Одновременно аккаунт работает на одном устройстве: вход на новом устройстве завершает сеанс на прежнем.
@@ -607,7 +611,7 @@ Object.assign(I18N.ru, {
 10. Споры
 10.1. Споры решаем перепиской: напишите нам, ответим в течение 3 рабочих дней. Если договориться не удалось, спор рассматривается в суде по законодательству Республики Казахстан.`,
   privacyText: `Политика конфиденциальности Protocol75
-Редакция от 23.11.2026
+Редакция от 13.12.2026
 
 1. Кто обрабатывает данные
 Оператор персональных данных - Варшавский Даниил Андреевич, ИИН 061021551114 (самозанятый). Связь: Telegram @protocol_75, email akkty80@gmail.com.
@@ -644,6 +648,7 @@ Object.assign(I18N.ru, {
 6.1. Администраторы Protocol75 - в объёме, нужном для работы сайта.
 6.2. Google - как поставщик хранения данных (Firebase) и статистики посещений (Google Analytics), по своим правилам защиты данных.
 6.3. Государственные органы - только в случаях, предусмотренных законом.
+6.4. Участники вашей группы - если вы сами создали группу или вступили в неё: имя, очки за неделю, а также процент верных ответов и лучший результат симулятора (проценты можно скрыть). Ответы и ошибки группа не видит. Открывший ссылку-приглашение видит название группы, число занятых мест и срок подписки.
 Мы не продаём данные и не передаём их другим лицам.
 
 7. Как долго храним
@@ -655,14 +660,14 @@ Object.assign(I18N.ru, {
 Вы можете узнать, какие данные о вас хранятся, потребовать исправить или удалить их и отозвать согласие. Напишите в Telegram @protocol_75 или на akkty80@gmail.com - ответим в течение 3 рабочих дней. При отзыве согласия аккаунт удаляется, оплаченный доступ прекращается.
 
 9. Защита
-Доступ к данным ограничен правилами безопасности Firebase: каждый пользователь видит только свои данные, полный доступ - только у администраторов. Соединение с сайтом защищено (HTTPS).
+Доступ к данным ограничен правилами безопасности Firebase: каждый пользователь видит только свои данные (и таблицу своей группы, если состоит в ней), полный доступ - только у администраторов. Соединение с сайтом защищено (HTTPS).
 
 10. Изменения
 Новая редакция публикуется на сайте с датой. О существенных изменениях сообщим на сайте.`,
 });
 Object.assign(I18N.kk, {
   offerText: `Protocol75 жария офертасы
-23.11.2026 жылғы редакция
+13.12.2026 жылғы редакция
 
 1. Біз кімбіз
 Орындаушы - Варшавский Даниил Андреевич, ЖСН 061021551114, өзін-өзі жұмыспен қамтығандарға арналған арнаулы салық режимін төлеуші (бұдан әрі - «Орындаушы», «біз»).
@@ -685,6 +690,9 @@ Object.assign(I18N.kk, {
 4.3. Төлегеннен кейін «Мен төледім» батырмасын басыңыз. Әкімші төлемді тексеріп, аккаунтыңызға қолжетімділікті ашады, әдетте бір тәулік ішінде. 30 күн қолжетімділік ашылған сәттен бастап есептеледі.
 4.4. Жазылым автоматты түрде ұзартылмайды, ақша сіздің қатысуыңызсыз шешілмейді.
 4.5. Бағаны өзгерте аламыз. Жаңа баға бұрын төленген мерзімге қолданылмайды.
+4.6. Топтық жазылым - 5-тен 10-ға дейін адамнан тұратын топқа 30 күнге. Әр адамнан алынатын баға: 5 адам - 4 000 ₸, 6 - 3 900 ₸, 7 - 3 800 ₸, 8 - 3 700 ₸, 9 - 3 600 ₸, 10 - 3 500 ₸. Бір қатысушы (топ басшысы) барлық орын үшін, соның ішінде бос орындар үшін де, бір сомамен төлейді. 4.2-4.5-тармақтар мұнда да қолданылады: нақты сома «Топ» бетінде көрсетілген.
+4.7. Төлем тексерілгеннен кейін қолжетімділікті топқа қосылып үлгергендердің бәрі алады. Кейін сілтеме арқылы қосылған адам қолжетімділікті бірден алады, бірақ тек топ мерзімінің соңына дейін: ол үшін бұл мерзім ұзартылмайды.
+4.8. Топ жазылымы қолданылып тұрғанда бір қатысушыны басқасымен ауыстыруға болмайды, тек бос орындарға қосылуға болады. Қатысушы топтан шықса, оның қолжетімділігі мерзім соңына дейін сақталады, орын босамайды, ол үшін ақша қайтарылмайды.
 
 5. Ақшаны қайтару
 5.1. Төлегеннен кейін 1 сағат ішінде жазылымнан бас тартып, ақшаңызды қайтара аласыз. Telegram @protocol_75 немесе akkty80@gmail.com мекенжайына жазыңыз: аккаунттың email-ін және төлем уақытын көрсетіңіз. Бұл ретте қолжетімділік жабылады.
@@ -692,6 +700,7 @@ Object.assign(I18N.kk, {
 5.3. Ақша төлем жасалған тәсілмен, әдетте 3 жұмыс күні ішінде қайтарылады.
 5.4. Басқа жағдайларда ақша Қазақстан Республикасының заңнамасында тікелей көзделген болса ғана қайтарылады.
 5.5. Аккаунт 7-бөлімді бұзғаны үшін бұғатталса, қалған мерзім үшін ақша қайтарылмайды.
+5.6. Топтық жазылым үшін ақша тек толық көлемде және тек төлеген адамға 5.1-5.4-тармақтардың ережелері бойынша қайтарылады. Бас тартуға берілетін бір сағат төлем жасалған сәттен есептеледі. Ақша қайтарылғанда қолжетімділік барлық қатысушыға жабылады. Бір қатысушы бұғатталса, қалғандары жазылымды әрі қарай пайдаланады.
 
 6. Аккаунт
 6.1. Бір аккаунт - бір адамға. Аккаунт бір уақытта бір құрылғыда жұмыс істейді: жаңа құрылғыдан кірсеңіз, алдыңғы құрылғыдағы сеанс аяқталады.
@@ -720,7 +729,7 @@ Object.assign(I18N.kk, {
 10. Даулар
 10.1. Дауларды хат алмасу арқылы шешеміз: бізге жазыңыз, 3 жұмыс күні ішінде жауап береміз. Келісу мүмкін болмаса, дау Қазақстан Республикасының заңнамасы бойынша сотта қаралады.`,
   privacyText: `Protocol75 құпиялылық саясаты
-23.11.2026 жылғы редакция
+13.12.2026 жылғы редакция
 
 1. Деректерді кім өңдейді
 Дербес деректердің операторы - Варшавский Даниил Андреевич, ЖСН 061021551114 (өзін-өзі жұмыспен қамтыған). Байланыс: Telegram @protocol_75, email akkty80@gmail.com.
@@ -757,6 +766,7 @@ Object.assign(I18N.kk, {
 6.1. Protocol75 әкімшілері - сайттың жұмысына қажетті көлемде.
 6.2. Google - деректерді сақтау (Firebase) және келу статистикасы (Google Analytics) қызметтерін жеткізуші ретінде, өзінің деректерді қорғау ережелері бойынша.
 6.3. Мемлекеттік органдар - тек заңда көзделген жағдайларда.
+6.4. Топ мүшелері - егер топты өзіңіз құрсаңыз немесе оған қосылсаңыз: атыңыз, апталық ұпайыңыз, сондай-ақ дұрыс жауап пайызы мен симулятордағы үздік нәтиже (пайыздарды жасыруға болады). Топ жауаптар мен қателерді көрмейді. Шақыру сілтемесін ашқан адам топтың атауын, бос емес орын санын және жазылым мерзімін көреді.
 Біз деректерді сатпаймыз және басқа тұлғаларға бермейміз.
 
 7. Қанша уақыт сақтаймыз
@@ -768,14 +778,14 @@ Object.assign(I18N.kk, {
 Сіз өзіңіз туралы қандай деректер сақталатынын біле аласыз, оларды түзетуді немесе жоюды талап ете аласыз және келісіміңізді кері қайтарып ала аласыз. Telegram @protocol_75 немесе akkty80@gmail.com мекенжайына жазыңыз - 3 жұмыс күні ішінде жауап береміз. Келісім кері қайтарылғанда аккаунт жойылады, төленген қолжетімділік тоқтатылады.
 
 9. Қорғау
-Деректерге қолжетімділік Firebase қауіпсіздік ережелерімен шектелген: әр пайдаланушы тек өз деректерін көреді, толық қолжетімділік тек әкімшілерде. Сайтпен байланыс қорғалған (HTTPS).
+Деректерге қолжетімділік Firebase қауіпсіздік ережелерімен шектелген: әр пайдаланушы тек өз деректерін (және топта болса, өз тобының кестесін) көреді, толық қолжетімділік тек әкімшілерде. Сайтпен байланыс қорғалған (HTTPS).
 
 10. Өзгерістер
 Жаңа редакция сайтта күнімен жарияланады. Елеулі өзгерістер туралы сайтта хабарлаймыз.`,
 });
 Object.assign(I18N.en, {
   offerText: `Protocol75 public offer
-Version of 23.11.2026
+Version of 13.12.2026
 
 1. Who we are
 The provider is Daniil Andreyevich Varshavsky, IIN 061021551114, a self-employed person under the special tax regime (the "Provider", "we").
@@ -798,6 +808,9 @@ Site: protocol-75.surge.sh. Contact: Telegram @protocol_75, email akkty80@gmail.
 4.3. After paying, press "I have paid". An administrator checks the payment and opens access for your account, usually within a day. The 30 days start when access is opened.
 4.4. The subscription does not renew automatically, and no money is charged without your action.
 4.5. We may change the price. A new price does not affect a period you have already paid for.
+4.6. A group subscription is for a group of 5 to 10 people for 30 days. Price per person: 5 people - 4,000 ₸, 6 - 3,900 ₸, 7 - 3,800 ₸, 8 - 3,700 ₸, 9 - 3,600 ₸, 10 - 3,500 ₸. One member (the group owner) pays a single amount for all seats, including empty ones. Clauses 4.2-4.5 apply here too: the exact amount is shown on the "Group" page.
+4.7. Once the payment is checked, everyone who has already joined the group gets access. Those who join later by the link get access at once, but only until the end of the group's period: it is not extended for them.
+4.8. While the group subscription is active, one member cannot be replaced by another; only empty seats can be filled. If a member leaves the group, their access stays until the end of the period, the seat is not freed and no money is returned for it.
 
 5. Refunds
 5.1. You may cancel the subscription and get your money back within 1 hour of payment. Write to Telegram @protocol_75 or akkty80@gmail.com with your account email and the time of payment. Access is then closed.
@@ -805,6 +818,7 @@ Site: protocol-75.surge.sh. Contact: Telegram @protocol_75, email akkty80@gmail.
 5.3. Money is returned the same way you paid, usually within 3 business days.
 5.4. In other cases, refunds are made only where the law of the Republic of Kazakhstan expressly requires it.
 5.5. If an account is blocked for violating section 7, the remaining period is not refunded.
+5.6. A group subscription is refunded only in full and only to the person who paid for it, under clauses 5.1-5.4. The one hour for cancelling starts at the time of payment. On a refund, access is closed for all members. If one member is blocked, the others keep using the subscription.
 
 6. Account
 6.1. One account is for one person. An account works on one device at a time: signing in on a new device ends the session on the previous one.
@@ -833,7 +847,7 @@ Site: protocol-75.surge.sh. Contact: Telegram @protocol_75, email akkty80@gmail.
 10. Disputes
 10.1. We resolve disputes by correspondence: write to us and we will reply within 3 business days. If we cannot agree, the dispute is heard in court under the law of the Republic of Kazakhstan.`,
   privacyText: `Protocol75 privacy policy
-Version of 23.11.2026
+Version of 13.12.2026
 
 1. Who processes the data
 The personal data operator is Daniil Andreyevich Varshavsky, IIN 061021551114 (self-employed). Contact: Telegram @protocol_75, email akkty80@gmail.com.
@@ -870,6 +884,7 @@ The consent you give when registering (the "I accept…" box) or signing in with
 6.1. Protocol75 administrators - to the extent needed for the site to work.
 6.2. Google - as the provider of data storage (Firebase) and visit statistics (Google Analytics), under its own data protection rules.
 6.3. Government authorities - only where required by law.
+6.4. Members of your group - if you created a group or joined one: your name, weekly points, percentage of correct answers and best simulator result (percentages can be hidden). The group does not see your answers or mistakes. Anyone who opens the invitation link sees the group name, the number of seats taken and the subscription period.
 We do not sell data or share it with anyone else.
 
 7. How long we keep it
@@ -881,7 +896,7 @@ We do not sell data or share it with anyone else.
 You may find out what data we hold about you, ask us to correct or delete it, and withdraw your consent. Write to Telegram @protocol_75 or akkty80@gmail.com - we reply within 3 business days. If you withdraw consent, the account is deleted and paid access ends.
 
 9. Security
-Access to data is limited by Firebase security rules: each user sees only their own data, and only administrators have full access. The connection to the site is protected (HTTPS).
+Access to data is limited by Firebase security rules: each user sees only their own data (and their group's table, if they are in a group), and only administrators have full access. The connection to the site is protected (HTTPS).
 
 10. Changes
 A new version is published on the site with its date. We will announce significant changes on the site.`,
@@ -894,9 +909,9 @@ Object.assign(UI_EXTRA.en, { soonBadge: 'Soon', soonTitle: 'New collections', so
 
 // Короткие подписи для нижней панели разделов на телефоне.
 // Групповые тарифы (карточка «Тариф» на главной и экран оплаты). {n} — число человек.
-Object.assign(UI_EXTRA.ru, { groupTitle: 'Группой дешевле', groupRow: '{n} человек', groupEach: 'с каждого / мес', groupNote: 'Чтобы оплатить группой, напишите нам в Telegram' });
-Object.assign(UI_EXTRA.kk, { groupTitle: 'Топпен арзанырақ', groupRow: '{n} адам', groupEach: 'әр адамнан / ай', groupNote: 'Топпен төлеу үшін бізге Telegram-ға жазыңыз' });
-Object.assign(UI_EXTRA.en, { groupTitle: 'Cheaper as a group', groupRow: '{n} people', groupEach: 'per person / mo', groupNote: 'To pay as a group, message us on Telegram' });
+Object.assign(UI_EXTRA.ru, { groupTitle: 'Группой дешевле', groupRow: '{n} человек', groupEach: 'с каждого / мес', groupNote: 'Один платит сразу за всех, остальные вступают по ссылке.' });
+Object.assign(UI_EXTRA.kk, { groupTitle: 'Топпен арзанырақ', groupRow: '{n} адам', groupEach: 'әр адамнан / ай', groupNote: 'Бір адам бәрі үшін төлейді, қалғандары сілтеме арқылы қосылады.' });
+Object.assign(UI_EXTRA.en, { groupTitle: 'Cheaper as a group', groupRow: '{n} people', groupEach: 'per person / mo', groupNote: 'One person pays for everyone, the rest join by link.' });
 
 Object.assign(UI_EXTRA.ru, { navExamShort: 'НЦНЭ', navAdminShort: 'Админ' });
 Object.assign(UI_EXTRA.kk, { navExamShort: 'НЦНЭ', navAdminShort: 'Әкімші' });
@@ -1354,4 +1369,272 @@ Object.assign(UI_EXTRA.en, {
   accountDeleteWrongPassword: 'Wrong password.',
   accountDeletedTitle: 'Account deleted',
   accountDeletedBody: 'Your account and data have been deleted. Thank you for preparing with Protocol75.',
+});
+
+// Заголовки вкладок браузера: по одному на страницу (src/shared/pages.ts)
+Object.assign(I18N.ru, {
+  pageTitle_landing: 'Protocol75 — подготовка к НЦНЭ',
+  pageTitle_collections: 'Мини-НЦНЭ: сборники по 50 вопросов | Protocol75',
+  pageTitle_exam: 'Симулятор НЦНЭ на 150 вопросов | Protocol75',
+  pageTitle_payment: 'Подписка | Protocol75',
+  pageTitle_login: 'Вход | Protocol75',
+  pageTitle_register: 'Регистрация | Protocol75',
+  pageTitle_group: 'Группа | Protocol75',
+  pageTitle_profile: 'Мой прогресс | Protocol75',
+  pageTitle_admin: 'Админка | Protocol75',
+  pageTitle_test: 'Тест | Protocol75',
+  pageTitle_result: 'Результат теста | Protocol75',
+});
+Object.assign(I18N.kk, {
+  pageTitle_landing: 'Protocol75 — НЦНЭ-ге дайындық',
+  pageTitle_collections: 'Мини-НЦНЭ: 50 сұрақтан тұратын жинақтар | Protocol75',
+  pageTitle_exam: '150 сұрақтық НЦНЭ симуляторы | Protocol75',
+  pageTitle_payment: 'Жазылым | Protocol75',
+  pageTitle_login: 'Кіру | Protocol75',
+  pageTitle_register: 'Тіркелу | Protocol75',
+  pageTitle_group: 'Топ | Protocol75',
+  pageTitle_profile: 'Менің прогресім | Protocol75',
+  pageTitle_admin: 'Әкімші панелі | Protocol75',
+  pageTitle_test: 'Тест | Protocol75',
+  pageTitle_result: 'Тест нәтижесі | Protocol75',
+});
+Object.assign(I18N.en, {
+  pageTitle_landing: 'Protocol75 — NCIE preparation',
+  pageTitle_collections: 'Mini-NCIE: collections of 50 questions | Protocol75',
+  pageTitle_exam: 'NCIE simulator, 150 questions | Protocol75',
+  pageTitle_payment: 'Subscription | Protocol75',
+  pageTitle_login: 'Sign in | Protocol75',
+  pageTitle_register: 'Sign up | Protocol75',
+  pageTitle_group: 'Group | Protocol75',
+  pageTitle_profile: 'My progress | Protocol75',
+  pageTitle_admin: 'Admin | Protocol75',
+  pageTitle_test: 'Test | Protocol75',
+  pageTitle_result: 'Test result | Protocol75',
+});
+
+// Страница «Моя группа» (src/features/group)
+Object.assign(UI_EXTRA.ru, {
+  grNav: 'Группа',
+  grTitle: 'Моя группа',
+  groupCta: 'Создать группу',
+  grAbout: 'Соберите от 5 до 10 человек: чем больше группа, тем дешевле каждому, а вместе видно прогресс друг друга, общую цель и рейтинг недели.',
+  grInviteGuestTitle: 'Вас пригласили в группу',
+  grInviteGuestText: 'Войдите или создайте аккаунт, чтобы увидеть группу и вступить в неё. После входа приглашение откроется само.',
+  grInviteOver: 'Вас приглашают в группу',
+  grCreateTitle: 'Создать группу',
+  grNameLabel: 'Название группы',
+  grNamePlaceholder: 'Например, 305 ОМ',
+  grNameNeed: 'Введите название группы.',
+  grSizeLabel: 'Сколько человек',
+  grSize: '{n} человек',
+  grTotal: 'За всех на 30 дней',
+  grEach: 'по {each} с каждого',
+  grCreateBtn: 'Создать группу',
+  grCreateHint: 'После создания вы получите ссылку для остальных. Оплатить можно сразу или когда все соберутся.',
+  grConsent: 'Я согласен, что участники группы видят моё имя и результаты',
+  grConsentNeed: 'Отметьте согласие: без него в группу не вступить.',
+  grSeesTitle: 'Что увидит группа',
+  grSees1: 'Ваше имя',
+  grSees2: 'Очки за неделю',
+  grSees3: 'Процент верных за неделю и лучший НЦНЭ',
+  grSeesNot: 'Проценты можно скрыть. Сами ответы и ошибки видите только вы.',
+  grSeats: 'Занято мест',
+  grOf: '{n} из {total}',
+  grSeatsOf: 'Занято мест: {n} из {total}',
+  grPaidUntil: 'оплачена до {date}',
+  grNotPaid: 'ещё не оплачена',
+  grSubUntil: 'Подписка до {date}',
+  grNotPaidYet: 'Подписка не оплачена',
+  grHide: 'Скрыть мои проценты от группы',
+  grHiddenCell: 'скрыто',
+  grJoinBtn: 'Вступить в группу',
+  grFull: 'В группе нет свободных мест.',
+  grNotFound: 'Группа не найдена. Проверьте ссылку у того, кто её прислал.',
+  grError: 'Не получилось. Обновите страницу и попробуйте ещё раз.',
+  grOther: 'Вы уже состоите в другой группе. Чтобы вступить в эту, сначала выйдите из своей.',
+  grOpenMine: 'Открыть мою группу',
+  grGoal: 'Цель недели',
+  grDaysLeft: 'Дней до конца недели: {n}',
+  grTogether: 'верных ответов вместе',
+  grMine: 'Тёмный отрезок ваш: {n}',
+  grGoalDone: 'Цель недели выполнена',
+  grColName: 'Участник',
+  grColPoints: 'Очки',
+  grColPct: 'Верно',
+  grYou: 'Вы',
+  grNext: 'До {p} места не хватает очков: {n}',
+  grFirst: 'Вы на первом месте',
+  grNobody: 'На этой неделе ещё никто не начал',
+  grShowAll: 'Показать всех',
+  grCollapse: 'Свернуть',
+  grRules: 'Очки - верные ответы за первое на этой неделе прохождение каждого теста. С понедельника счёт с нуля. НЦНЭ - лучший результат симулятора.',
+  grSolve: 'Решать дальше',
+  grLinkTitle: 'Пригласить в группу',
+  grLinkText: 'Отправьте ссылку в чат. Свободных мест: {n}.',
+  grPayPending: 'Заявка на оплату группы отправлена. Проверим перевод и откроем доступ всем участникам, обычно в течение суток.',
+  grOwner: 'старший группы',
+  grPayOwner: 'Группа ещё не оплачена. За всех платит {name}.',
+  grPayTitle: 'Оплатить за группу',
+  grPayRenew: 'Продлить группу на 30 дней',
+  grPayText: 'Один платёж за все места: {n}. Доступ получат все участники, а кто вступит позже - сразу при вступлении.',
+  grPayRejected: 'Перевод не найден. Проверьте сумму и отправьте заявку ещё раз или напишите нам в Telegram @protocol_75.',
+  grPayWarn: 'Введите сумму точно, до тенге: по ней мы находим платёж вашей группы. Пока группа оплачена, состав менять нельзя, можно только занять свободные места.',
+  grPayStep4: 'Вернитесь сюда и нажмите «Я оплатил»',
+  grRemove: 'Убрать',
+  grRemoveTitle: 'Убрать из группы?',
+  grRemoveBody: '{name} больше не увидит группу. Место освободится.',
+  grLeave: 'Выйти из группы',
+  grLeaveTitle: 'Выйти из группы?',
+  grLeaveBody: 'Ваша строка исчезнет из таблицы. Вернуться можно по ссылке.',
+  grLeavePaid: 'Ваша строка исчезнет из таблицы. Ваша подписка останется до конца срока, а место в группе не освободится.',
+});
+Object.assign(UI_EXTRA.kk, {
+  grNav: 'Топ',
+  grTitle: 'Менің тобым',
+  groupCta: 'Топ құру',
+  grAbout: '5-тен 10-ға дейін адам жинаңыз: топ үлкен болған сайын әр адамға арзанырақ, бірге бір-біріңіздің нәтижеңізді, ортақ мақсатты және апта рейтингін көресіздер.',
+  grInviteGuestTitle: 'Сізді топқа шақырды',
+  grInviteGuestText: 'Топты көріп, қосылу үшін кіріңіз немесе аккаунт ашыңыз. Кіргеннен кейін шақыру өзі ашылады.',
+  grInviteOver: 'Сізді топқа шақырады',
+  grCreateTitle: 'Топ құру',
+  grNameLabel: 'Топтың атауы',
+  grNamePlaceholder: 'Мысалы, 305 ЖМ',
+  grNameNeed: 'Топтың атауын енгізіңіз.',
+  grSizeLabel: 'Неше адам',
+  grSize: '{n} адам',
+  grTotal: 'Бәрі үшін 30 күнге',
+  grEach: 'әр адамнан {each}',
+  grCreateBtn: 'Топ құру',
+  grCreateHint: 'Топ құрылғаннан кейін басқаларға арналған сілтеме аласыз. Бірден немесе бәрі жиналғанда төлеуге болады.',
+  grConsent: 'Топ мүшелері менің атымды және нәтижелерімді көретініне келісемін',
+  grConsentNeed: 'Келісімді белгілеңіз: онсыз топқа қосылу мүмкін емес.',
+  grSeesTitle: 'Топ не көреді',
+  grSees1: 'Сіздің атыңыз',
+  grSees2: 'Апталық ұпай',
+  grSees3: 'Апталық дұрыс жауап пайызы және үздік НЦНЭ',
+  grSeesNot: 'Пайыздарды жасыруға болады. Жауаптар мен қателерді тек өзіңіз көресіз.',
+  grSeats: 'Бос емес орын',
+  grOf: '{n} / {total}',
+  grSeatsOf: 'Бос емес орын: {n} / {total}',
+  grPaidUntil: '{date} дейін төленген',
+  grNotPaid: 'әлі төленбеген',
+  grSubUntil: 'Жазылым {date} дейін',
+  grNotPaidYet: 'Жазылым төленбеген',
+  grHide: 'Пайыздарымды топтан жасыру',
+  grHiddenCell: 'жасырын',
+  grJoinBtn: 'Топқа қосылу',
+  grFull: 'Топта бос орын жоқ.',
+  grNotFound: 'Топ табылмады. Сілтемені жіберген адамнан тексеріңіз.',
+  grError: 'Болмады. Бетті жаңартып, қайталап көріңіз.',
+  grOther: 'Сіз басқа топтасыз. Бұл топқа қосылу үшін алдымен өз тобыңыздан шығыңыз.',
+  grOpenMine: 'Менің тобымды ашу',
+  grGoal: 'Апта мақсаты',
+  grDaysLeft: 'Апта соңына дейін күн: {n}',
+  grTogether: 'бірге дұрыс жауап',
+  grMine: 'Қою бөлік сіздікі: {n}',
+  grGoalDone: 'Апта мақсаты орындалды',
+  grColName: 'Мүше',
+  grColPoints: 'Ұпай',
+  grColPct: 'Дұрыс',
+  grYou: 'Сіз',
+  grNext: '{p}-орынға дейін жетпейтін ұпай: {n}',
+  grFirst: 'Сіз бірінші орындасыз',
+  grNobody: 'Бұл аптада әлі ешкім бастаған жоқ',
+  grShowAll: 'Бәрін көрсету',
+  grCollapse: 'Жию',
+  grRules: 'Ұпай - осы аптада әр тестті бірінші рет тапсырғандағы дұрыс жауаптар. Дүйсенбіден бастап есеп нөлден. НЦНЭ - симулятордағы үздік нәтиже.',
+  grSolve: 'Әрі қарай шешу',
+  grLinkTitle: 'Топқа шақыру',
+  grLinkText: 'Сілтемені чатқа жіберіңіз. Бос орын: {n}.',
+  grPayPending: 'Топты төлеу туралы өтінім жіберілді. Аударымды тексеріп, барлық мүшеге қолжетімділік ашамыз, әдетте бір тәулік ішінде.',
+  grOwner: 'топ басшысы',
+  grPayOwner: 'Топ әлі төленбеген. Бәрі үшін төлейтін адам: {name}.',
+  grPayTitle: 'Топ үшін төлеу',
+  grPayRenew: 'Топты 30 күнге ұзарту',
+  grPayText: 'Барлық орынға бір төлем: {n}. Қолжетімділікті барлық мүше алады, кейін қосылғандар қосылған сәтте алады.',
+  grPayRejected: 'Аударым табылмады. Соманы тексеріп, өтінімді қайта жіберіңіз немесе Telegram @protocol_75 жазыңыз.',
+  grPayWarn: 'Соманы теңгесіне дейін дәл енгізіңіз: топтың төлемін сол бойынша табамыз. Топ төленген кезде құрамды өзгертуге болмайды, тек бос орындарға қосылуға болады.',
+  grPayStep4: 'Осында оралып, «Мен төледім» батырмасын басыңыз',
+  grRemove: 'Шығару',
+  grRemoveTitle: 'Топтан шығару керек пе?',
+  grRemoveBody: '{name} топты бұдан былай көрмейді. Орын босайды.',
+  grLeave: 'Топтан шығу',
+  grLeaveTitle: 'Топтан шығасыз ба?',
+  grLeaveBody: 'Сіздің жолыңыз кестеден жойылады. Сілтеме арқылы оралуға болады.',
+  grLeavePaid: 'Сіздің жолыңыз кестеден жойылады. Жазылымыңыз мерзім соңына дейін қалады, ал топтағы орын босамайды.',
+});
+Object.assign(UI_EXTRA.en, {
+  grNav: 'Group',
+  grTitle: 'My group',
+  groupCta: 'Create a group',
+  grAbout: 'Gather 5 to 10 people: the bigger the group, the less each person pays, and you see each other\'s progress, a shared goal and a weekly ranking.',
+  grInviteGuestTitle: 'You are invited to a group',
+  grInviteGuestText: 'Sign in or create an account to see the group and join it. The invitation will open after you sign in.',
+  grInviteOver: 'You are invited to',
+  grCreateTitle: 'Create a group',
+  grNameLabel: 'Group name',
+  grNamePlaceholder: 'For example, 305 GM',
+  grNameNeed: 'Enter a group name.',
+  grSizeLabel: 'How many people',
+  grSize: '{n} people',
+  grTotal: 'For everyone, 30 days',
+  grEach: '{each} per person',
+  grCreateBtn: 'Create group',
+  grCreateHint: 'You will get a link for the others. Pay right away or when everyone has joined.',
+  grConsent: 'I agree that group members see my name and results',
+  grConsentNeed: 'Please tick the consent box to continue.',
+  grSeesTitle: 'What the group sees',
+  grSees1: 'Your name',
+  grSees2: 'Points this week',
+  grSees3: 'Correct answers this week (%) and best NCIE',
+  grSeesNot: 'You can hide percentages. Only you see your answers and mistakes.',
+  grSeats: 'Seats taken',
+  grOf: '{n} of {total}',
+  grSeatsOf: 'Seats taken: {n} of {total}',
+  grPaidUntil: 'paid until {date}',
+  grNotPaid: 'not paid yet',
+  grSubUntil: 'Subscription until {date}',
+  grNotPaidYet: 'Subscription not paid',
+  grHide: 'Hide my percentages from the group',
+  grHiddenCell: 'hidden',
+  grJoinBtn: 'Join the group',
+  grFull: 'There are no free seats in this group.',
+  grNotFound: 'Group not found. Check the link with the person who sent it.',
+  grError: 'Something went wrong. Refresh the page and try again.',
+  grOther: 'You are already in another group. Leave it first to join this one.',
+  grOpenMine: 'Open my group',
+  grGoal: 'Weekly goal',
+  grDaysLeft: 'Days left this week: {n}',
+  grTogether: 'correct answers together',
+  grMine: 'The dark part is yours: {n}',
+  grGoalDone: 'Weekly goal reached',
+  grColName: 'Member',
+  grColPoints: 'Points',
+  grColPct: 'Correct',
+  grYou: 'You',
+  grNext: 'Points to place {p}: {n}',
+  grFirst: 'You are in first place',
+  grNobody: 'Nobody has started this week yet',
+  grShowAll: 'Show everyone',
+  grCollapse: 'Collapse',
+  grRules: 'Points are correct answers from your first attempt at each test this week. The count restarts on Monday. NCIE is the best simulator result.',
+  grSolve: 'Keep practising',
+  grLinkTitle: 'Invite to the group',
+  grLinkText: 'Send the link to your chat. Free seats: {n}.',
+  grPayPending: 'The group payment request has been sent. We will check the transfer and open access for all members, usually within a day.',
+  grOwner: 'the group owner',
+  grPayOwner: 'The group is not paid yet. {name} pays for everyone.',
+  grPayTitle: 'Pay for the group',
+  grPayRenew: 'Extend the group for 30 days',
+  grPayText: 'One payment for all seats: {n}. All members get access; those who join later get it on joining.',
+  grPayRejected: 'Transfer not found. Check the amount and send the request again, or message us on Telegram @protocol_75.',
+  grPayWarn: 'Enter the exact amount: we use it to find your group payment. While the group is paid, members cannot be replaced; only free seats can be filled.',
+  grPayStep4: 'Come back here and tap "I have paid"',
+  grRemove: 'Remove',
+  grRemoveTitle: 'Remove from the group?',
+  grRemoveBody: '{name} will no longer see the group. The seat becomes free.',
+  grLeave: 'Leave group',
+  grLeaveTitle: 'Leave the group?',
+  grLeaveBody: 'Your row will disappear from the table. You can come back by the link.',
+  grLeavePaid: 'Your row will disappear from the table. Your subscription stays until the end of its term, but the seat is not freed.',
 });

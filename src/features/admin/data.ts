@@ -1,10 +1,11 @@
 // Данные админ-панели в Firestore. Права проверяют правила firestore.rules: без прав админа эти запросы
 // отклоняются на стороне Google, даже если кто-то вызовет их вручную из консоли браузера.
 import {
-  collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, increment, getCountFromServer, serverTimestamp,
+  collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, increment, getCountFromServer, serverTimestamp, deleteField, FieldPath,
   type DocumentData, type WriteBatch,
 } from 'firebase/firestore';
 import { fb, toBackendError, toServerUser, isBootstrapAdmin, BackendError, diagnoseAdminDenied } from '../../app/backend.js';
+import { groupFromDoc, type Group } from '../../app/groups.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
 
 // Как было на сервере: только картинка в base64 (png/jpeg/gif/webp) или https-ссылка. SVG нельзя — в нём бывает код.
@@ -276,6 +277,56 @@ export async function rejectPaymentRequest(userId: string, admin: { id: string }
   });
 }
 
+// ---------- группы ----------
+/** Группы, старший которых нажал «Я оплатил» (старые заявки — первыми). */
+export async function listPendingGroups(): Promise<(Group & { requestedAt: number })[]> {
+  return guard(async () => {
+    const snap = await getDocs(query(collection(db(), 'groups'), where('payStatus', '==', 'pending'), limit(200)));
+    return snap.docs
+      .map((d) => {
+        const ts = d.data().requestedAt as { toMillis?: () => number } | undefined;
+        return { ...groupFromDoc(d.id, d.data()), requestedAt: ts && typeof ts.toMillis === 'function' ? ts.toMillis() : 0 };
+      })
+      .sort((a, b) => a.requestedAt - b.requestedAt);
+  });
+}
+
+/**
+ * Оплата группы пришла: срок группы +30 дней и VIP +30 дней каждому, кто уже вступил, — одним пакетом.
+ * Кто вступит позже, получит VIP сам до конца срока группы. Удалённые аккаунты пропускаем.
+ */
+export async function approveGroupPayment(groupId: string, admin: { id: string; name: string }): Promise<void> {
+  return guard(async () => {
+    const ref = doc(db(), 'groups', groupId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new BackendError('not_found', 'Группа не найдена');
+    const g = groupFromDoc(groupId, snap.data());
+    if (g.payStatus !== 'pending') throw new BackendError('bad_request', 'Заявка уже рассмотрена');
+    const b = writeBatch(db());
+    for (const uid of g.memberIds) {
+      try {
+        await addVipToBatch(b, uid, 'add', PAYMENT_VIP_DAYS, admin);
+      } catch (e) {
+        if (!(e instanceof BackendError && e.code === 'not_found')) throw e;
+      }
+    }
+    b.update(ref, {
+      payStatus: 'approved', paidUntil: Math.max(Date.now(), g.paidUntil) + PAYMENT_VIP_DAYS * DAY,
+      resolvedAt: serverTimestamp(), resolvedBy: admin.id,
+    });
+    await b.commit();
+  });
+}
+
+/** Перевода за группу не нашли. Старший увидит отказ и сможет подать заявку снова. */
+export async function rejectGroupPayment(groupId: string, admin: { id: string }): Promise<void> {
+  return guard(async () => {
+    const b = writeBatch(db());
+    b.update(doc(db(), 'groups', groupId), { payStatus: 'rejected', resolvedAt: serverTimestamp(), resolvedBy: admin.id });
+    await b.commit();
+  });
+}
+
 /** Назначить или снять админа (role в профиле). adminRevoked пишется для совместимости со старыми правилами. */
 export async function setRole(userId: string, role: 'student' | 'admin'): Promise<void> {
   return guard(async () => {
@@ -338,6 +389,10 @@ export async function deleteUser(userId: string): Promise<void> {
     await inBatches(attempts.docs, 400, (b, d) => b.delete(d.ref));
     const b = writeBatch(db());
     b.delete(ref);
+    // строка в таблице группы
+    const groupId = String(snap.data().groupId || '');
+    const stats = groupId ? await getDoc(doc(db(), 'groupStats', groupId)) : null;
+    if (stats?.data()?.members?.[userId]) b.update(stats.ref, new FieldPath('members', userId), deleteField());
     await b.commit();
   });
 }

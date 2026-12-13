@@ -9,6 +9,7 @@ import {
 } from './backend.js';
 import { rememberAttempt } from './stats.js';
 import { mergeMistakes } from '../shared/mistakes.js';
+import { publishMyCard } from './groups.js';
 
 export type { ServerUser };
 
@@ -73,7 +74,8 @@ export function saveAttempt(kind: 'collection' | 'exam', targetId: string, corre
   if (!state.isAuthenticated) return;
   rememberAttempt({ kind, targetId, correct, total, createdAt: Date.now() });
   const mistakes = outcome ? updateMistakes(outcome) : null;
-  saveAttemptRemote(kind, targetId, correct, total, mistakes ?? undefined).catch(() => {
+  // Попытка сохранена — обновляем свою строку в таблице группы (если человек в группе).
+  saveAttemptRemote(kind, targetId, correct, total, mistakes ?? undefined).then(() => publishMyCard()).catch(() => {
     /* результат не сохранился — тест уже пройден, не мешаем */
   });
 }

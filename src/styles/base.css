@@ -241,6 +241,7 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
 /* ===== Телефон: разделы — нижняя панель, как в приложениях ===== */
 @media (max-width: 640px) {
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .portal-footer { box-shadow: 0 16px 0 var(--footer-bg); } /* без щели между подвалом и нижней панелью */
   .portal-nav {
     position: fixed;
     left: 0;
@@ -303,8 +304,8 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
   .brand-tagline { display: none; }
 }
 
-@media (max-width: 520px) {
-  /* на телефоне статус подписки не влезает рядом с разделами — показываем только точкой */
+@media (max-width: 960px) {
+  /* на планшете статус подписки не влезает рядом с разделами — показываем только точкой */
   .portal-nav .sub-chip { font-size: 0; gap: 0; padding: 6px; }
 }
 
@@ -365,7 +366,8 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
 .signup-hint-title { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--text-primary); }
 .signup-hint-text { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-muted); }
 .signup-hint-actions { display: flex; gap: 8px; margin-top: 12px; }
-.signup-hint-actions button { padding: 8px 12px; font-size: 13px; }
+.signup-hint-actions .btn-primary-classic,
+.signup-hint-actions .btn-classic { padding: 8px 12px; font-size: 13px; }
 
 @keyframes signup-hint-in {
   from { opacity: 0; transform: translateY(-4px); }
@@ -592,6 +594,9 @@ html.dark .btn-primary-classic { color: #0a1022; }
   border: 1px solid var(--panel-border);
   font-size: 13px;
 }
+
+/* Первая строка варианта - на одной линии с буквой (буква 26px, строка 19px) */
+#testOptionsContainer button > span:nth-child(2) { padding-top: 3px; }
 
 #testOptionsContainer button.font-bold > span:first-child {
   background: var(--brand);
@@ -1236,3 +1241,47 @@ body[data-screen='payment'] .vip-banner { display: none; }
 .pf-danger { border-color: rgba(220, 38, 38, 0.35); }
 .pf-danger-btn { color: #b91c1c; border-color: rgba(220, 38, 38, 0.45); }
 html.dark .pf-danger-btn { color: #fca5a5; }
+
+/* ===== Моя группа ===== */
+.group-bar { display: flex; gap: 2px; height: 24px; margin: 12px 0 8px; border-radius: 4px; overflow: hidden; background: var(--panel-alt); }
+.group-bar i { min-width: 2px; background: var(--brand-border); }
+.group-bar i.me { background: var(--brand); }
+.group-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.group-table th { padding: 0 0 8px; font-size: 12px; font-weight: 500; text-align: right; color: var(--text-muted); }
+.group-table td { padding: 10px 0; border-top: 1px solid var(--sub-border); font-size: 14px; text-align: right; color: var(--text-muted); }
+.group-table th:first-child,
+.group-table td:first-child { width: 32px; text-align: left; }
+.group-table th.name,
+.group-table td.name { text-align: left; overflow-wrap: anywhere; }
+.group-table td.name { font-size: 15px; font-weight: 500; color: var(--text-primary); }
+.group-table th:nth-child(n + 3) { width: 60px; }
+.group-table td.pts { font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--text-primary); }
+.group-table tr.me td { background: var(--brand-soft); }
+.group-table tr.me td.name { font-weight: 700; }
+.group-table tr.me td:first-child { padding-left: 8px; border-left: 3px solid var(--brand); }
+.group-table tr.me td:last-child { padding-right: 8px; }
+.group-table tr.gap td { padding: 4px 0; text-align: center; }
+.group-hidden { font-size: 12px; }
+.group-remove { display: block; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 12px; text-decoration: underline; color: var(--text-muted); cursor: pointer; }
+.group-check { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 1.5; cursor: pointer; }
+.group-check input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--brand); }
+/* Ползунок: видимая полоса 8px, но зона нажатия 40px — удобно пальцем */
+.group-slider { --track: linear-gradient(to right, var(--brand) var(--fill, 0%), var(--panel-border) var(--fill, 0%)); display: block; width: 100%; height: 40px; margin: 4px 0 0; padding: 0; appearance: none; background: none; cursor: pointer; }
+.group-slider::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--track); }
+.group-slider::-moz-range-track { height: 8px; border-radius: 4px; background: var(--track); }
+.group-slider::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -10px; appearance: none; border: 3px solid var(--brand); border-radius: 50%; background: #fff; }
+.group-slider::-moz-range-thumb { width: 22px; height: 22px; border: 3px solid var(--brand); border-radius: 50%; background: #fff; }
+.portal-main .group-slider:focus { box-shadow: none; }
+.group-slider:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
+.group-ticks { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.group-ticks span { width: 28px; text-align: center; }
+.group-price { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 16px; padding: 12px 16px; border-radius: 8px; background: var(--panel-alt); }
+.group-price b { display: block; font-size: 32px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.group-facts { margin: 0; }
+.group-facts > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 4px 0; }
+.group-facts dd { margin: 0; font-weight: 700; }
+.group-link { flex: 1 1 200px; min-width: 0; }
+/* Шесть разделов на телефоне (с «Группой»): подпись чуть мельче, чтобы «Мини-НЦНЭ» не обрезалось */
+@media (max-width: 640px) {
+  .nav-links:has(#navBtnGroup:not([style*='none'])) .nav-link-btn { padding-left: 0; padding-right: 0; font-size: 10px; letter-spacing: -0.01em; }
+}

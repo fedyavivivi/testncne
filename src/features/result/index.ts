@@ -5,6 +5,7 @@ import { saveAttempt, saveMistakesOutcome, type AnswerOutcome } from '../../app/
 import { mistakesButton } from '../mistakes/index.js';
 import { clearExamProgress } from '../../app/progress.js';
 import { navigateTo, stopExamTimer } from '../../app/router.js';
+import { currentAttemptKey } from '../../app/routes.js';
 import { applyLocale } from '../../components/layout/shell.js';
 import { t, tf, x, qt } from '../../shared/i18n/index.js';
 import { escapeHtml, escapeAttr } from '../../shared/utils/escape.js';
@@ -72,7 +73,7 @@ export function renderResultScreen(): void {
     if (state.answers[idx] === q.correct) correctCount += 1;
   });
   // Сохраняем результат на сервере один раз за прохождение (при смене языка экран перерисовывается).
-  const attemptKey = `${state.testMode}|${state.activeExamBundleId || state.activeCollectionId}|${state.attemptStartedAt}`;
+  const attemptKey = currentAttemptKey();
   if (state.savedAttemptKey !== attemptKey) {
     state.savedAttemptKey = attemptKey;
     // итог теста для аналитики: только вид, процент и порог (без ответов и личных данных)

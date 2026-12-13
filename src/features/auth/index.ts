@@ -1,6 +1,7 @@
 // Вход и регистрация через Firebase Authentication. Пароль проверяет и хранит только Firebase.
 import { state } from '../../app/store.js';
-import { navigateTo } from '../../app/router.js';
+import { navigateTo, syncUrl } from '../../app/router.js';
+import { screenAfterLogin } from '../../app/routes.js';
 import { renderLandingHeader } from '../../components/layout/shell.js';
 import { t, x } from '../../shared/i18n/index.js';
 import { BackendError, login as signIn, loginWithGoogle, register, logout, resetPassword, toBackendError, setEmailLanguage } from '../../app/backend.js';
@@ -53,6 +54,8 @@ export function setAuthMode(mode: 'login' | 'register'): void {
   }
   const pw = $<HTMLInputElement>('authPassword');
   if (pw) pw.autocomplete = reg ? 'new-password' : 'current-password';
+  // Вход и регистрация — разные страницы: /login/ и /register/
+  if (state.currentScreen === 'auth') syncUrl();
 }
 
 /** Отмечена ли галочка «Я принимаю условия оферты и политику конфиденциальности». */
@@ -139,7 +142,7 @@ export async function submitAuthForm(e: Event): Promise<void> {
     clearPasswords();
     await refreshCatalog().catch(() => {});
     renderLandingHeader();
-    void navigateTo(state.currentUser?.role === 'admin' ? 'admin' : 'collections');
+    void navigateTo(screenAfterLogin());
   } catch (err) {
     const code = err instanceof BackendError ? err.code : 'network';
     if (code === 'email_not_verified') {
@@ -158,7 +161,7 @@ async function afterSignIn(user: Awaited<ReturnType<typeof signIn>>): Promise<vo
   applyUser(user);
   await refreshCatalog().catch(() => {});
   renderLandingHeader();
-  void navigateTo(state.currentUser?.role === 'admin' ? 'admin' : 'collections');
+  void navigateTo(screenAfterLogin());
 }
 
 /** «Войти через Google»: и вход, и регистрация — при первом входе профиль создаётся сам. */

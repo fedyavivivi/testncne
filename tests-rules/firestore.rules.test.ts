@@ -8,7 +8,7 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, getDocs, query, where, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, setLogLevel, serverTimestamp, Timestamp, writeBatch,
+  doc, getDoc, getDocs, query, where, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, setLogLevel, serverTimestamp, Timestamp, writeBatch, deleteField,
   type Firestore,
 } from 'firebase/firestore';
 
@@ -574,5 +574,164 @@ describe('жалобы на вопросы (questionReports)', () => {
     await assertFails(updateDoc(rep(db, rid(STUDENT, 1)), { status: 'resolved', comment: '', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
     await assertSucceeds(updateDoc(rep(db, rid(STUDENT, 1)), { status: 'resolved', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
     await assertFails(updateDoc(rep(db, rid(STUDENT, 1)), { status: 'resolved', resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid }));
+  });
+});
+
+// ---------- группы ----------
+describe('группы', () => {
+  const GID = 'group-aaaaaaaaaaaaaaaaaaaa';
+  const gdoc = (db: Firestore, id = GID) => doc(db, 'groups', id);
+  const sdoc = (db: Firestore, id = GID) => doc(db, 'groupStats', id);
+  const card = (w: Who, extra: Record<string, unknown> = {}) => ({
+    name: w.email.split('@')[0], week: 2950, points: 40, pct: 80, examPct: null, hidden: false, lastAt: 1, ...extra,
+  });
+  const group = (extra: Record<string, unknown> = {}) => ({
+    name: '305 группа', ownerId: STUDENT.uid, size: 5, memberIds: [STUDENT.uid], payStatus: 'none', paidUntil: 0,
+    amount: 19950, createdAt: serverTimestamp(), ...extra,
+  });
+  /** Готовая группа в обход правил. */
+  async function put(extra: Record<string, unknown> = {}, members: Record<string, unknown> = { [STUDENT.uid]: card(STUDENT) }): Promise<void> {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      await setDoc(gdoc(db), group(extra));
+      await setDoc(sdoc(db), { members });
+    });
+  }
+  function create(w: Who, g: Record<string, unknown>, c = card(w), id = GID): Promise<void> {
+    const db = as(w);
+    const b = writeBatch(db);
+    b.set(gdoc(db, id), g);
+    b.set(sdoc(db, id), { members: { [w.uid]: c } });
+    b.update(userDoc(db, w.uid), { groupId: id });
+    return b.commit();
+  }
+  function join(w: Who, ids: string[], user: Record<string, unknown> = {}, c = card(w)): Promise<void> {
+    const db = as(w);
+    const b = writeBatch(db);
+    b.update(gdoc(db), { memberIds: ids });
+    b.update(sdoc(db), { [`members.${w.uid}`]: c });
+    b.update(userDoc(db, w.uid), { groupId: GID, ...user });
+    return b.commit();
+  }
+
+  it('создать можно только свою неоплаченную группу на 5-10 мест с верной суммой', async () => {
+    await assertFails(create(STUDENT, group({ ownerId: OTHER.uid })));
+    await assertFails(create(STUDENT, group({ memberIds: [STUDENT.uid, OTHER.uid] })));
+    await assertFails(create(STUDENT, group({ paidUntil: Date.now() + DAY })));
+    await assertFails(create(STUDENT, group({ payStatus: 'approved' })));
+    await assertFails(create(STUDENT, group({ size: 50 })));
+    await assertFails(create(STUDENT, group({ size: 10 })));
+    // 4 и 11 мест не бывает, даже если сумма посчитана по той же формуле
+    await assertFails(create(STUDENT, group({ size: 4, amount: 16350 })));
+    await assertFails(create(STUDENT, group({ size: 11, amount: 37350 })));
+    await assertFails(create(STUDENT, group({ size: 7, amount: 26600 })));
+    await assertFails(create(STUDENT, group({ size: 7, amount: 26500 })));
+    await assertFails(create(STUDENT, group({ amount: 1 })));
+    await assertFails(create(STUDENT, group({ name: '' })));
+    await assertFails(create(STUDENT, group(), card(STUDENT), 'short'));
+    await assertFails(create(UNVERIFIED_VIP, group({ ownerId: UNVERIFIED_VIP.uid, memberIds: [UNVERIFIED_VIP.uid] })));
+    await assertSucceeds(create(STUDENT, group()));
+    await assertSucceeds(create(OTHER, group({ ownerId: OTHER.uid, memberIds: [OTHER.uid], size: 10, amount: 34950 }), card(OTHER), 'group-bbbbbbbbbbbbbbbbbbbb'));
+  });
+
+  it('подходит любое число мест от 5 до 10 со своей суммой', async () => {
+    const totals: Record<number, number> = { 5: 20000, 6: 23400, 7: 26600, 8: 29600, 9: 32400, 10: 35000 };
+    for (const [size, total] of Object.entries(totals)) {
+      for (const amount of [total - 99, total - 1]) {
+        await env.withSecurityRulesDisabled(async (ctx) => {
+          await setDoc(userDoc(ctx.firestore() as unknown as Firestore, STUDENT.uid), { groupId: '' }, { merge: true });
+        });
+        await assertSucceeds(create(STUDENT, group({ size: Number(size), amount }), card(STUDENT), `group-size-${size}-${amount}-xxxxxxxx`));
+      }
+    }
+  });
+
+  it('по ссылке видно группу, но не таблицу; списком группы видит только админ', async () => {
+    await put();
+    await assertSucceeds(getDoc(gdoc(as(OTHER))));
+    await assertFails(getDoc(gdoc(guest())));
+    await assertFails(getDocs(collection(as(OTHER), 'groups')));
+    await assertFails(getDoc(sdoc(as(OTHER))));
+    await assertSucceeds(getDoc(sdoc(as(STUDENT))));
+    await assertSucceeds(getDoc(sdoc(as(ADMIN))));
+    await assertSucceeds(getDocs(query(collection(as(ADMIN), 'groups'), where('payStatus', '==', 'pending'))));
+  });
+
+  it('вступить: добавить можно только себя, пока есть места', async () => {
+    await put();
+    await assertFails(join(OTHER, [STUDENT.uid, VIP.uid]));
+    await assertFails(join(OTHER, [OTHER.uid]));
+    await assertSucceeds(join(OTHER, [STUDENT.uid, OTHER.uid]));
+    await put({ memberIds: [STUDENT.uid, 'a', 'b', 'c', 'd'] });
+    await assertFails(join(OTHER, [STUDENT.uid, 'a', 'b', 'c', 'd', OTHER.uid]));
+  });
+
+  it('вступление в оплаченную группу даёт VIP ровно до её срока, без оплаты VIP не взять', async () => {
+    const until = Date.now() + 20 * DAY;
+    await put();
+    await assertFails(join(OTHER, [STUDENT.uid, OTHER.uid], { vipUntil: until }));
+    await put({ paidUntil: until, payStatus: 'approved' });
+    await assertFails(join(OTHER, [STUDENT.uid, OTHER.uid], { vipUntil: until + DAY }));
+    // VIP без вступления
+    await assertFails(updateDoc(userDoc(as(OTHER), OTHER.uid), { groupId: GID, vipUntil: until }));
+    await assertSucceeds(join(OTHER, [STUDENT.uid, OTHER.uid], { vipUntil: until }));
+    // админ снял VIP — участник сам его не вернёт
+    await assertSucceeds(updateDoc(userDoc(as(ADMIN), OTHER.uid), { vipUntil: 0 }));
+    await assertFails(updateDoc(userDoc(as(OTHER), OTHER.uid), { groupId: GID, vipUntil: until }));
+  });
+
+  it('до оплаты можно выйти и убрать участника, после оплаты состав заморожен', async () => {
+    const ids = [STUDENT.uid, OTHER.uid, VIP.uid];
+    const cards = { [STUDENT.uid]: card(STUDENT), [OTHER.uid]: card(OTHER), [VIP.uid]: card(VIP) };
+    await put({ memberIds: ids, paidUntil: Date.now() + DAY }, cards);
+    await assertFails(updateDoc(gdoc(as(OTHER)), { memberIds: [STUDENT.uid, VIP.uid] }));
+    await assertFails(updateDoc(gdoc(as(STUDENT)), { memberIds: [STUDENT.uid, VIP.uid] }));
+    await assertFails(updateDoc(sdoc(as(STUDENT)), { [`members.${OTHER.uid}`]: deleteField() }));
+    // свою карточку убрать можно всегда
+    await assertSucceeds(updateDoc(sdoc(as(OTHER)), { [`members.${OTHER.uid}`]: deleteField() }));
+
+    await put({ memberIds: ids }, cards);
+    await assertFails(updateDoc(gdoc(as(OTHER)), { memberIds: [STUDENT.uid, OTHER.uid] }));
+    await assertSucceeds(updateDoc(gdoc(as(OTHER)), { memberIds: [STUDENT.uid, VIP.uid] }));
+    await assertFails(updateDoc(gdoc(as(STUDENT)), { memberIds: [VIP.uid] }));
+    const db = as(STUDENT);
+    const b = writeBatch(db);
+    b.update(gdoc(db), { memberIds: [STUDENT.uid] });
+    b.update(sdoc(db), { [`members.${VIP.uid}`]: deleteField() });
+    await assertSucceeds(b.commit());
+  });
+
+  it('карточка: только своя, под своим именем, в пределах; скрытые проценты не записать', async () => {
+    await put({ memberIds: [STUDENT.uid, OTHER.uid] }, { [STUDENT.uid]: card(STUDENT), [OTHER.uid]: card(OTHER) });
+    const mine = (c: Record<string, unknown>) => updateDoc(sdoc(as(OTHER)), { [`members.${OTHER.uid}`]: c });
+    await assertSucceeds(mine(card(OTHER, { points: 90 })));
+    await assertSucceeds(mine(card(OTHER, { hidden: true, pct: null })));
+    await assertFails(mine(card(OTHER, { hidden: true })));
+    await assertFails(mine(card(OTHER, { name: 'Чужое имя' })));
+    await assertFails(mine(card(OTHER, { points: 99999 })));
+    await assertFails(mine(card(OTHER, { pct: 101 })));
+    await assertFails(mine(card(OTHER, { extra: 1 })));
+    await assertFails(updateDoc(sdoc(as(OTHER)), { [`members.${STUDENT.uid}`]: card(STUDENT, { points: 0 }) }));
+    await assertFails(updateDoc(sdoc(as(VIP)), { [`members.${VIP.uid}`]: card(VIP) }));
+  });
+
+  it('оплата: заявку подаёт старший, подтверждает только админ и выдаёт VIP участникам одним пакетом', async () => {
+    await put({ memberIds: [STUDENT.uid, OTHER.uid] });
+    const pending = { payStatus: 'pending', requestedAt: serverTimestamp() };
+    const until = Date.now() + 30 * DAY;
+    const approved = { payStatus: 'approved', paidUntil: until, resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid };
+    await assertFails(updateDoc(gdoc(as(OTHER)), pending));
+    await assertFails(updateDoc(gdoc(as(STUDENT)), { ...pending, paidUntil: until }));
+    await assertFails(updateDoc(gdoc(as(ADMIN)), approved));
+    await assertSucceeds(updateDoc(gdoc(as(STUDENT)), pending));
+    await assertFails(updateDoc(gdoc(as(STUDENT)), pending));
+    await assertFails(updateDoc(gdoc(as(STUDENT)), { ...approved, resolvedBy: STUDENT.uid }));
+    const db = as(ADMIN);
+    const b = writeBatch(db);
+    b.update(gdoc(db), approved);
+    for (const uid of [STUDENT.uid, OTHER.uid]) b.update(userDoc(db, uid), { vipUntil: until });
+    await assertSucceeds(b.commit());
+    // продлить: новая заявка поверх рассмотренной
+    await assertSucceeds(updateDoc(gdoc(as(STUDENT)), pending));
   });
 });

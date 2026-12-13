@@ -9,6 +9,7 @@
 //   bundles/{id}                        симуляторы НЦНЭ: 3 сборника
 //   attempts/{id}                       результаты тестов
 //   vipLog/{id}                         кто кому выдал VIP
+//   groups/{id}, groupStats/{id}        группы и таблица недели (src/app/groups.ts)
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
@@ -137,6 +138,8 @@ export interface ServerUser {
   bookmarks: string[];
   /** Заметки к вопросам: { «сборник/вопрос»: текст }. */
   notes: Record<string, string>;
+  /** Группа (src/app/groups.ts). Пусто — не в группе. */
+  groupId: string;
 }
 
 export const isBootstrapAdmin = (email: string | null | undefined): boolean =>
@@ -158,6 +161,7 @@ export function toServerUser(uid: string, d: DocumentData): ServerUser {
     mistakes: Array.isArray(d.mistakes) ? d.mistakes.filter((m: unknown): m is string => typeof m === 'string') : [],
     bookmarks: Array.isArray(d.bookmarks) ? d.bookmarks.filter((m: unknown): m is string => typeof m === 'string') : [],
     notes: parseNotes(d.notes),
+    groupId: typeof d.groupId === 'string' ? d.groupId : '',
   };
 }
 
@@ -732,6 +736,8 @@ export async function deleteMyAccount(password: string): Promise<void> {
   }
   // Профиль сейчас исчезнет: без этого подписка на него сама выкинула бы из аккаунта раньше, чем он удалён.
   stopProfileWatch();
+  // Строка в таблице группы тоже исчезает. Не получилось — аккаунт всё равно удаляем.
+  await import('./groups.js').then((m) => m.leaveGroup()).catch(() => {});
   try {
     const attempts = await getDocs(query(collection(db, 'attempts'), where('userId', '==', user.uid)));
     for (let i = 0; i < attempts.docs.length; i += 400) {

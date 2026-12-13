@@ -29,6 +29,7 @@ const ui = {
   loading: false,
   paymentRequests: [] as data.AdmPaymentRequest[],
   /** Заявки не загрузились (обычно — в Firebase опубликованы старые firestore.rules): текст ошибки, иначе ''. */
+  groupRequests: [] as Awaited<ReturnType<typeof data.listPendingGroups>>,
   paymentError: '',
   reports: [] as data.AdmReport[],
 };
@@ -54,6 +55,7 @@ async function load(what: Tab | 'stats' | 'questions'): Promise<void> {
     // ошибку не глотаем: иначе админ видит «Новых заявок нет», хотя заявки просто не читаются
     try {
       ui.paymentRequests = await data.listPendingPaymentRequests();
+      ui.groupRequests = await data.listPendingGroups();
       ui.paymentError = '';
     } catch (e) {
       ui.paymentError = e instanceof Error ? e.message : String(e);
@@ -118,7 +120,7 @@ function render(): void {
   const el = root();
   if (!el) return;
   const s = ui.stats;
-  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['reports', ui.reports.length ? `Жалобы · ${ui.reports.length}` : 'Жалобы'], ['payment', ui.paymentRequests.length ? `Оплата · заявки: ${ui.paymentRequests.length}` : 'Оплата'], ['password', 'Мой пароль']];
+  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['reports', ui.reports.length ? `Жалобы · ${ui.reports.length}` : 'Жалобы'], ['payment', ui.paymentRequests.length + ui.groupRequests.length ? `Оплата · заявки: ${ui.paymentRequests.length + ui.groupRequests.length}` : 'Оплата'], ['password', 'Мой пароль']];
   el.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--sub-border)] pb-2">
       <h1 class="font-bold text-base text-[color:var(--text-primary)]">Админ-панель</h1>
@@ -396,8 +398,34 @@ function renderPaymentRequests(): string {
   </div>`;
 }
 
+/** Заявки за группы: старший платит одной суммой за все места. */
+function renderGroupRequests(): string {
+  const rows = ui.groupRequests
+    .map((g) => {
+      const when = g.requestedAt ? new Date(g.requestedAt).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) : '-';
+      const owner = ui.users.find((u) => u.id === g.ownerId)?.email || `ID ${g.ownerId}`;
+      return `<div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-[color:var(--sub-border)] first:border-t-0">
+        <div class="min-w-0">
+          <div class="font-extrabold text-base tabular-nums">${escapeHtml(`${g.amount.toLocaleString('ru-RU')} ₸`)}</div>
+          <div class="font-bold text-[13px] break-all">${escapeHtml(g.name)} · вступили ${g.memberIds.length} из ${g.size}</div>
+          <div class="text-[11.5px] text-[color:var(--text-muted)] break-all">Заявка: ${escapeHtml(when)} · старший: ${escapeHtml(owner)}</div>
+        </div>
+        <div class="flex gap-1 shrink-0">
+          ${btn(`Выдать VIP группе на ${data.PAYMENT_VIP_DAYS} дней`, 'group-approve', { group: g.id, name: g.name }, 'primary')}
+          ${btn('Отклонить', 'group-reject', { group: g.id, name: g.name }, 'danger')}
+        </div>
+      </div>`;
+    })
+    .join('');
+  return `<div class="classic-box max-w-2xl space-y-2">
+    <div class="font-bold text-xs">Заявки за группы${ui.groupRequests.length ? ` (${ui.groupRequests.length})` : ''}</div>
+    <p class="text-[12.5px] text-[color:var(--text-muted)]">Старший платит сразу за все места (от 5 до 10), у каждой группы своя сумма: от 19 901 ₸ за 5 человек до 34 999 ₸ за 10. Ищите в Kaspi ровно сумму из заявки. VIP получат все, кто уже вступил. Кто вступит позже, получит VIP сам, до конца срока группы.</p>
+    ${rows || '<div class="text-xs text-[color:var(--text-muted)] py-2">Новых заявок нет</div>'}
+  </div>`;
+}
+
 function renderPayment(): string {
-  return `<div class="space-y-4">${renderPaymentRequests()}</div>`;
+  return `<div class="space-y-4">${renderPaymentRequests()}${renderGroupRequests()}</div>`;
 }
 
 function renderPassword(): string {
@@ -602,6 +630,12 @@ async function onClick(b: HTMLElement): Promise<void> {
     case 'pay-reject':
       if (!window.confirm(`Отклонить заявку ${d.email || user}? Пользователь увидит, что перевод не найден.`)) return;
       return run(() => data.rejectPaymentRequest(user, me()), ['payment', 'stats'], 'Заявка отклонена');
+    case 'group-approve':
+      if (!window.confirm(`Перевод за группу «${d.name}» найден? Выдать VIP всем участникам на ${data.PAYMENT_VIP_DAYS} дней?`)) return;
+      return run(() => data.approveGroupPayment(String(d.group), me()), ['payment', 'users', 'stats'], `VIP выдан группе «${d.name}»`);
+    case 'group-reject':
+      if (!window.confirm(`Отклонить заявку группы «${d.name}»? Старший увидит, что перевод не найден.`)) return;
+      return run(() => data.rejectGroupPayment(String(d.group), me()), ['payment', 'stats'], 'Заявка отклонена');
     case 'vip-add':
       return run(() => data.setVip(user, 'add', Number(d.days), me()), ['users', 'stats'], `VIP продлён на ${d.days} дн.`);
     case 'vip-exam': {

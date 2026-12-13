@@ -50,6 +50,10 @@ Firebase setup for a new project is in `FIREBASE.md`. That covers creating the p
   - `vipLog/{id}`.
   - `paymentRequests/{uid}`: «Я оплатил» requests, one per user (doc id = uid), with the `amount` paid by Kaspi QR. Payment is by a static Kaspi QR (`public/pay/kaspi-qr.png`); each account pays its own amount (`personalAmount()` in `src/shared/config.ts`: price − 1…99 ₸, the same range is hardcoded in the rules) so the admin can match the payment in Kaspi. Confirmation is manual: there is no server and Kaspi has no API. The user creates only their own, only `pending`, and may re-submit only after it was resolved; admins approve (VIP +30 days and `vipLog` in the same batch) or reject in Admin → Оплата.
   - `questionReports/{uid_day_n}`: question reports. The id encodes the UTC day and n = 1…10, so the rules cap reports at 10 per user per day without counters (an existing id can't be re-created). Admins mark them `resolved` in Admin → Жалобы.
+  - `groups/{gid}` and `groupStats/{gid}`: group subscriptions (5 to 10 seats, chosen with a slider; the owner pays for everyone). See the header of `src/app/groups.ts`.
+    - Anyone signed in with the link (`gid`) can read `groups/{gid}`; only members and admins can read the weekly table in `groupStats` (one doc per group, one read).
+    - While `paidUntil` is in the future, the roster is frozen: otherwise one paid seat could give VIP to many people in turn. A late joiner sets their own `vipUntil` to the group's `paidUntil`, allowed only in the same batch as joining.
+    - The price formula is hardcoded in the rules (`amountFits`) and must match `groupPrice()` in `src/shared/config.ts`.
   - Client `Question.id` is `"<colId>/<qid>"`.
 - **Email verification**: `register()` creates the account and profile, sends the verification email and signs out. `login()` and `initSession()` refuse unverified users (and resend the email). Bootstrap admins are exempt, because they're created in the console without verification. The rules' `activeSession()` also requires `email_verified` (bootstrap admins exempt).
 - **One device per account**: login writes the token's `auth_time` to `users/{uid}.sessionAuthTime`. The rules' `activeSession()` only lets a token with that same `auth_time` read paid data or act as admin. The client also subscribes to its own user doc (`onSnapshot`) and signs out with a "replaced" message when the value changes. An admin's "log out everywhere" sets it to 0.
@@ -65,6 +69,10 @@ Firebase setup for a new project is in `FIREBASE.md`. That covers creating the p
 - `index.html` holds **every screen as static markup** (`<section id="screen-<id>" class="screen-view">`). Screens are shown and hidden by toggling `hidden`. Feature modules fill dynamic parts by element `id`.
 - `src/app/store.ts`: a single mutable `state` object, with types for `Question`, `Collection`, `ExamBundle` and others. Only locale and theme are kept in `localStorage`.
 - `src/app/session.ts`: `applyUser`, `refreshCatalog`, and lazy question loading per collection or bundle (built on `backend.ts`).
+- **Pages**: `src/shared/pages.ts` is the single list of URL ↔ screen (`/collections/`, `/exam/`, `/login/` …).
+  - The build (`sitePages()` in `vite.config.ts` + `src/shared/pageHtml.ts`) writes one HTML file per page from `index.html`, plus `404.html`, `sitemap.xml` and `robots.txt`. In dev every URL serves `index.html`.
+  - In-site navigation uses the History API without a reload, so Firebase and the catalog are not re-read. `writeHistory`, `openPage` and `initHistory` in `router.ts` handle URLs, direct opens and Back/Forward.
+  - Links to pages are `<a href="/…/" data-navigate="…">`, not buttons. A new page needs an entry in `PAGES`, a `pageTitle_<key>` string in 3 locales and a description in `pageHtml.ts`.
 - `src/app/router.ts`: `navigateTo(screenId)` switches screens and **dynamically imports** `src/features/<screen>/index.ts` to call its `render*Screen()`. The dynamic import is deliberate: it lets features statically import `navigateTo` without a circular import at load time.
 - `src/app/bootstrap.ts`:
   - **All event handling is delegated** from `document` through `data-navigate`, `data-action` and `data-locale` attributes. Never use inline `onclick` or `onsubmit`.
@@ -74,6 +82,8 @@ Firebase setup for a new project is in `FIREBASE.md`. That covers creating the p
 - `src/features/admin/index.ts`: the admin panel UI (users/VIP, collections and questions, exam simulators, own password). Its events are delegated on `#adminRoot` through `data-adm` and `data-adm-form`.
 - `src/shared/i18n/translations.ts`: UI strings. Every key must exist in all three locales (checked by `verify` and `tests/i18n.test.ts`). Use `t(key)`. Question text is stored per locale in `Question.translations`.
 - `src/shared/config.ts`: collection size (50), simulator parts (3 → 150 questions), exam time (180 min). `src/shared/examRules.ts` holds the logic built on these values.
+- Seasonal look: `src/styles/newyear.css` applies only under `html.new-year`, set in `main.ts` from 1 December to 14 January (`src/shared/newYear.ts`). It overrides the colour tokens, so use tokens, not hex, in components.
+  Garland (`garland.ts`) and snow (`snow.ts`) must stay cheap on weak phones: no `filter: blur`/`box-shadow` glow, no endless CSS animations, and respect `isLite()` from `src/components/layout/lite.ts`.
 - Styling: Tailwind plus `src/styles/base.css`. Light and dark colour tokens are in `src/styles/theme.css`.
 
 ### Question bank pipeline

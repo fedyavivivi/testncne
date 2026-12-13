@@ -126,10 +126,19 @@ async function startExam(bundle: ExamBundle): Promise<void> {
 }
 
 /** Продолжить сохранённый симулятор; если его время уже вышло — сразу результат. */
-async function resumeExam(bundle: ExamBundle, saved: SavedExam): Promise<void> {
-  if (!(await prepareExam(bundle))) return;
+async function resumeExam(bundle: ExamBundle, saved: SavedExam): Promise<boolean> {
+  if (!(await prepareExam(bundle))) return false;
   restoreExamProgress(saved);
   void navigateTo(examTimeLeft(saved) > 0 ? 'test' : 'result');
+  return true;
+}
+
+/** Страницу симулятора обновили: продолжаем без вопроса. false — продолжать нечего, остаёмся на списке. */
+export async function reopenExam(bundleId: string): Promise<boolean> {
+  const saved = readExamProgress();
+  const bundle = state.examBundles.find((b) => b.id === bundleId);
+  if (!bundle || saved?.bundleId !== bundleId) return false;
+  return resumeExam(bundle, saved);
 }
 
 /**

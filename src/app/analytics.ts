@@ -1,6 +1,6 @@
 // Google Analytics через Firebase. Грузится вместе с Firebase SDK (не в стартовом файле).
 // Включается, только если в src/firebase.config.ts заполнен measurementId и сайт открыт не на localhost
-// (чтобы разработка не засоряла статистику). Страницы считаем сами — по экранам (у сайта одна страница).
+// (чтобы разработка не засоряла статистику). Страницы считаем сами — в роутере (переходы идут без перезагрузки).
 import { initializeAnalytics, isSupported, logEvent } from 'firebase/analytics';
 import { firebaseConfig } from '../firebase.config.js';
 import { fbApp } from './backend.js';

@@ -6,7 +6,8 @@ import { state, type Locale } from '../../app/store.js';
 import { vipBannerKind, isBannerDismissed, dismissValue } from '../../shared/vipBanner.js';
 import { t, x, tf, fmtDate } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
-import { formatPriceKzt, GROUP_PRICES_KZT, TELEGRAM_CONTACT } from '../../shared/config.js';
+import { updatePageTitle } from '../../app/routes.js';
+import { formatPriceKzt, GROUP_MIN, GROUP_MAX, groupPrice } from '../../shared/config.js';
 
 export function applyTheme(): void {
   const htmlEl = document.documentElement;
@@ -137,18 +138,21 @@ export function renderLandingHeader(): void {
     if (state.isAuthenticated) {
       const name = state.currentUser?.name || state.currentUserEmail;
       const initial = escapeHtml((name || '?').trim().charAt(0).toUpperCase());
-      authBox.innerHTML = `<button type="button" data-navigate="profile" class="header-profile-link flex items-center gap-2 min-w-0" title="${escapeHtml(x('profileOpenHint'))} · ${escapeHtml(state.currentUserEmail)}">
+      authBox.innerHTML = `<a href="/profile/" data-navigate="profile" class="header-profile-link flex items-center gap-2 min-w-0" title="${escapeHtml(x('profileOpenHint'))} · ${escapeHtml(state.currentUserEmail)}">
           <span class="w-8 h-8 shrink-0 rounded-full grid place-items-center text-[13px] font-extrabold text-white" style="background: var(--hero-grad)">${initial}</span>
           <span id="headerAuthName" class="text-sm font-semibold text-[color:var(--text-primary)] truncate max-w-[140px]">${escapeHtml(name)}${state.currentUser?.role === 'admin' ? ` · ${escapeHtml(t('adminSuffix'))}` : ''}</span>
-        </button>
+        </a>
         <button type="button" data-action="logout" class="btn-classic px-3 py-2 text-[13px]">${escapeHtml(t('logout'))}</button>`;
     } else {
       // Гость: «Войти» — второстепенная, «Регистрация» — главная (новичку сразу видно, куда нажимать).
-      authBox.innerHTML = `<button type="button" data-action="open-auth" data-mode="login" class="btn-classic px-4 py-2">${escapeHtml(t('login'))}</button>
-        <button type="button" data-action="open-auth" data-mode="register" class="btn-primary-classic px-4 py-2">${escapeHtml(t('register'))}</button>`;
+      authBox.innerHTML = `<a href="/login/" data-action="open-auth" data-mode="login" class="btn-classic px-4 py-2">${escapeHtml(t('login'))}</a>
+        <a href="/register/" data-action="open-auth" data-mode="register" class="btn-primary-classic px-4 py-2">${escapeHtml(t('register'))}</a>`;
     }
   }
   updateSignupHint();
+  // «Группа» в меню — только тем, кто в группе. Остальные попадают на страницу из блока «Группой дешевле».
+  const groupBtn = document.getElementById('navBtnGroup');
+  if (groupBtn) groupBtn.style.display = state.currentUser?.groupId ? '' : 'none';
   const showAdmin = isAdminUser();
   document.querySelectorAll<HTMLElement>('#navBtnAdmin, #footerAdminBtn').forEach((el) => {
     el.style.display = showAdmin ? '' : 'none';
@@ -281,6 +285,7 @@ export function renderShell(): void {
 
 export function applyLocale(): void {
       document.documentElement.lang = state.locale;
+      updatePageTitle();
       const setText = (id: string, text: string): void => {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
@@ -411,8 +416,8 @@ export function applyLocale(): void {
 
       // Групповые тарифы: одна и та же таблица в карточке «Тариф» и на экране оплаты
       const groupHtml = `<div class="price-tiers-title">${escapeHtml(x('groupTitle'))}</div>
-        <dl>${GROUP_PRICES_KZT.map((g) => `<div class="price-tier"><dt>${escapeHtml(x('groupRow').replace('{n}', String(g.size)))}</dt><span class="price-tier-dots" aria-hidden="true"></span><dd><b>${escapeHtml(formatPriceKzt(g.price))}</b> <span>${escapeHtml(x('groupEach'))}</span></dd></div>`).join('')}</dl>
-        <p class="price-tiers-note">${escapeHtml(x('groupNote'))}: <a href="https://t.me/${TELEGRAM_CONTACT}" target="_blank" rel="noopener noreferrer">@${TELEGRAM_CONTACT}</a></p>`;
+        <dl>${[GROUP_MIN, GROUP_MAX].map((size) => `<div class="price-tier"><dt>${escapeHtml(x('groupRow').replace('{n}', String(size)))}</dt><span class="price-tier-dots" aria-hidden="true"></span><dd><b>${escapeHtml(formatPriceKzt(groupPrice(size)))}</b> <span>${escapeHtml(x('groupEach'))}</span></dd></div>`).join('')}</dl>
+        <p class="price-tiers-note">${escapeHtml(x('groupNote'))} <a href="/group/" data-navigate="group">${escapeHtml(x('groupCta'))}</a></p>`;
       document.querySelectorAll<HTMLElement>('.price-tiers').forEach((el) => { el.innerHTML = groupHtml; });
 
       renderLocaleSwitcher();
@@ -429,11 +434,15 @@ export function applyLocale(): void {
         result: state.testMode === 'exam' ? 'navBtnExam' : state.testMode === 'mistakes' ? 'navBtnProfile' : 'navBtnCollections',
         payment: 'navBtnPayment',
         admin: 'navBtnAdmin',
-        profile: 'navBtnProfile'
+        profile: 'navBtnProfile',
+        group: 'navBtnGroup'
       };
       const activeId = map[screenId];
       document.querySelectorAll<HTMLElement>('.nav-link-btn').forEach((btn) => {
-        btn.classList.toggle('active', Boolean(activeId) && btn.id === activeId);
+        const on = Boolean(activeId) && btn.id === activeId;
+        btn.classList.toggle('active', on);
+        if (on) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
       });
     }
 

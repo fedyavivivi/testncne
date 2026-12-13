@@ -56,7 +56,7 @@ export function renderPaymentScreen(): void {
   const fill = (text: string, token: string, html: string) => escapeHtml(text).replace(`{${token}}`, html);
   if (!uid) {
     box.className = 'p-3 border border-amber-600 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs space-y-1.5';
-    box.innerHTML = `<div>${escapeHtml(x('payQrGuest'))}</div><div>${fill(t('paySignInFirst'), 'link', `<button type="button" data-navigate="auth" class="underline font-bold bg-transparent border-0 p-0 cursor-pointer text-inherit">${escapeHtml(t('paySignInLink'))}</button>`)}</div>`;
+    box.innerHTML = `<div>${escapeHtml(x('payQrGuest'))}</div><div>${fill(t('paySignInFirst'), 'link', `<a href="/login/" data-navigate="auth" class="underline font-bold bg-transparent border-0 p-0 cursor-pointer text-inherit">${escapeHtml(t('paySignInLink'))}</a>`)}</div>`;
     return;
   }
   box.className = 'hidden';

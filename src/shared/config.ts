@@ -28,11 +28,15 @@ export function isPassed(correct: number, total: number): boolean {
 export const SUBSCRIPTION_PRICE_KZT = 4990;
 export const SUBSCRIPTION_DAYS = 30;
 
-// Групповые тарифы: цена с каждого участника в месяц. Оплата группой — через Telegram, вручную.
-export const GROUP_PRICES_KZT: ReadonlyArray<{ size: number; price: number }> = [
-  { size: 5, price: 4000 },
-  { size: 10, price: 3500 },
-];
+// Группа: от 5 до 10 человек, старший платит сразу за всех. Чем больше людей, тем дешевле каждому:
+// 5 человек - по 4 000 ₸, каждый следующий снижает цену на 100 ₸, 10 человек - по 3 500 ₸.
+// Та же формула записана в firestore.rules (amountFits): меняете цену - меняйте и там.
+export const GROUP_MIN = 5;
+export const GROUP_MAX = 10;
+/** Цена с одного человека за 30 дней в группе из size человек. */
+export function groupPrice(size: number): number {
+  return 4000 - (size - GROUP_MIN) * 100;
+}
 export const TELEGRAM_CONTACT = 'protocol_75';
 
 // Оплата по Kaspi QR (картинка — public/pay/kaspi-qr.png). Покупатель сам вводит сумму, а комментарий

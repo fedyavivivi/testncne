@@ -18,11 +18,6 @@ import {
 } from '../../shared/examRules.js';
 import { track } from '../../app/track.js';
 
-// «Начать подготовку»: сборники открыты всем — пробный вариант бесплатный, остальное попросит вход/подписку.
-export function handleStartPreparation(): void {
-  void navigateTo('collections');
-}
-
 export function selectSpecialtyTab(specialtyId: string): void {
   state.activeSpecialtyId = specialtyId;
   const noticeBox = document.getElementById('collectionsNoticeBox');
@@ -58,20 +53,24 @@ export function shuffleQuestionOptions(qList: { id: string }[]): void {
   shuffleOptionsFor(qList);
 }
 
-export async function openCollection(collectionId: string): Promise<void> {
+/**
+ * Открыть сборник. autoResume — страницу теста обновили или открыли по адресу: сохранённая попытка
+ * продолжается без вопроса. Возвращает true, если открывается тест.
+ */
+export async function openCollection(collectionId: string, autoResume = false): Promise<boolean> {
   const col = state.collections.find((c) => c.id === collectionId);
-  if (!col) return;
+  if (!col) return false;
   const noticeBox = document.getElementById('collectionsNoticeBox');
   if (noticeBox) noticeBox.classList.add('hidden');
   if (!col.isFree && !state.isAuthenticated) {
     state.authMode = 'login';
     void navigateTo('auth');
-    return;
+    return false;
   }
   if (!col.isFree && !state.subscriptionActive) {
     state.paymentStatus = 'waiting';
     void navigateTo('payment');
-    return;
+    return false;
   }
   let qList;
   try {
@@ -86,19 +85,20 @@ export async function openCollection(collectionId: string): Promise<void> {
       noticeBox.textContent = errorText(e);
       noticeBox.classList.remove('hidden');
     }
-    return;
+    return false;
   }
   if (qList.length === 0) {
     if (noticeBox) {
       noticeBox.textContent = t('emptyCollectionNotice');
       noticeBox.classList.remove('hidden');
     }
-    return;
+    return false;
   }
   // Есть сохранённая незаконченная попытка — спрашиваем: продолжить или начать заново.
   let resume = false;
   const saved = getCollectionProgress(collectionId);
-  if (saved) {
+  if (saved && autoResume) resume = true;
+  else if (saved) {
     const choice = await askChoice({
       title: t('resumeTitle'),
       body: tf('resumeBody', { n: saved.answered, total: saved.total, date: new Date(saved.savedAt).toLocaleString(dateLocale()) }),
@@ -106,7 +106,7 @@ export async function openCollection(collectionId: string): Promise<void> {
       altLabel: t('resumeRestart'),
       cancelLabel: t('confirmCancel'),
     });
-    if (choice === 'cancel' || state.currentScreen !== 'collections') return;
+    if (choice === 'cancel' || state.currentScreen !== 'collections') return false;
     resume = choice === 'ok';
     if (!resume) clearCollectionProgress(collectionId);
   }
@@ -128,6 +128,7 @@ export async function openCollection(collectionId: string): Promise<void> {
   if (resume) restoreCollectionProgress(collectionId);
   track('test_start', { mode: 'collection', target_id: collectionId, resumed: resume });
   void navigateTo('test');
+  return true;
 }
 
 function dateLocale(): string {

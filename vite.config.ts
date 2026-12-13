@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import path from 'node:path';
+import { siteFiles } from './src/shared/pageHtml.js';
 
 // Политика безопасности контента (CSP): откуда странице можно грузить скрипты, стили, картинки и куда ходить.
 // Чужой внедрённый скрипт (XSS) не сможет ни выполниться inline, ни отправить данные на свой сервер.
@@ -31,11 +32,32 @@ function securityMeta(): Plugin {
   };
 }
 
+// Многостраничный сайт: после сборки из index.html делаем по файлу на каждую страницу
+// (collections/index.html, exam/index.html …), 404.html, sitemap.xml и robots.txt.
+// В `npm run dev` все адреса отдают общий index.html, нужный экран открывает роутер.
+function sitePages(): Plugin {
+  return {
+    name: 'protocol75-pages',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const index = bundle['index.html'];
+        if (index?.type !== 'asset') throw new Error('protocol75-pages: index.html не найден в сборке');
+        for (const [fileName, source] of Object.entries(siteFiles(String(index.source)))) {
+          this.emitFile({ type: 'asset', fileName, source });
+        }
+      },
+    },
+  };
+}
+
 export default defineConfig({
   root: '.',
   publicDir: 'public',
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
-  plugins: [securityMeta()],
+  plugins: [securityMeta(), sitePages()],
   // public/ копируется в dist как есть: там CNAME с адресом на surge, чтобы `surge` не спрашивал домен.
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },

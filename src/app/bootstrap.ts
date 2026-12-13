@@ -5,7 +5,8 @@ import { state, dropLegacyBrowserData } from './store.js';
 // Firebase (backend.ts, session.ts — около 700 КБ) в стартовый файл не входит: грузится отдельным чанком
 // сразу после первой отрисовки. Главная показывается, не дожидаясь SDK. Только import type — он в сборку не попадает.
 import type { ServerUser, SignOutReason } from './backend.js';
-import { navigateTo } from './router.js';
+import { navigateTo, initHistory, openPage, trackPage } from './router.js';
+import { pageByPath, pageForScreen, type Page } from '../shared/pages.js';
 import { initProgressAutosave } from './progress.js';
 import { initPwa } from './pwa.js';
 import { initScrollReveal } from '../components/landing/reveal.js';
@@ -57,6 +58,27 @@ function handleTestHotkey(e: KeyboardEvent): void {
 /** Backend и session одним вызовом (браузер кэширует модули — повторный вызов ничего не грузит). */
 const loadServer = () => Promise.all([import('./backend.js'), import('./session.js')]).then(([backend, session]) => ({ backend, session }));
 
+/** Первая отрисовка по адресу, ещё без Firebase. Личные страницы ждут сессию под окном загрузки. */
+function showFirstPage(page: Page): void {
+  if (page.key === 'register') state.authMode = 'register';
+  // Тест и результат без данных показать нельзя: до их открытия считаем, что человек на списке сборников.
+  state.currentScreen = page.screen === 'test' || page.screen === 'result' ? 'collections' : page.screen;
+  renderShell();
+  document.body.dataset.screen = state.currentScreen;
+  updateActiveNavHighlight(state.currentScreen);
+  document.querySelectorAll('.screen-view').forEach((el) => el.classList.toggle('hidden', page.needsSession || el.id !== `screen-${page.screen}`));
+  if (page.needsSession) document.getElementById('loadingOverlay')?.classList.replace('hidden', 'flex');
+  else if (page.screen !== 'landing') void navigateTo(page.screen, false, { history: 'none' });
+  else trackPage();
+}
+
+/** Сессия готова (или её не удалось загрузить): открыть страницу, которая её ждала. */
+async function openWaitingPage(page: Page): Promise<void> {
+  if (!page.needsSession) return;
+  document.getElementById('loadingOverlay')?.classList.replace('flex', 'hidden');
+  await openPage(page);
+}
+
 export function bootstrap(): void {
   // «Установить на телефон»: окно установки браузер присылает сразу после загрузки — ловим заранее.
   initPwa();
@@ -70,13 +92,15 @@ export function bootstrap(): void {
     /* ignore */
   }
   dropLegacyBrowserData();
-  renderShell();
-  // первый экран — главная: подсветить её в разделах сразу, до первого перехода
-  document.body.dataset.screen = state.currentScreen;
-  updateActiveNavHighlight(state.currentScreen);
+  // Какую страницу открыли: по адресу. Неизвестный адрес (404.html) — главная.
+  const known = pageByPath(location.pathname);
+  const page = known || pageForScreen('landing');
+  if (!known) history.replaceState(null, '', '/');
+  showFirstPage(page);
   initProgressAutosave();
   initScrollReveal();
-  void initFromServer();
+  initHistory();
+  void initFromServer(page);
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -112,7 +136,10 @@ export function bootstrap(): void {
       return;
     }
     const navEl = target?.closest?.('[data-navigate]') as HTMLElement | null;
+    // Ссылка с Ctrl/Cmd/Shift — браузер сам откроет новую вкладку или окно.
+    const newTab = e.ctrlKey || e.metaKey || e.shiftKey;
     if (navEl) {
+      if (newTab && navEl instanceof HTMLAnchorElement) return;
       e.preventDefault();
       const dest = navEl.dataset.navigate as ScreenId;
       // Уходим с идущего теста через меню или логотип — сначала спрашиваем (сохранить ответы / завершить симулятор).
@@ -141,6 +168,8 @@ export function bootstrap(): void {
         void import('../features/result/index.js').then((m) => m.renderResultScreen());
       } else if (state.currentScreen === 'collections') {
         void import('../features/collections/index.js').then((m) => m.renderCollectionsScreen());
+      } else if (state.currentScreen === 'group') {
+        void import('../features/group/index.js').then((m) => m.drawGroup());
       } else if (state.currentScreen === 'exam') {
         void import('../features/exam/index.js').then((m) => m.renderExamScreen());
       }
@@ -148,6 +177,10 @@ export function bootstrap(): void {
     }
     const actionEl = target?.closest?.('[data-action]') as HTMLElement | null;
     if (actionEl) {
+      if (actionEl instanceof HTMLAnchorElement) {
+        if (newTab) return;
+        e.preventDefault();
+      }
       const action = actionEl.dataset.action;
       if (action === 'toggle-theme') toggleTheme();
       else if (action === 'logout') {
@@ -212,8 +245,6 @@ export function bootstrap(): void {
         if (tt) tt.textContent = t('contacts');
         const bb = document.getElementById('infoModalBody');
         if (bb) bb.textContent = t('contacts');
-      } else if (action === 'start-preparation') {
-        void import('../features/collections/index.js').then((m) => m.handleStartPreparation());
       } else if (action === 'select-specialty') {
         void import('../features/collections/index.js').then((m) => m.selectSpecialtyTab(actionEl.dataset.specialty || ''));
       } else if (action === 'open-collection') {
@@ -252,11 +283,18 @@ export function bootstrap(): void {
         void import('../features/mistakes/index.js').then((m) => m.startBookmarksTest(actionEl.dataset.notice));
       } else if (action === 'toggle-bookmark') {
         void import('../features/test/index.js').then((m) => m.toggleBookmark(actionEl.dataset.qid || ''));
+      } else if (action?.startsWith('group-')) {
+        void import('../features/group/index.js').then((m) => m.handleGroupAction(action, actionEl));
       } else if (action === 'review-show-all') {
         void import('../features/result/index.js').then((m) => m.showFullReview());
       }
       return;
     }
+  });
+
+  // Ползунок «Сколько человек»: цена меняется сразу, пока его двигают
+  document.addEventListener('input', (e) => {
+    if ((e.target as HTMLElement | null)?.id === 'groupSize') void import('../features/group/index.js').then((m) => m.updateGroupPrice());
   });
 
   document.addEventListener('submit', (e) => {
@@ -266,6 +304,9 @@ export function bootstrap(): void {
     if (form.id === 'authForm') {
       e.preventDefault();
       void import('../features/auth/index.js').then((m) => m.submitAuthForm(e));
+    } else if (form.id === 'groupCreateForm') {
+      e.preventDefault();
+      void import('../features/group/index.js').then((m) => m.submitCreateGroup());
     }
   });
 
@@ -310,7 +351,7 @@ async function handleSessionEvent(user: ServerUser | null, reason?: SignOutReaso
       await navigateTo('landing', false);
       return;
     }
-    if (['collections', 'exam', 'payment', 'admin'].includes(state.currentScreen)) await navigateTo(state.currentScreen, false);
+    if (['collections', 'exam', 'payment', 'group', 'admin'].includes(state.currentScreen)) await navigateTo(state.currentScreen, false);
   }
 }
 
@@ -332,7 +373,7 @@ async function handleSignedOut(reason?: SignOutReason): Promise<void> {
 }
 
 /** Первая загрузка: кто вошёл + каталог. Потом перерисовываем текущий экран. */
-async function initFromServer(): Promise<void> {
+async function initFromServer(page: Page): Promise<void> {
   let server: Awaited<ReturnType<typeof loadServer>>;
   try {
     server = await loadServer();
@@ -344,6 +385,7 @@ async function initFromServer(): Promise<void> {
       box.classList.remove('hidden');
     }
     state.catalogLoaded = true;
+    await openWaitingPage(page);
     return;
   }
   const { onSessionChange, initSession, isConfigured, NOT_CONFIGURED_MESSAGE } = server.backend;
@@ -358,6 +400,7 @@ async function initFromServer(): Promise<void> {
       box.classList.remove('hidden');
     }
     state.catalogLoaded = true;
+    await openWaitingPage(page);
     return;
   }
   // Google Analytics (если задан measurementId) — отдельным импортом, не задерживая вход
@@ -382,13 +425,17 @@ async function initFromServer(): Promise<void> {
   state.catalogLoaded = true;
   const { renderLandingHeader } = await import('../components/layout/shell.js');
   renderLandingHeader();
-  if (['collections', 'exam', 'admin', 'payment'].includes(state.currentScreen)) await navigateTo(state.currentScreen, false);
+  if (page.needsSession) await openWaitingPage(page);
+  // Открыли /login/ или /register/, а вход уже выполнен — сразу к сборникам.
+  else if (state.currentScreen === 'auth' && state.isAuthenticated) await openPage(pageForScreen('auth'));
+  else if (['collections', 'exam', 'payment'].includes(state.currentScreen)) await navigateTo(state.currentScreen, false);
   // Вернулся вошедший студент — на главной сразу «Продолжить подготовку».
   if (state.currentScreen === 'landing') void import('../features/landing/continue.js').then((m) => m.renderContinueBox());
   showSignedOutModal(signedOutReason);
   // Незаконченный симулятор НЦНЭ (перезагрузили страницу, закрыли вкладку) — предложить продолжить.
   // Не мешаем окну «вы вышли» и тесту, который человек уже успел открыть.
-  if (!signedOutReason && state.currentScreen !== 'test') {
+  // Страницу теста обновили — она уже продолжилась сама.
+  if (!signedOutReason && page.screen !== 'test' && state.currentScreen !== 'test') {
     const { resumeSavedExamOnStart } = await import('../features/exam/index.js');
     await resumeSavedExamOnStart();
   }

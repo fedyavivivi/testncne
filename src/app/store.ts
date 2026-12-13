@@ -18,6 +18,7 @@ export type ScreenId =
   | 'result'
   | 'admin'
   | 'profile'
+  | 'group'
   | 'error';
 
 export interface Translation {
@@ -111,6 +112,8 @@ export interface AppState {
   mistakesQuestions: Question[];
   /** Откуда вопросы теста-списка (testMode 'mistakes'): «Мои ошибки» или «Мои закладки». */
   listSource: 'mistakes' | 'bookmarks';
+  /** Открыто приглашение в группу (/group/?id=…). Пусто — своя группа. */
+  groupInvite: string;
 }
 
 export const LOCALE_KEY = 'medaccred_locale';
@@ -152,6 +155,7 @@ export const state: AppState = {
   examTimerId: null,
   mistakesQuestions: [],
   listSource: 'mistakes',
+  groupInvite: '',
 };
 
 // Старые данные из первой версии (всё лежало в браузере) больше не нужны — удаляем, чтобы не занимали место.

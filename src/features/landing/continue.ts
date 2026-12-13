@@ -59,7 +59,7 @@ export function renderContinueBox(): void {
       </div>
       ${items.length ? `<div class="continue-items">${items.join('')}</div>` : `<p class="continue-empty">${escapeHtml(x('continueNothing'))}</p>`}
       <div class="continue-actions">
-        ${items.length ? '' : `<button type="button" data-navigate="collections" class="btn-primary-classic">${escapeHtml(x('continueToCollections'))}</button>`}
+        ${items.length ? '' : `<a href="/collections/" data-navigate="collections" class="btn-primary-classic">${escapeHtml(x('continueToCollections'))}</a>`}
         ${extra}
       </div>
       <p id="continueNotice" class="hidden text-[13px] text-[color:var(--text-muted)]" role="status"></p>
