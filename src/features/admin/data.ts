@@ -262,7 +262,8 @@ export async function listPendingPaymentRequests(): Promise<AdmPaymentRequest[]>
 export async function approvePaymentRequest(userId: string, admin: { id: string; name: string }): Promise<void> {
   return guard(async () => {
     const b = writeBatch(db());
-    await addVipToBatch(b, userId, 'add', PAYMENT_VIP_DAYS, admin);
+    // Свой профиль админ менять не может (firestore.rules), да и доступ у него и так полный: только закрываем заявку
+    if (userId !== admin.id) await addVipToBatch(b, userId, 'add', PAYMENT_VIP_DAYS, admin);
     b.update(doc(db(), 'paymentRequests', userId), { status: 'approved', resolvedAt: serverTimestamp(), resolvedBy: admin.id });
     await b.commit();
   });
@@ -294,6 +295,7 @@ export async function listPendingGroups(): Promise<(Group & { requestedAt: numbe
 /**
  * Оплата группы пришла: срок группы +30 дней и VIP +30 дней каждому, кто уже вступил, — одним пакетом.
  * Кто вступит позже, получит VIP сам до конца срока группы. Удалённые аккаунты пропускаем.
+ * Себя админ тоже пропускает: правила не дают менять свой профиль, и из-за одной такой записи отклонялся весь пакет.
  */
 export async function approveGroupPayment(groupId: string, admin: { id: string; name: string }): Promise<void> {
   return guard(async () => {
@@ -304,6 +306,7 @@ export async function approveGroupPayment(groupId: string, admin: { id: string; 
     if (g.payStatus !== 'pending') throw new BackendError('bad_request', 'Заявка уже рассмотрена');
     const b = writeBatch(db());
     for (const uid of g.memberIds) {
+      if (uid === admin.id) continue;
       try {
         await addVipToBatch(b, uid, 'add', PAYMENT_VIP_DAYS, admin);
       } catch (e) {

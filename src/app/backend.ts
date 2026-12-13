@@ -429,10 +429,10 @@ export async function diagnoseAdminDenied(): Promise<string> {
     }
     if (toServerUser(user.uid, snap.data()).role !== 'admin') return 'Этот аккаунт не админ: права админа сняты или не выдавались.';
     return (
-      'Firebase не считает этот аккаунт админом. Проверьте в консоли Firebase: Firestore Database → users → ваш профиль → поле role = admin. ' +
-      'Если оно стоит — значит, в консоли старые правила доступа. ' +
-      'Откройте Firebase Console → Firestore Database → Rules, вставьте целиком файл firestore.rules из проекта и нажмите Publish. ' +
-      'Потом обновите страницу.'
+      'Права админа на месте, но Firebase отклонил это действие. Так бывает в двух случаях. ' +
+      '1) Действие меняет ваш собственный профиль: это может сделать только другой админ. ' +
+      '2) В консоли старые правила доступа: откройте Firebase Console → Firestore Database → Rules, ' +
+      'вставьте целиком файл firestore.rules из проекта, нажмите Publish и обновите страницу.'
     );
   } catch {
     return 'Нет доступа. Проверьте интернет, выйдите и войдите заново.';

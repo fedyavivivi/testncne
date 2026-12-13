@@ -715,6 +715,29 @@ describe('группы', () => {
     await assertFails(updateDoc(sdoc(as(VIP)), { [`members.${VIP.uid}`]: card(VIP) }));
   });
 
+  it('оплата группы из 10 человек проходит одним пакетом; себе админ VIP не пишет, даже если сам в группе', async () => {
+    const until = Date.now() + 30 * DAY;
+    const others = Array.from({ length: 9 }, (_, i) => `m${i}`);
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      for (const uid of others) await setDoc(doc(db, 'users', uid), profile(`${uid}@example.com`));
+    });
+    await put({ ownerId: 'm0', size: 10, memberIds: [...others, ADMIN.uid], payStatus: 'pending' });
+    const db = as(ADMIN);
+    const approve = (uids: string[]) => {
+      const b = writeBatch(db);
+      for (const uid of uids) {
+        b.update(doc(db, 'users', uid), { vipUntil: until });
+        b.set(doc(collection(db, 'vipLog')), { userId: uid, adminId: ADMIN.uid, adminName: 'a', action: 'add', vipUntil: until, createdAt: 1 });
+      }
+      b.update(gdoc(db), { payStatus: 'approved', paidUntil: until, resolvedAt: serverTimestamp(), resolvedBy: ADMIN.uid });
+      return b.commit();
+    };
+    // один «лишний» участник - сам админ - отклоняет весь пакет, поэтому клиент его пропускает (approveGroupPayment)
+    await assertFails(approve([...others, ADMIN.uid]));
+    await assertSucceeds(approve(others));
+  });
+
   it('оплата: заявку подаёт старший, подтверждает только админ и выдаёт VIP участникам одним пакетом', async () => {
     await put({ memberIds: [STUDENT.uid, OTHER.uid] });
     const pending = { payStatus: 'pending', requestedAt: serverTimestamp() };
