@@ -366,18 +366,11 @@
             <div id="examBundlesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
           </section>
 
-          <section id="screen-test" class="screen-view hidden space-y-3 max-w-4xl mx-auto">
-            <div id="examTimerBar" class="hidden classic-box-alt flex flex-wrap items-center justify-between gap-2 border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30">
-              <div class="flex items-center gap-2 text-sm font-bold text-red-800 dark:text-red-200">
-                <span><span id="examTimerTitle">Симулятор реального экзамена</span></span>
-                <span id="examTimerText" class="px-2.5 py-0.5 bg-red-600 text-white tabular-nums">03:00:00</span>
-              </div>
-              <span id="examTimerHint" class="text-xs text-red-800 dark:text-red-200">150 вопросов · 180 минут · время выйдет — тест завершится автоматически</span>
-            </div>
-            <div class="classic-box-alt flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span id="testProgressText" class="font-bold text-sm text-[color:var(--text-primary)]">Вопрос 1 из 20</span>
-                <span id="answerStatusBadge" class="px-2 py-0.5 border text-[11px] font-bold"></span>
+          <section id="screen-test" class="screen-view hidden space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 id="testProgressText" class="font-extrabold text-2xl tracking-tight text-[color:var(--text-primary)] tabular-nums">Вопрос 1 из 20</h1>
+                <span id="answerStatusBadge" class="sub-chip off"></span>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <!-- Досрочное завершение сборника (в симуляторе это делает «Выйти») -->
@@ -385,8 +378,15 @@
                 <button type="button" id="testExitBtn" data-action="exit-test" class="btn-classic">Выйти</button>
               </div>
             </div>
-            <div class="classic-box p-3">
-              <div id="questionNumberGrid" class="grid grid-cols-6 sm:grid-cols-10 gap-1.5 max-h-40 overflow-y-auto p-0.5"></div>
+            <div id="examTimerBar" class="hidden classic-box test-timer">
+              <span id="examTimerText" class="test-timer-left">03:00:00</span>
+              <div>
+                <p id="examTimerTitle" class="font-bold text-[color:var(--text-primary)]">Симулятор реального экзамена</p>
+                <p id="examTimerHint" class="text-sm text-[color:var(--text-muted)]">150 вопросов · 180 минут · когда время выйдет, тест завершится сам</p>
+              </div>
+            </div>
+            <div class="classic-box">
+              <div id="questionNumberGrid" class="test-numbers"></div>
             </div>
             <div class="classic-box space-y-4">
               <h2 id="testQuestionText" class="font-bold text-[color:var(--text-primary)] whitespace-pre-line"></h2>

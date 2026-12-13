@@ -103,8 +103,10 @@ function scrollQuestionIntoView(): void {
   const el = document.getElementById('testQuestionText');
   if (!el || typeof el.getBoundingClientRect !== 'function') return;
   const top = el.getBoundingClientRect().top;
-  if (top < 0 || top > window.innerHeight * 0.6) {
-    window.scrollTo({ top: Math.max(0, window.scrollY + top - 12), behavior: 'smooth' });
+  // Шапка прилипает к верху (зимой под ней ещё сосульки): вопрос должен встать ниже неё
+  const header = (document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0) + 40;
+  if (top < header || top > window.innerHeight * 0.6) {
+    window.scrollTo({ top: Math.max(0, window.scrollY + top - header), behavior: 'smooth' });
   }
 }
 
@@ -217,10 +219,10 @@ export function renderTestScreen(): void {
   const ansBadge = document.getElementById('answerStatusBadge');
   if (ansBadge) {
     if (selectedOption !== null && selectedOption !== undefined) {
-      ansBadge.className = 'px-2 py-0.5 border border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-[11.5px] font-bold';
+      ansBadge.className = 'sub-chip on';
       ansBadge.textContent = t('answerSelected');
     } else {
-      ansBadge.className = 'px-2 py-0.5 border border-amber-600 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 text-[11.5px] font-bold';
+      ansBadge.className = 'sub-chip off';
       ansBadge.textContent = t('answerNotSelected');
     }
   }
@@ -255,15 +257,8 @@ export function renderTestScreen(): void {
       .map((_, i) => {
         const isCurrent = i === idx;
         const isAnswered = state.answers[i] !== null && state.answers[i] !== undefined;
-        let btnClasses = 'h-7 text-[12.5px] font-bold border cursor-pointer ';
-        if (isCurrent) {
-          btnClasses += 'bg-[color:var(--brand)] text-white border-[color:var(--brand)]';
-        } else if (isAnswered) {
-          btnClasses += 'bg-emerald-100 dark:bg-emerald-950/60 border-emerald-700 text-emerald-900 dark:text-emerald-200';
-        } else {
-          btnClasses += 'bg-[color:var(--panel-alt)] border-[color:var(--panel-border)] text-[color:var(--text-primary)]';
-        }
-        return `<button type="button" data-action="jump-question" data-index="${i}" class="${btnClasses}">${i + 1}</button>`;
+        const mark = isCurrent ? 'is-current' : isAnswered ? 'is-answered' : '';
+        return `<button type="button" data-action="jump-question" data-index="${i}" class="${mark}"${isCurrent ? ' aria-current="true"' : ''}>${i + 1}</button>`;
       })
       .join('');
   }

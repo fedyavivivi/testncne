@@ -1,6 +1,6 @@
 // Снег поверх новогоднего оформления - как погода в Майнкрафте: квадратные хлопья из «пикселей»
 // падают не спеша, плавным зигзагом. Ближние крупнее и быстрее, дальние мельче и бледнее.
-// Нажатиям не мешает. На экранах с вопросами (тест, разбор) и в админке снега нет, чтобы не отвлекал.
+// Нажатиям не мешает. На тесте снег идёт только за карточками, чтобы не закрывал вопрос; в разборе и в админке его нет.
 // Не идёт в скрытой вкладке и у тех, кто в системе отключил анимацию.
 
 import { isLite, onLite, watchFrame } from './lite.js';
@@ -12,7 +12,7 @@ const SHAPES = [
   ['#.#', '.#.', '#.#'],
   ['.#.', '#.#', '.#.'],
 ];
-const QUIET_SCREENS = ['test', 'result', 'admin'];
+const QUIET_SCREENS = ['result', 'admin'];
 /** До 60 кадров в секунду: на 30 зигзаг шёл рывками. На экранах 120 Гц лишние кадры пропускаем. */
 const FRAME_MS = 1000 / 60;
 /** Облегчённый режим: 20 кадров и пятая часть хлопьев, только дальний слой. */
@@ -138,7 +138,8 @@ function startLayer(layer: (typeof LAYERS)[number]): void {
   };
 
   const update = (): void => {
-    const on = (layer.back || !isLite()) && !document.hidden && !calm.matches && !QUIET_SCREENS.includes(document.body.dataset.screen || '');
+    const screen = document.body.dataset.screen || '';
+    const on = (layer.back || (!isLite() && screen !== 'test')) && !document.hidden && !calm.matches && !QUIET_SCREENS.includes(screen);
     canvas.hidden = !on;
     if (on && !raf) raf = requestAnimationFrame(frame);
     else if (!on && raf) {

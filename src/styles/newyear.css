@@ -58,9 +58,12 @@ html.new-year .btn-classic:not(:hover) { background: var(--input-bg); }
 /* Варианты ответов читают долго: плашки почти белые, а не песочные */
 html.new-year:not(.dark) body:is([data-screen='test'], [data-screen='result']) { --panel-alt: #fffaf0; }
 
-/* Во время теста выбранный ответ зелёный: красный читался бы как «неверно». Украшений там нет. */
-html.new-year body[data-screen='test'] { --brand: #1f7a4d; --brand-strong: #17603c; --brand-soft: #e7f4ec; --brand-border: #a9d5bd; }
-html.new-year.dark body[data-screen='test'] { --brand: #5fcf97; --brand-strong: #86dfb2; --brand-soft: rgba(95, 207, 151, 0.13); --brand-border: rgba(95, 207, 151, 0.4); }
+/* Выбранный ответ зелёный: красный читался бы как «неверно». Всё остальное на тесте - как на других страницах. */
+html.new-year #testOptionsContainer { --brand: #1f7a4d; --brand-strong: #17603c; --brand-soft: #e7f4ec; --brand-border: #a9d5bd; }
+html.new-year.dark #testOptionsContainer { --brand: #5fcf97; --brand-strong: #86dfb2; --brand-soft: rgba(95, 207, 151, 0.13); --brand-border: rgba(95, 207, 151, 0.4); }
+
+/* Плашка «Ответ не выбран» лежит прямо на небе: нужен плотный фон */
+html.new-year:not(.dark) #answerStatusBadge.off { background: var(--panel-bg); color: #92400e; }
 
 /* Шапка: карамельная полоса снизу и колпак на логотипе */
 html.new-year .topbar { border-bottom: 0; }
@@ -109,7 +112,7 @@ html.new-year .group-price :is(b, span) { color: #fff; }
 /* Гирлянда по краю окошек: провод, лампочки и свечение рисует src/components/layout/garland.ts.
    У рамки два слоя огоньков: раз в пару секунд они меняются местами, и цвета сдвигаются на одну лампочку.
    Меняется только opacity (это делает видеокарта), между сменами ничего не рисуется.
-   На тесте, в разборе и в админке гирлянд нет, а с ними и сугробов на рамках. */
+   В разборе и в админке гирлянд нет, а с ними и сугробов на рамках. */
 :where(html.new-year) :where(.classic-box, .pf-panel, .continue-box, .classic-box-alt) { position: relative; }
 .ny-garland { position: absolute; z-index: 1; margin: 0 !important; pointer-events: none; }
 .ny-garland svg { position: relative; display: block; max-width: none; }
@@ -125,12 +128,12 @@ html.new-year .pf-panel { border-radius: 10px; } /* гирлянда скруг�
 :nth-child(even) > .ny-garland::after { right: auto; left: 46px; }
 /* Карточкам нужно место под сосульки и сугробы соседей */
 html.new-year :is(#collectionsGrid, #examBundlesGrid, .pf-tracks) { gap: 36px 24px; }
-html.new-year :is(#groupRoot, #profileRoot > div, #screen-exam) > * + :is(.classic-box, .pf-panel, .pf-tracks, .btn-primary-classic, #examBundlesGrid) { margin-top: 36px; }
-html.new-year #groupRoot > .classic-box + * { margin-top: 36px; }
+html.new-year :is(#groupRoot, #profileRoot > div, #screen-exam, #screen-test) > * + :is(.classic-box, .pf-panel, .pf-tracks, .btn-primary-classic, #examBundlesGrid) { margin-top: 36px; }
+html.new-year :is(#groupRoot, #screen-test) > .classic-box + * { margin-top: 36px; }
 
 /* Сосульки под карамельной полосой шапки */
-html.new-year body:not([data-screen='test'], [data-screen='result'], [data-screen='admin']) .topbar::before { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 29px; /* на 1px меньше картинки: иначе при масштабе 125% снизу видна линия */ background: url('/ny/icicles-top.svg') left top / 480px 30px repeat-x; pointer-events: none; }
-html.new-year body:not([data-screen='test'], [data-screen='result'], [data-screen='admin']) .portal-main { padding-top: 48px; }
+html.new-year body:not([data-screen='result'], [data-screen='admin']) .topbar::before { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 29px; /* на 1px меньше картинки: иначе при масштабе 125% снизу видна линия */ background: url('/ny/icicles-top.svg') left top / 480px 30px repeat-x; pointer-events: none; }
+html.new-year body:not([data-screen='result'], [data-screen='admin']) .portal-main { padding-top: 48px; }
 
 /* Плашка о конце подписки стоит сразу под шапкой: опускаем текст ниже сосулек */
 html.new-year body:not([data-screen='result'], [data-screen='admin']) .vip-banner-row { padding-top: 32px; }
@@ -151,9 +154,9 @@ html.new-year.dark .ny-garland::after { background-image: url('/ny/icicles-box-n
 html.new-year.dark .topbar::before { background-image: url('/ny/icicles-top-night.svg') !important; }
 html.new-year.dark .hero::before { background-image: url('/ny/drift-hero-night.svg'); }
 
-/* Подвал: сугробы, ёлки и олени на всех страницах, кроме теста */
-html.new-year body:not([data-screen='test']) .portal-footer { position: relative; margin-top: 200px; }
-html.new-year body:not([data-screen='test']) .portal-footer::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 190px; background: url('/ny/scene.svg') center bottom / 1440px 190px repeat-x; }
+/* Подвал: сугробы, ёлки и олени на всех страницах */
+html.new-year .portal-footer { position: relative; margin-top: 200px; }
+html.new-year .portal-footer::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 190px; background: url('/ny/scene.svg') center bottom / 1440px 190px repeat-x; }
 
 @media (max-width: 860px) {
   html.new-year .hero { padding-top: 128px; }
@@ -162,8 +165,11 @@ html.new-year body:not([data-screen='test']) .portal-footer::before { content: '
 @media (max-width: 640px) {
   html.new-year .hero { padding-top: 112px; }
   html.new-year .hero-main::before { top: 16px; right: 20px; width: 300px; }
-  html.new-year body:not([data-screen='test']) .portal-footer { margin-top: 144px; }
-  html.new-year body:not([data-screen='test']) .portal-footer::before { height: 132px; background-size: 1000px 132px; background-position: right bottom; }
+  html.new-year .portal-footer { margin-top: 144px; }
+  /* Тест: гирлянда идёт поверх прилипшей панели «Назад / Далее», а луна не лезет под плашку об ответе */
+  html.new-year .test-nav-bar { z-index: 0; }
+  html.new-year.dark body[data-screen='test']::before { background: url('/ny/stars.svg') center top / 800px 600px repeat, var(--sky); }
+  html.new-year .portal-footer::before { height: 132px; background-size: 1000px 132px; background-position: right bottom; }
 }
 /* На широком экране шапка выше: опускаем луну, чтобы её не срезало */
 @media (min-width: 641px) {

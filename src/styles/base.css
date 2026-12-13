@@ -289,7 +289,7 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
 /* Номера вопросов на телефоне: 8 в ряд и две строки видно, остальное прокручивается */
 @media (max-width: 520px) {
   #questionNumberGrid { grid-template-columns: repeat(8, minmax(0, 1fr)); max-height: 72px; gap: 4px; }
-  .portal-main #questionNumberGrid button { height: 32px; padding: 0; min-width: 0; font-size: 12.5px; }
+  #questionNumberGrid button { height: 32px; font-size: 12.5px; }
 }
 @media (min-width: 521px) and (max-width: 640px) {
   .test-nav-bar { margin: 0 -20px -20px; padding-left: 20px; padding-right: 20px; }
@@ -571,10 +571,34 @@ html.dark .btn-primary-classic { color: #0a1022; }
 .portal-main th { text-align: left; font-weight: 700; color: var(--text-muted); }
 
 /* ================= ТЕСТ ================= */
+/* Номера вопросов: на компьютере 50 номеров встают в две строки по 25 и видны сразу */
+.test-numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 6px; max-height: 154px; overflow-y: auto; }
+@media (min-width: 1100px) { .test-numbers { grid-template-columns: repeat(25, minmax(0, 1fr)); max-height: none; } }
 #questionNumberGrid button {
-  border-radius: 6px;
+  min-width: 0;
   height: 34px;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--panel-alt);
+  color: var(--text-primary);
   font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+#questionNumberGrid button:hover { border-color: var(--brand-border); }
+#questionNumberGrid button.is-answered { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+#questionNumberGrid button.is-current { background: var(--brand); border-color: var(--brand); color: #fff; }
+html.dark #questionNumberGrid button.is-current { color: #0a1022; }
+
+/* Симулятор: сколько времени осталось */
+.test-timer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.test-timer-left { font-size: 28px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; color: var(--brand); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .test-timer { padding-top: 12px; padding-bottom: 12px; flex-wrap: nowrap; }
+  .test-timer-left { font-size: 24px; }
+  #examTimerHint { display: none; }
 }
 
 #testOptionsContainer button {
