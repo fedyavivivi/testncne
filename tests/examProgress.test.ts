@@ -146,6 +146,7 @@ describe('симулятор: сохранение и восстановлени
   it('не сохраняет сборник как симулятор и не трогает прогресс сборников', () => {
     state.testMode = 'collection';
     state.activeCollectionId = 'A';
+    state.miniQuestions = state.questions.slice(0, 20);
     state.activeExamBundleId = null;
     state.questionOrder = [];
     state.questionOptionOrder = {};

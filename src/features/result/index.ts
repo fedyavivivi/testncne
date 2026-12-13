@@ -9,7 +9,7 @@ import { currentAttemptKey } from '../../app/routes.js';
 import { applyLocale } from '../../components/layout/shell.js';
 import { t, tf, x, qt } from '../../shared/i18n/index.js';
 import { escapeHtml, escapeAttr } from '../../shared/utils/escape.js';
-import { getActiveTestQuestions, getQuestionsByCollection } from '../../shared/examRules.js';
+import { getActiveTestQuestions } from '../../shared/examRules.js';
 import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { passScore, isPassed, PASS_RATIO } from '../../shared/config.js';
 import { isSafeImageUrl } from '../../shared/utils/validation.js';
@@ -44,7 +44,7 @@ export function renderResultScreen(): void {
     void navigateTo('exam', false);
     return;
   }
-  if (state.testMode === 'collection' && (!state.activeCollectionId || getQuestionsByCollection(state.activeCollectionId).length === 0)) {
+  if (state.testMode === 'collection' && (!state.activeCollectionId || state.miniQuestions.length === 0)) {
     void navigateTo('collections', false);
     return;
   }
@@ -102,7 +102,7 @@ export function renderResultScreen(): void {
   if (notice) notice.classList.add('hidden');
   const scoreEl = document.getElementById('resultScoreHeading');
   if (scoreEl) scoreEl.textContent = `${t('correctly')} ${correctCount} ${t('of')} ${total}`;
-  // Порог как на НЦНЭ (75 из 150 = 50 %; в сборнике 25 из 50) — для симулятора и Мини-НЦНЭ одинаково
+  // Порог как на НЦНЭ (75 из 150 = 50 %; в Мини-НЦНЭ 10 из 20) — для симулятора и Мини-НЦНЭ одинаково
   const verdictEl = document.getElementById('resultVerdict');
   if (verdictEl) {
     const ok = isPassed(correctCount, total);

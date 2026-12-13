@@ -1,13 +1,14 @@
 // Сессия и данные: кто вошёл, каталог сборников/симуляторов, вопросы. Источник — Firebase (src/app/backend.ts).
-import { state, type ExamBundle, type Question } from './store.js';
+import { state, type ExamBundle, type MiniSet, type Question } from './store.js';
 import { t } from '../shared/i18n/index.js';
 import { updateWatermark } from '../components/layout/watermark.js';
 import {
-  BackendError, fetchCatalog, fetchCollectionQuestions, fetchBundleQuestions, saveAttempt as saveAttemptRemote,
+  BackendError, fetchCatalog, fetchMiniQuestions, fetchBundleQuestions, saveAttempt as saveAttemptRemote,
   saveMistakes as saveMistakesRemote,
   type ServerUser,
 } from './backend.js';
 import { rememberAttempt } from './stats.js';
+import { buildMiniSets } from '../shared/miniSets.js';
 import { mergeMistakes } from '../shared/mistakes.js';
 import { publishMyCard } from './groups.js';
 
@@ -26,6 +27,7 @@ export async function refreshCatalog(): Promise<void> {
   const isAdmin = Boolean(state.isAuthenticated && state.currentUser?.role === 'admin');
   const data = await fetchCatalog(state.subscriptionActive, isAdmin);
   state.collections = data.collections;
+  state.miniSets = buildMiniSets(data.collections);
   state.examBundles = data.bundles;
   // вопросы удалённых сборников больше не нужны
   const ids = new Set(data.collections.map((c) => c.id));
@@ -37,11 +39,9 @@ function mergeQuestions(list: Question[], collectionIds: string[]): void {
   state.questions = [...state.questions.filter((q) => !q.collectionIds.some((id) => drop.has(id))), ...list];
 }
 
-/** Загрузить вопросы сборника. Бросает BackendError login_required / vip_required. */
-export async function loadCollectionQuestions(collectionId: string): Promise<Question[]> {
-  const list = await fetchCollectionQuestions(collectionId);
-  mergeQuestions(list, [collectionId]);
-  return list;
+/** Загрузить вопросы сборника Мини-НЦНЭ. Бросает BackendError login_required / vip_required. */
+export async function loadMiniQuestions(set: MiniSet): Promise<Question[]> {
+  return fetchMiniQuestions(set.parts);
 }
 
 export async function loadBundleQuestions(bundle: ExamBundle): Promise<Question[]> {

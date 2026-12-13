@@ -5,7 +5,7 @@ import { navigateTo } from '../../app/router.js';
 import { t, tf, x, qt } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { isSafeImageUrl } from '../../shared/utils/validation.js';
-import { getActiveTestQuestions, shuffleQuestionOrder } from '../../shared/examRules.js';
+import { getActiveTestQuestions, shuffleQuestionOrder, MINI_TEST_SIZE } from '../../shared/examRules.js';
 import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { updateExamTimer } from '../exam/index.js';
 import { askConfirm, askChoice } from '../../components/layout/shell.js';
@@ -253,6 +253,7 @@ export function renderTestScreen(): void {
 
   const grid = document.getElementById('questionNumberGrid');
   if (grid) {
+    grid.classList.toggle('is-short', total <= MINI_TEST_SIZE);
     grid.innerHTML = collectionQuestions
       .map((_, i) => {
         const isCurrent = i === idx;

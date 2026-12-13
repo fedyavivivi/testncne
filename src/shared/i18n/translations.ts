@@ -35,7 +35,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Загрузка экрана...',
         loadingSub: 'Синхронизация данных Protocol75',
         heroTitleHtml: 'Подготовка студентов-медиков к НЦНЭ',
-        heroDesc: 'Вопросы в формате НЦНЭ для студентов-медиков 3 курса. Сборники по 50, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.',
+        heroDesc: 'Вопросы в формате НЦНЭ для студентов-медиков 3 курса. Сборники по 20, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.',
         adv1Title: 'Вопросы в формате НЦНЭ',
         adv1Desc: 'Каждый ответ мы сверили, у многих есть пояснение. Новые вопросы добавляем по мере проверки.',
         adv2Title: 'Симулятор экзамена',
@@ -122,7 +122,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Экран жүктелуде...',
         loadingSub: 'Protocol75 деректерін синхрондау',
         heroTitleHtml: 'Медицина студенттерін НЦНЭ-ге дайындау',
-        heroDesc: '3 курс медицина студенттеріне арналған НЦНЭ форматындағы сұрақтар. 50 сұрақтық жинақтар, 150 сұрақтық толық симулятор және әр қатені талдау. Қазақ және орыс тілдерінде.',
+        heroDesc: '3 курс медицина студенттеріне арналған НЦНЭ форматындағы сұрақтар. 20 сұрақтық жинақтар, 150 сұрақтық толық симулятор және әр қатені талдау. Қазақ және орыс тілдерінде.',
         adv1Title: 'НЦНЭ форматындағы сұрақтар',
         adv1Desc: 'Әр жауапты тексердік, көбінде түсіндірме бар. Жаңа сұрақтарды тексерілген сайын қосамыз.',
         adv2Title: 'Емтихан симуляторы',
@@ -209,7 +209,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Loading screen...',
         loadingSub: 'Synchronizing Protocol75 data',
         heroTitleHtml: 'NCIE prep for medical students',
-        heroDesc: 'NCIE-format questions for 3rd-year medical students. 50-question collections, a full 150-question simulator and a review of every mistake. In Kazakh and Russian.',
+        heroDesc: 'NCIE-format questions for 3rd-year medical students. 20-question collections, a full 150-question simulator and a review of every mistake. In Kazakh and Russian.',
         adv1Title: 'NCIE-style questions',
         adv1Desc: 'We checked every answer; many come with an explanation. New questions are added once they are checked.',
         adv2Title: 'Exam simulator',
@@ -409,7 +409,7 @@ Object.assign(I18N.en, {
 Object.assign(I18N.ru, {
   navExam: 'НЦНЭ', examBadge: 'Формат НЦНЭ', examTitle: 'Симулятор экзамена',
   examDesc: '150 вопросов за 180 минут, как на НЦНЭ. Проходите без пауз, как на экзамене.',
-  examBackBtn: '← К сборникам по 50', examFactQuestions: 'вопросов', examFactMinutes: '180 минут',
+  examBackBtn: '← К сборникам по 20', examFactQuestions: 'вопросов', examFactMinutes: '180 минут',
   examFactReview: 'Разбор ошибок после финиша',
   examTimerHint: '150 вопросов · 180 минут · когда время выйдет, тест завершится сам',
   examNone: 'Пока нет симуляторов.', examEmptyBundle: 'В этом симуляторе пока нет вопросов.',
@@ -435,7 +435,7 @@ Object.assign(I18N.ru, {
 Object.assign(I18N.kk, {
   navExam: 'НЦНЭ', examBadge: 'НЦНЭ форматы', examTitle: 'Емтихан симуляторы',
   examDesc: '180 минутта 150 сұрақ, НЦНЭ-дегідей. Емтихандағыдай үзіліссіз өтіңіз.',
-  examBackBtn: '← 50 сұрақтық жинақтарға', examFactQuestions: 'сұрақ', examFactMinutes: '180 минут',
+  examBackBtn: '← 20 сұрақтық жинақтарға', examFactQuestions: 'сұрақ', examFactMinutes: '180 минут',
   examFactReview: 'Қателерді талдау соңында',
   examTimerHint: '150 сұрақ · 180 минут · уақыт біткенде тест өздігінен аяқталады',
   examNone: 'Әзірге симуляторлар жоқ.', examEmptyBundle: 'Бұл симуляторда әзірге сұрақтар жоқ.',
@@ -461,7 +461,7 @@ Object.assign(I18N.kk, {
 Object.assign(I18N.en, {
   navExam: 'NCIE', examBadge: 'NCIE format', examTitle: 'Exam simulator',
   examDesc: '150 questions in 180 minutes, as on the NCIE. Go through it without breaks, as on the exam.',
-  examBackBtn: '← Back to 50-question sets', examFactQuestions: 'questions', examFactMinutes: '180 minutes',
+  examBackBtn: '← Back to 20-question sets', examFactQuestions: 'questions', examFactMinutes: '180 minutes',
   examFactReview: 'Mistake review after you finish',
   examTimerHint: '150 questions · 180 minutes · the test ends automatically when time runs out',
   examNone: 'No simulators yet.', examEmptyBundle: 'This simulator has no questions yet.',
@@ -508,7 +508,7 @@ Object.assign(UI_EXTRA.ru, {
   pfAttempts: 'попыток всего', pfPassed: 'сборников пройдено', pfAvg: 'средний балл', pfExamBest: 'лучший симулятор',
   pfExamChart: 'Симулятор экзамена', pfExamChartSub: 'Процент правильных ответов в каждой попытке', pfPassLine: 'порог {p} %',
   pfExamEmpty: 'Вы ещё не проходили симулятор. Он покажет, готовы ли вы к формату НЦНЭ.',
-  pfColTable: 'Сборники', pfColTableSub: 'Шкала — 50 делений: столько вопросов решено верно в лучшей попытке',
+  pfColTable: 'Сборники', pfColTableSub: 'Шкала - доля верных ответов в лучшей попытке',
   pfColName: 'Сборник', pfColBest: 'Лучший', pfColCount: 'Попыток', pfColLast: 'Последняя', pfColStatus: 'Статус',
   stPassed: 'Пройден', stStarted: 'Начат', stFailed: 'Ниже порога', stNew: 'Не начат',
   pfRecent: 'Последние попытки', pfRecentEmpty: 'Попыток пока нет. Начните со сборника.',
@@ -523,7 +523,7 @@ Object.assign(UI_EXTRA.kk, {
   pfAttempts: 'барлық әрекет', pfPassed: 'жинақ тапсырылды', pfAvg: 'орташа балл', pfExamBest: 'үздік симулятор',
   pfExamChart: 'Емтихан симуляторы', pfExamChartSub: 'Әр әрекеттегі дұрыс жауаптар пайызы', pfPassLine: 'шек {p} %',
   pfExamEmpty: 'Сіз әлі симулятордан өтпедіңіз. Ол ҰБДО форматына дайындығыңызды көрсетеді.',
-  pfColTable: 'Жинақтар', pfColTableSub: 'Шкала — 50 бөлік: үздік әрекетте қанша сұраққа дұрыс жауап берілді',
+  pfColTable: 'Жинақтар', pfColTableSub: 'Шкала - үздік әрекеттегі дұрыс жауаптардың үлесі',
   pfColName: 'Жинақ', pfColBest: 'Үздік', pfColCount: 'Әрекет', pfColLast: 'Соңғы', pfColStatus: 'Күйі',
   stPassed: 'Тапсырылды', stStarted: 'Басталды', stFailed: 'Шектен төмен', stNew: 'Басталмаған',
   pfRecent: 'Соңғы әрекеттер', pfRecentEmpty: 'Әзірге әрекет жоқ. Жинақтан бастаңыз.',
@@ -538,7 +538,7 @@ Object.assign(UI_EXTRA.en, {
   pfAttempts: 'attempts in total', pfPassed: 'sets passed', pfAvg: 'average score', pfExamBest: 'best simulator',
   pfExamChart: 'Exam simulator', pfExamChartSub: 'Share of correct answers in each attempt', pfPassLine: 'pass mark {p} %',
   pfExamEmpty: 'You have not taken the simulator yet. It shows whether you are ready for the exam format.',
-  pfColTable: 'Sets', pfColTableSub: 'The scale has 50 ticks: questions answered correctly in your best attempt',
+  pfColTable: 'Sets', pfColTableSub: 'The scale shows the share of correct answers in your best attempt',
   pfColName: 'Set', pfColBest: 'Best', pfColCount: 'Attempts', pfColLast: 'Last', pfColStatus: 'Status',
   stPassed: 'Passed', stStarted: 'In progress', stFailed: 'Below pass mark', stNew: 'Not started',
   pfRecent: 'Recent attempts', pfRecentEmpty: 'No attempts yet. Start with a set.',
@@ -1145,7 +1145,7 @@ Object.assign(UI_EXTRA.ru, {
   pfBest: 'Лучший',
   pfAvgPct: 'В среднем',
   pfAboveCount: 'Выше порога',
-  pfMiniEmpty: 'Вы ещё не проходили Мини-НЦНЭ. Сборник на 50 вопросов — удобный способ потренироваться по частям.',
+  pfMiniEmpty: 'Вы ещё не проходили Мини-НЦНЭ. В сборнике 20 вопросов: удобно тренироваться понемногу.',
   pfToExam: 'К симулятору',
 });
 Object.assign(UI_EXTRA.kk, {
@@ -1159,7 +1159,7 @@ Object.assign(UI_EXTRA.kk, {
   pfBest: 'Ең жақсы',
   pfAvgPct: 'Орташа',
   pfAboveCount: 'Шектен жоғары',
-  pfMiniEmpty: 'Мини-НЦНЭ-ні әлі өтпедіңіз. 50 сұрақтық жинақ — бөлім-бөлімімен жаттығудың ыңғайлы жолы.',
+  pfMiniEmpty: 'Мини-НЦНЭ-ні әлі өтпедіңіз. Бір жинақта 20 сұрақ: аз-аздан жаттығуға ыңғайлы.',
   pfToExam: 'Симуляторға',
 });
 Object.assign(UI_EXTRA.en, {
@@ -1173,7 +1173,7 @@ Object.assign(UI_EXTRA.en, {
   pfBest: 'Best',
   pfAvgPct: 'Average',
   pfAboveCount: 'Above the mark',
-  pfMiniEmpty: 'You have not taken a Mini-NCIE yet. A 50-question collection is a handy way to practise in parts.',
+  pfMiniEmpty: 'You have not taken a Mini-NCIE yet. A collection has 20 questions, so it is easy to practise a little at a time.',
   pfToExam: 'To the simulator',
 });
 
@@ -1371,10 +1371,15 @@ Object.assign(UI_EXTRA.en, {
   accountDeletedBody: 'Your account and data have been deleted. Thank you for preparing with Protocol75.',
 });
 
+// Попытки в сборниках, которые раньше были по 50 вопросов («Последние попытки» в профиле)
+Object.assign(UI_EXTRA.ru, { pfOldSet: 'старый, 50 вопросов' });
+Object.assign(UI_EXTRA.kk, { pfOldSet: 'ескі, 50 сұрақ' });
+Object.assign(UI_EXTRA.en, { pfOldSet: 'old, 50 questions' });
+
 // Заголовки вкладок браузера: по одному на страницу (src/shared/pages.ts)
 Object.assign(I18N.ru, {
   pageTitle_landing: 'Protocol75 — подготовка к НЦНЭ',
-  pageTitle_collections: 'Мини-НЦНЭ: сборники по 50 вопросов | Protocol75',
+  pageTitle_collections: 'Мини-НЦНЭ: сборники по 20 вопросов | Protocol75',
   pageTitle_exam: 'Симулятор НЦНЭ на 150 вопросов | Protocol75',
   pageTitle_payment: 'Подписка | Protocol75',
   pageTitle_login: 'Вход | Protocol75',
@@ -1387,7 +1392,7 @@ Object.assign(I18N.ru, {
 });
 Object.assign(I18N.kk, {
   pageTitle_landing: 'Protocol75 — НЦНЭ-ге дайындық',
-  pageTitle_collections: 'Мини-НЦНЭ: 50 сұрақтан тұратын жинақтар | Protocol75',
+  pageTitle_collections: 'Мини-НЦНЭ: 20 сұрақтан тұратын жинақтар | Protocol75',
   pageTitle_exam: '150 сұрақтық НЦНЭ симуляторы | Protocol75',
   pageTitle_payment: 'Жазылым | Protocol75',
   pageTitle_login: 'Кіру | Protocol75',
@@ -1400,7 +1405,7 @@ Object.assign(I18N.kk, {
 });
 Object.assign(I18N.en, {
   pageTitle_landing: 'Protocol75 — NCIE preparation',
-  pageTitle_collections: 'Mini-NCIE: collections of 50 questions | Protocol75',
+  pageTitle_collections: 'Mini-NCIE: collections of 20 questions | Protocol75',
   pageTitle_exam: 'NCIE simulator, 150 questions | Protocol75',
   pageTitle_payment: 'Subscription | Protocol75',
   pageTitle_login: 'Sign in | Protocol75',

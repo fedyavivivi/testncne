@@ -69,7 +69,7 @@ python3 scripts/questions/build_seed.py q.json --translation ru=ru.json
 Получившийся `src/data/seed/seed.json` загружается в пустую базу через админ-панель. В сборку сайта он не входит.
 
 ## Настройки сайта
-`src/shared/config.ts`: размер сборника (50), части симулятора (3), время (180 мин), цена-заглушка, `SPECIALTIES_SHARED`.
+`src/shared/config.ts`: размер сборника (50), вопросов в сборнике Мини-НЦНЭ на сайте (20), части симулятора (3), время (180 мин), цена-заглушка, `SPECIALTIES_SHARED`.
 
 ## Проверки
 ```bash

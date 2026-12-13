@@ -5,7 +5,7 @@ import { BackendError, changePassword } from '../../app/backend.js';
 import { refreshCatalog } from '../../app/session.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { parseCsvText, CSV_TEMPLATE } from '../../shared/csv/parser.js';
-import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
+import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS, MINI_TEST_SIZE } from '../../shared/config.js';
 import * as data from './data.js';
 import type { AdmUser, AdmCollection, AdmBundle, AdmQuestion, L, Tr } from './data.js';
 
@@ -225,7 +225,7 @@ function renderCollections(): string {
         <button type="submit" class="btn-primary-classic px-3 py-1 text-xs">Добавить сборники</button>
       </div>
     </form>` : ''}
-    <p class="text-[12.5px] text-[color:var(--text-muted)]">Пробники всегда показываются первыми. В сборнике до ${COLLECTION_SIZE} вопросов. Сборник, который входит в симулятор, удалить нельзя — сначала удалите симулятор.</p>
+    <p class="text-[12.5px] text-[color:var(--text-muted)]">Пробники всегда показываются первыми. В сборнике до ${COLLECTION_SIZE} вопросов. На странице Мини-НЦНЭ сайт сам делит их на сборники по ${MINI_TEST_SIZE}, а остатки складывает в новые; нумерация там своя. Сборник, который входит в симулятор, удалить нельзя — сначала удалите симулятор.</p>
     ${cards || `<div class="classic-box-alt text-xs text-center space-y-2">
       <p>База Firebase пока пустая. Ваши 585 вопросов (ҚАЗ + RU) лежат в файле проекта <b>src/data/seed/seed.json</b> —
       перенесите их сюда один раз: 12 сборников и 3 симулятора появятся сами, а этот блок исчезнет.</p>

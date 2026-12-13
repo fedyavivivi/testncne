@@ -2,12 +2,15 @@
 // Окно с выбором (неверный ответ / опечатка / другое) и комментарием до 300 символов.
 // Жалоба уходит в Firestore (questionReports), админ видит её во вкладке «Жалобы».
 // Не больше 10 жалоб в сутки от одного пользователя — это проверяют и правила firestore.rules.
-import { state } from '../../app/store.js';
+import { state, type Question } from '../../app/store.js';
 import { navigateTo } from '../../app/router.js';
 import { askConfirm } from '../../components/layout/shell.js';
 import { t, x, qt } from '../../shared/i18n/index.js';
 import type { ReportKind } from '../../app/backend.js';
 import { track } from '../../app/track.js';
+
+const findQuestion = (qid: string): Question | undefined =>
+  [...state.miniQuestions, ...state.questions, ...state.mistakesQuestions].find((item) => String(item.id) === qid);
 
 const COMMENT_MAX = 300;
 let currentQid = '';
@@ -67,7 +70,7 @@ export async function openReportModal(qid: string): Promise<void> {
   wire();
   currentQid = qid;
   sending = false;
-  const q = state.questions.find((item) => String(item.id) === qid);
+  const q = findQuestion(qid);
   setText('reportModalTitle', x('reportTitle'));
   setText('reportModalQuestion', q ? qt(q).text : '');
   setText('reportKindLabel', x('reportKindLabel'));
@@ -110,7 +113,7 @@ export async function sendReport(): Promise<void> {
     showError(x('reportNeedComment'));
     return;
   }
-  const q = state.questions.find((item) => String(item.id) === currentQid);
+  const q = findQuestion(currentQid);
   const qid = currentQid;
   const send = document.getElementById('reportSendBtn') as HTMLButtonElement | null;
   sending = true;

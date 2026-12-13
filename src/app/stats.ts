@@ -8,7 +8,7 @@ export type { AttemptRecord };
 
 import { PASS_RATIO, isPassed } from '../shared/config.js';
 
-/** Порог «пройден» — как на НЦНЭ: 75 из 150 (50 %), для сборника 25 из 50. */
+/** Порог «пройден» — как на НЦНЭ: 75 из 150 (50 %), для Мини-НЦНЭ 10 из 20. */
 export { PASS_RATIO, isPassed };
 
 let cacheUid: string | null = null;

@@ -57,6 +57,19 @@ export interface Collection {
   hidden?: boolean;
 }
 
+/** Кусок сборника из базы: count вопросов, начиная с from (по порядку), всего в сборнике total. */
+export interface MiniPart {
+  colId: string;
+  from: number;
+  count: number;
+  total: number;
+}
+
+/** Сборник Мини-НЦНЭ на 20 вопросов (src/shared/miniSets.ts). */
+export interface MiniSet extends Collection {
+  parts: MiniPart[];
+}
+
 export interface Specialty {
   id: string;
   name: Partial<Record<Locale, string>>;
@@ -88,10 +101,16 @@ export interface AppState {
   paymentStatus: 'waiting' | 'success' | 'error';
   paymentError: string;
   specialties: Specialty[];
+  /** Сборники из базы (по 50): из них состоят симуляторы. */
   collections: Collection[];
+  /** Сборники Мини-НЦНЭ (по 20), которые видит студент. */
+  miniSets: MiniSet[];
   questions: Question[];
+  /** Вопросы открытого сборника Мини-НЦНЭ (отдельно от state.questions: там сборники базы целиком). */
+  miniQuestions: Question[];
   examBundles: ExamBundle[];
   activeSpecialtyId: string;
+  /** Открытый сборник Мини-НЦНЭ (id из miniSets). */
   activeCollectionId: string | null;
   activeExamBundleId: string | null;
   testMode: TestMode;
@@ -140,6 +159,8 @@ export const state: AppState = {
   questions: [],
   examBundles: [],
   activeSpecialtyId: 'spec-general',
+  miniSets: [],
+  miniQuestions: [],
   activeCollectionId: null,
   activeExamBundleId: null,
   testMode: 'collection',

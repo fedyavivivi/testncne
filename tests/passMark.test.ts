@@ -1,6 +1,6 @@
 // Порог НЦНЭ (75 из 150 = 50 %) и сводки «НЦНЭ» / «Мини-НЦНЭ» на экране прогресса. Запуск: npm test
 import { describe, it, expect } from 'vitest';
-import { EXAM_PASS_SCORE, PASS_RATIO, passScore, isPassed, EXAM_BUNDLE_SIZE, COLLECTION_SIZE } from '../src/shared/config.js';
+import { EXAM_PASS_SCORE, PASS_RATIO, passScore, isPassed, EXAM_BUNDLE_SIZE, MINI_TEST_SIZE } from '../src/shared/config.js';
 import { trackSummary, collectionStat, type AttemptRecord } from '../src/app/stats.js';
 
 const att = (kind: 'exam' | 'collection', correct: number, total: number, createdAt: number, targetId = 't'): AttemptRecord =>
@@ -20,8 +20,8 @@ describe('порог как на НЦНЭ', () => {
     expect(isPassed(150, 150)).toBe(true);
   });
 
-  it('Мини-НЦНЭ — тот же процент: 25 из 50', () => {
-    expect(passScore(COLLECTION_SIZE)).toBe(25);
+  it('Мини-НЦНЭ — тот же процент: 10 из 20 (старые попытки: 25 из 50)', () => {
+    expect(passScore(MINI_TEST_SIZE)).toBe(10);
     expect(isPassed(25, 50)).toBe(true);
     expect(isPassed(24, 50)).toBe(false);
   });

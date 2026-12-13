@@ -1,6 +1,6 @@
 // Порция 3. Сборники: табы по специальностям, карточки, открытие сборника.
 // 1:1 из монолита, только onclick -> data-action (делегирование в bootstrap.ts).
-import { state } from '../../app/store.js';
+import { state, type Question } from '../../app/store.js';
 import { navigateTo } from '../../app/router.js';
 import { applyLocale, askChoice } from '../../components/layout/shell.js';
 import { getCollectionProgress, restoreCollectionProgress, clearCollectionProgress } from '../../app/progress.js';
@@ -9,10 +9,8 @@ import { escapeHtml } from '../../shared/utils/escape.js';
 import { cachedAttempts, loadMyAttempts, collectionStat } from '../../app/stats.js';
 import { tickScale, statusLabel, xf } from '../profile/index.js';
 import { SPECIALTIES_SHARED } from '../../shared/config.js';
-import { loadCollectionQuestions, isNeedLogin, isNeedVip, errorText } from '../../app/session.js';
+import { loadMiniQuestions, isNeedLogin, isNeedVip, errorText } from '../../app/session.js';
 import {
-  COLLECTION_SIZE,
-  getQuestionsByCollection,
   getSpecialtyCollections,
   shuffleQuestionOrder,
 } from '../../shared/examRules.js';
@@ -32,12 +30,11 @@ export function handleCollectionCardKey(event: KeyboardEvent, colId: string): vo
   }
 }
 
-function shuffleOptionsFor(questions: { id: string }[]): void {
+function shuffleOptionsFor(questions: Question[]): void {
   // Перемешивание вариантов — в монолите inline в openCollection/openExamBundle/restartTest.
   // Здесь вынесено в helper, чтобы не дублировать 3 раза.
   questions.forEach((q) => {
-    const full = state.questions.find((x) => x.id === q.id);
-    const opts = full ? qt(full).options : [];
+    const opts = qt(q).options;
     const arr = opts.map((_, i) => i);
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -49,7 +46,7 @@ function shuffleOptionsFor(questions: { id: string }[]): void {
   });
 }
 
-export function shuffleQuestionOptions(qList: { id: string }[]): void {
+export function shuffleQuestionOptions(qList: Question[]): void {
   shuffleOptionsFor(qList);
 }
 
@@ -58,7 +55,7 @@ export function shuffleQuestionOptions(qList: { id: string }[]): void {
  * продолжается без вопроса. Возвращает true, если открывается тест.
  */
 export async function openCollection(collectionId: string, autoResume = false): Promise<boolean> {
-  const col = state.collections.find((c) => c.id === collectionId);
+  const col = state.miniSets.find((c) => c.id === collectionId);
   if (!col) return false;
   const noticeBox = document.getElementById('collectionsNoticeBox');
   if (noticeBox) noticeBox.classList.add('hidden');
@@ -74,7 +71,7 @@ export async function openCollection(collectionId: string, autoResume = false): 
   }
   let qList;
   try {
-    qList = await loadCollectionQuestions(collectionId);
+    qList = await loadMiniQuestions(col);
   } catch (e) {
     if (isNeedVip(e)) {
       state.paymentStatus = 'waiting';
@@ -96,7 +93,7 @@ export async function openCollection(collectionId: string, autoResume = false): 
   }
   // Есть сохранённая незаконченная попытка — спрашиваем: продолжить или начать заново.
   let resume = false;
-  const saved = getCollectionProgress(collectionId);
+  const saved = getCollectionProgress(collectionId, qList);
   if (saved && autoResume) resume = true;
   else if (saved) {
     const choice = await askChoice({
@@ -118,6 +115,7 @@ export async function openCollection(collectionId: string, autoResume = false): 
     state.examTimerId = null;
   }
   state.activeCollectionId = collectionId;
+  state.miniQuestions = qList;
   state.currentQuestionIndex = 0;
   state.answers = {};
   state.attemptStartedAt = Date.now();
@@ -173,7 +171,7 @@ export function renderCollectionsScreen(): void {
     .map((col) => {
       const title = collectionTitle(col);
       const st = state.isAuthenticated ? collectionStat(col.id, attempts) : null;
-      const actualCount = col.questionCount ?? getQuestionsByCollection(col.id).length;
+      const sizeText = `${col.questionCount ?? 0} ${t('questionsCount')}`;
       const colLang = langBadgeText(col.language || 'ru');
       const badgeHtml = col.isFree
         ? `<span class="px-2.5 py-0.5 bg-[color:var(--accent-soft)] text-[color:var(--accent)] text-[11.5px] font-bold">${t('freeAccess')}</span>`
@@ -196,12 +194,9 @@ export function renderCollectionsScreen(): void {
               ${statusLabel(st.status)}
               <span class="pf-num">${st.count ? `${escapeHtml(xf('cardBest', { n: st.bestCorrect, t: st.bestTotal }))} · ` : ''}${escapeHtml(xf('cardAttempts', { n: st.count }))}</span>
             </div>
-            <p class="text-[12.5px] text-[color:var(--text-muted)]">${actualCount} / ${COLLECTION_SIZE} ${t('questionsCount')}</p>
+            <p class="text-[12.5px] text-[color:var(--text-muted)]">${escapeHtml(sizeText)}</p>
           </div>`
-              : `<div class="flex items-center gap-2 text-[12.5px] text-[color:var(--text-muted)]">
-            <span class="flex-1 h-1.5 rounded-full bg-[color:var(--panel-alt)] overflow-hidden"><span class="block h-full rounded-full ${actualCount >= COLLECTION_SIZE ? 'bg-[color:var(--accent)]' : 'bg-[color:var(--brand)]'}" style="width:${Math.min(100, Math.round((actualCount / COLLECTION_SIZE) * 100))}%"></span></span>
-            <span class="font-semibold whitespace-nowrap">${actualCount} / ${COLLECTION_SIZE} ${t('questionsCount')}</span>
-          </div>`
+              : `<p class="text-[13px] text-[color:var(--text-muted)]">${escapeHtml(sizeText)}</p>`
           }
         </div>
         <div class="flex items-center justify-between text-sm font-semibold text-[color:var(--brand)]">

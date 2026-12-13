@@ -9,7 +9,7 @@ import {
 } from '../src/shared/config.js';
 
 describe('exam format', () => {
-  it('test = 50, simulator = 3 × 50 = 150 questions in 180 minutes', () => {
+  it('collection = 50, simulator = 3 × 50 = 150 questions in 180 minutes', () => {
     expect(COLLECTION_SIZE).toBe(50);
     expect(EXAM_BUNDLE_PARTS).toBe(3);
     expect(EXAM_BUNDLE_SIZE).toBe(150);

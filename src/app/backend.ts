@@ -18,11 +18,12 @@ import {
   type Auth, type User,
 } from 'firebase/auth';
 import {
-  getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy, where,
-  addDoc, increment, onSnapshot, serverTimestamp, writeBatch, type Firestore, type Unsubscribe, type DocumentData,
+  getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy, limit, limitToLast, where,
+  addDoc, increment, onSnapshot, serverTimestamp, writeBatch, type Firestore, type Unsubscribe, type DocumentData, type QueryConstraint,
 } from 'firebase/firestore';
 import { firebaseConfig, BOOTSTRAP_ADMINS } from '../firebase.config.js';
-import type { Collection, ExamBundle, Question } from './store.js';
+import type { Collection, ExamBundle, MiniPart, Question } from './store.js';
+import { baseCollectionId } from '../shared/miniSets.js';
 import { parseNotes } from '../shared/bookmarks.js';
 
 export class BackendError extends Error {
@@ -503,10 +504,10 @@ export function questionFromDoc(colId: string, id: string, d: DocumentData): Que
   };
 }
 
-async function readQuestions(colId: string): Promise<Question[]> {
+async function readQuestions(colId: string, ...range: QueryConstraint[]): Promise<Question[]> {
   const { db, auth } = fb();
   try {
-    const snap = await getDocs(query(collection(db, 'collections', colId, 'questions'), orderBy('position')));
+    const snap = await getDocs(query(collection(db, 'collections', colId, 'questions'), orderBy('position'), ...range));
     return snap.docs.map((d) => questionFromDoc(colId, d.id, d.data()));
   } catch (e) {
     const err = toBackendError(e);
@@ -517,8 +518,16 @@ async function readQuestions(colId: string): Promise<Question[]> {
   }
 }
 
-export async function fetchCollectionQuestions(colId: string): Promise<Question[]> {
-  return readQuestions(colId);
+/** Вопросы сборника Мини-НЦНЭ. Читаем сборник базы с того края, откуда ближе, а не целиком: 10-30 чтений вместо 50. */
+export async function fetchMiniQuestions(parts: readonly MiniPart[]): Promise<Question[]> {
+  const lists = await Promise.all(
+    parts.map(async ({ colId, from, count, total }) => {
+      const fromEnd = total - from;
+      if (from + count <= fromEnd) return (await readQuestions(colId, limit(from + count))).slice(from);
+      return (await readQuestions(colId, limitToLast(fromEnd))).slice(0, count);
+    }),
+  );
+  return lists.flat();
 }
 
 export async function fetchBundleQuestions(bundle: ExamBundle): Promise<Question[]> {
@@ -534,7 +543,15 @@ export async function saveAttempt(
   const uid = auth.currentUser?.uid;
   if (!uid) return;
   const now = Date.now();
-  await addDoc(collection(db, 'attempts'), { userId: uid, kind, targetId, correct, total, createdAt: now });
+  const attempt = { userId: uid, kind, targetId, correct, total, createdAt: now };
+  try {
+    await addDoc(collection(db, 'attempts'), attempt);
+  } catch (e) {
+    // В консоли ещё старые правила: они не знают сборников по 20 («сборник~номер»). Пишем на сборник базы, чтобы результат не пропал.
+    const base = baseCollectionId(targetId);
+    if (kind !== 'collection' || base === targetId || toBackendError(e).code !== 'permission_denied') throw e;
+    await addDoc(collection(db, 'attempts'), { ...attempt, targetId: base });
+  }
   await updateDoc(doc(db, 'users', uid), { lastActiveAt: now, attemptsCount: increment(1), ...(mistakes ? { mistakes } : {}) });
 }
 

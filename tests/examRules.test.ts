@@ -29,6 +29,7 @@ const col = (id: string): Collection => ({ id, specialtyId: 'spec-general', lang
 
 beforeEach(() => {
   state.questions = [q(1, ['c1']), q(2, ['c1', 'c2']), q(3, ['c2'])];
+  state.miniQuestions = [q(7, ['c1']), q(8, ['c2'])];
   state.collections = [col('c1'), col('c2')];
   state.examBundles = [{ id: 'b1', title: 'B1', specialtyId: 'spec-general', language: 'ru', isFree: false, collectionIds: ['c1', 'c2'] } as ExamBundle];
   state.testMode = 'collection';
@@ -67,8 +68,8 @@ describe('getBundleQuestionCount / getActiveTestQuestions', () => {
     expect(getBundleQuestionCount(state.examBundles[0])).toBe(3);
     expect(getBundleQuestionCount(null)).toBe(0);
   });
-  it('uses the collection in collection mode and the bundle in exam mode', () => {
-    expect(getActiveTestQuestions().map((x) => x.id)).toEqual([1, 2]);
+  it('uses the open mini set in collection mode and the bundle in exam mode', () => {
+    expect(getActiveTestQuestions().map((x) => x.id)).toEqual([7, 8]);
     state.testMode = 'exam';
     state.activeExamBundleId = 'b1';
     expect(getActiveTestQuestions().map((x) => x.id)).toEqual([1, 2, 3]);
@@ -129,11 +130,12 @@ describe('shuffleQuestionOrder — случайный порядок внутр�
 
   it('сборник: те же вопросы, другой порядок', () => {
     state.testMode = 'collection';
-    state.activeCollectionId = 'B';
+    state.activeCollectionId = 'B~0';
+    state.miniQuestions = getQuestionsByCollection('B').slice(0, 20);
     shuffleQuestionOrder();
     const ids = getActiveTestQuestions().map((x) => String(x.id));
-    expect([...ids].sort()).toEqual(getQuestionsByCollection('B').map((x) => String(x.id)).sort());
-    expect(ids).not.toEqual(getQuestionsByCollection('B').map((x) => String(x.id)));
+    expect([...ids].sort()).toEqual(state.miniQuestions.map((x) => String(x.id)).sort());
+    expect(ids).not.toEqual(state.miniQuestions.map((x) => String(x.id)));
   });
 
   it('симулятор: вопросы не перескакивают между сборниками', () => {

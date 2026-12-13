@@ -82,7 +82,7 @@ async function startListTest(source: 'mistakes' | 'bookmarks', noticeId?: string
   try {
     // Уже загруженные вопросы (открытые сборники, прошлый тест из ошибок) — без чтений Firestore.
     const known = new Map<string, Question>();
-    for (const q of [...state.questions, ...state.mistakesQuestions]) known.set(q.id, q);
+    for (const q of [...state.questions, ...state.miniQuestions, ...state.mistakesQuestions]) known.set(q.id, q);
     const toFetch = ids.filter((id) => !known.has(id));
     let missing: string[] = [];
     if (toFetch.length) {

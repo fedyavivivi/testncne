@@ -55,6 +55,9 @@ Firebase setup for a new project is in `FIREBASE.md`. That covers creating the p
     - While `paidUntil` is in the future, the roster is frozen: otherwise one paid seat could give VIP to many people in turn. A late joiner sets their own `vipUntil` to the group's `paidUntil`, allowed only in the same batch as joining.
     - The price formula is hardcoded in the rules (`amountFits`) and must match `groupPrice()` in `src/shared/config.ts`.
   - Client `Question.id` is `"<colId>/<qid>"`.
+  - **Mini-НЦНЭ sets hold 20 questions, DB collections hold 50.** `buildMiniSets()` (`src/shared/miniSets.ts`) cuts the catalog into sets of 20 on the client and packs the leftovers of neighbouring collections into new sets, so simulators (3 × 50) and the question ids in mistakes, bookmarks and notes stay valid.
+    - Students see `state.miniSets`; `state.collections` are the DB collections (simulators, admin). The open set's questions are in `state.miniQuestions`.
+    - A set's id is `"<colId>~<from>"`; `attempts.targetId` uses it and the rules check the part before `~`. Old attempts have a plain `colId`.
 - **Email verification**: `register()` creates the account and profile, sends the verification email and signs out. `login()` and `initSession()` refuse unverified users (and resend the email). Bootstrap admins are exempt, because they're created in the console without verification. The rules' `activeSession()` also requires `email_verified` (bootstrap admins exempt).
 - **One device per account**: login writes the token's `auth_time` to `users/{uid}.sessionAuthTime`. The rules' `activeSession()` only lets a token with that same `auth_time` read paid data or act as admin. The client also subscribes to its own user doc (`onSnapshot`) and signs out with a "replaced" message when the value changes. An admin's "log out everywhere" sets it to 0.
 - **Access rules** (`firestore.rules`):
@@ -81,7 +84,7 @@ Firebase setup for a new project is in `FIREBASE.md`. That covers creating the p
 - `src/components/layout/shell.ts`: header, theme, `setLocale`, loader, info modal, `isAdminUser()`.
 - `src/features/admin/index.ts`: the admin panel UI (users/VIP, collections and questions, exam simulators, own password). Its events are delegated on `#adminRoot` through `data-adm` and `data-adm-form`.
 - `src/shared/i18n/translations.ts`: UI strings. Every key must exist in all three locales (checked by `verify` and `tests/i18n.test.ts`). Use `t(key)`. Question text is stored per locale in `Question.translations`.
-- `src/shared/config.ts`: collection size (50), simulator parts (3 → 150 questions), exam time (180 min). `src/shared/examRules.ts` holds the logic built on these values.
+- `src/shared/config.ts`: collection size in the DB (50), Mini-НЦНЭ set size (20), simulator parts (3 → 150 questions), exam time (180 min). `src/shared/examRules.ts` holds the logic built on these values.
 - Seasonal look: `src/styles/newyear.css` applies only under `html.new-year`, set in `main.ts` from 1 December to 14 January (`src/shared/newYear.ts`). It overrides the colour tokens, so use tokens, not hex, in components.
   Garland (`garland.ts`) and snow (`snow.ts`) must stay cheap on weak phones: no `filter: blur`/`box-shadow` glow, no endless CSS animations, and respect `isLite()` from `src/components/layout/lite.ts`.
 - Styling: Tailwind plus `src/styles/base.css`. Light and dark colour tokens are in `src/styles/theme.css`.
@@ -98,7 +101,7 @@ The starting bank is built offline from Word files: `pandoc` → `scripts/questi
   - `vite.config.ts` puts the whole Firebase SDK into one `firebase` chunk. Don't split it into app/auth/firestore: the parts import each other in a cycle, and the production build crashes with "Cannot access … before initialization".
   - That crash is invisible in `npm run dev`. Check `npm run build` with `vite preview` (launch config `medaccred-preview`, port 4173).
 - **Analytics**: `track(name, params)` from `src/app/track.ts` (no Firebase import, safe in the entry chunk) queues events; `src/app/analytics.ts` (loaded with Firebase) sends them via `firebase/analytics` when `measurementId` is set in `firebase.config.ts` and the host isn't localhost. The router sends a `page_view` per screen (`send_page_view: false`). Never put email, names or uid into events. Google Analytics hosts are whitelisted in the CSP in `vite.config.ts`.
-- Firebase Spark free-tier quotas: 50k reads and 20k writes per day. Opening a collection costs about 50 reads, a simulator about 150. Avoid patterns that read whole collections on every page view.
+- Firebase Spark free-tier quotas: 50k reads and 20k writes per day. Opening a Mini-НЦНЭ set costs 20-30 reads, a simulator about 150. Avoid patterns that read whole collections on every page view.
 - Add user-visible changes to `CHANGELOG.md` (newest first, in Russian).
 
 ## UI & Design Constraints

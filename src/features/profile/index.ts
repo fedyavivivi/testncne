@@ -1,11 +1,11 @@
-// Экран «Мой прогресс»: два одинаковых блока — «НЦНЭ» (симулятор, 150 вопросов) и «Мини-НЦНЭ» (сборники по 50)
-// с порогом как на экзамене (75 из 150 = 50 %, в сборнике 25 из 50), ведомость по сборникам, последние попытки.
+// Экран «Мой прогресс»: два одинаковых блока — «НЦНЭ» (симулятор, 150 вопросов) и «Мини-НЦНЭ» (тесты по 20)
+// с порогом как на экзамене (75 из 150 = 50 %, в Мини-НЦНЭ 10 из 20), ведомость по сборникам, последние попытки.
 // Данные — свои попытки из Firestore (src/app/stats.ts), читаются один раз за сеанс.
 import { state } from '../../app/store.js';
 import { applyLocale } from '../../components/layout/shell.js';
 import { t, x, fmtDate, collectionTitle } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
-import { COLLECTION_SIZE, EXAM_BUNDLE_SIZE, passScore, isPassed } from '../../shared/config.js';
+import { MINI_TEST_SIZE, EXAM_BUNDLE_SIZE, passScore, isPassed } from '../../shared/config.js';
 import { getSpecialtyCollections } from '../../shared/examRules.js';
 import {
   loadMyAttempts, cachedAttempts, collectionStat, ratio, trackSummary, PASS_RATIO, type AttemptRecord, type CollectionStat,
@@ -33,10 +33,10 @@ const STATUS_KEY: Record<CollectionStat['status'], string> = {
   passed: 'stPassed', started: 'stStarted', failed: 'stFailed', new: 'stNew',
 };
 
-/** Шкала из 50 делений (по вопросу на деление), закрашено — сколько верно в лучшей попытке. */
+/** Шкала из 20 делений (по вопросу на деление), закрашена доля верных в лучшей попытке (старые попытки были по 50). */
 export function tickScale(correct: number, total: number): string {
-  const filled = total > 0 ? Math.round((correct / total) * COLLECTION_SIZE) : 0;
-  const w = (filled / COLLECTION_SIZE) * 100;
+  const filled = total > 0 ? Math.round((correct / total) * MINI_TEST_SIZE) : 0;
+  const w = (filled / MINI_TEST_SIZE) * 100;
   return `<span class="tick-scale" role="img" aria-label="${correct} / ${total}"><span class="tick-scale-fill" style="clip-path:inset(0 ${100 - w}% 0 0)"></span></span>`;
 }
 
@@ -161,13 +161,16 @@ function targetTitle(a: AttemptRecord): string {
     const b = state.examBundles.find((e) => e.id === a.targetId);
     return b ? b.title : x('pfKindExam');
   }
+  const mini = state.miniSets.find((e) => e.id === a.targetId);
+  if (mini) return collectionTitle(mini);
+  // Попытка в сборнике базы, когда они были по 50: номера с нынешними не совпадают, поэтому помечаем
   const c = state.collections.find((e) => e.id === a.targetId);
-  return c ? collectionTitle(c) : x('pfDeleted');
+  return c ? `${collectionTitle(c)} (${x('pfOldSet')})` : x('pfDeleted');
 }
 
 /** Правила порога — одной строкой над блоками. */
 function rulesNote(): string {
-  return `<p class="pf-rules">${escapeHtml(xf('pfRules', { n: EXAM_BUNDLE_SIZE, pass: passScore(EXAM_BUNDLE_SIZE), p: Math.round(PASS_RATIO * 100), cn: COLLECTION_SIZE, cpass: passScore(COLLECTION_SIZE) }))}</p>`;
+  return `<p class="pf-rules">${escapeHtml(xf('pfRules', { n: EXAM_BUNDLE_SIZE, pass: passScore(EXAM_BUNDLE_SIZE), p: Math.round(PASS_RATIO * 100), cn: MINI_TEST_SIZE, cpass: passScore(MINI_TEST_SIZE) }))}</p>`;
 }
 
 /** Результат попытки: «82 / 150 · 55 %» и отметка порога. */
@@ -180,7 +183,7 @@ function scoreLine(a: AttemptRecord): string {
 function trackPanel(attempts: AttemptRecord[], kind: AttemptRecord['kind'], colsPassed?: string): string {
   const sum = trackSummary(attempts, kind);
   const isExam = kind === 'exam';
-  const total = isExam ? EXAM_BUNDLE_SIZE : COLLECTION_SIZE;
+  const total = isExam ? EXAM_BUNDLE_SIZE : MINI_TEST_SIZE;
   const head = `<div>
       <h2 class="pf-h2">${escapeHtml(x(isExam ? 'pfTrackExam' : 'pfTrackMini'))}</h2>
       <p class="pf-sub">${escapeHtml(xf('pfTrackSub', { n: total, pass: passScore(total), p: Math.round(PASS_RATIO * 100) }))}</p>

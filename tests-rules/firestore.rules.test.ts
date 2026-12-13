@@ -316,6 +316,24 @@ describe('админ', () => {
   });
 });
 
+describe('попытки в сборниках по 20 («сборник~номер»)', () => {
+  const save = (targetId: string, kind = 'collection') =>
+    addDoc(collection(as(STUDENT), 'attempts'), { userId: STUDENT.uid, kind, targetId, correct: 12, total: 20, createdAt: Date.now() });
+
+  it('принимаются, если сборник в базе есть', async () => {
+    await assertSucceeds(save('free~0'));
+    await assertSucceeds(save('free~40'));
+    await assertSucceeds(save('free'));
+  });
+  it('чужой вид id и несуществующий сборник не проходят', async () => {
+    await assertFails(save('net-takogo~20'));
+    await assertFails(save('free~'));
+    await assertFails(save('free~20~40'));
+    await assertFails(save('~20'));
+    await assertFails(save('free~0', 'exam'));
+  });
+});
+
 describe('одно устройство на аккаунт (sessionAuthTime)', () => {
   // Вошли со второго устройства: в профиле теперь его время входа. Первое устройство (старый токен) — отрезано.
   async function loginFromAnotherDevice(uid: string): Promise<void> {

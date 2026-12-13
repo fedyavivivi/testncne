@@ -6,7 +6,7 @@ import { COLLECTION_SIZE } from './config.js';
 
 /** Сколько ошибок помним. Столько же разрешают правила firestore.rules (≈ 12 КБ в профиле). */
 export const MISTAKES_CAP = 300;
-/** Сколько вопросов в одном тесте «Повторить мои ошибки»: как в сборнике. */
+/** Сколько вопросов в одном тесте «Повторить мои ошибки». */
 export const MISTAKES_TEST_SIZE = COLLECTION_SIZE;
 
 /**

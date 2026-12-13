@@ -156,8 +156,10 @@ service cloud.firestore {
         && request.resource.data.kind in ['collection', 'exam']
         && request.resource.data.targetId is string && request.resource.data.targetId.size() > 0
         && request.resource.data.targetId.size() <= 100
+        // Сборники Мини-НЦНЭ по 20 вопросов: «сборник в базе~номер первого вопроса» (src/shared/miniSets.ts)
         && (request.resource.data.kind == 'collection'
-              ? exists(/databases/$(database)/documents/collections/$(request.resource.data.targetId))
+              ? request.resource.data.targetId.matches('^[^~]+(~[0-9]+)?$')
+                && exists(/databases/$(database)/documents/collections/$(request.resource.data.targetId.split('~')[0]))
               : exists(/databases/$(database)/documents/bundles/$(request.resource.data.targetId)))
         && request.resource.data.total is int && request.resource.data.total > 0 && request.resource.data.total <= 200
         && request.resource.data.correct is int && request.resource.data.correct >= 0

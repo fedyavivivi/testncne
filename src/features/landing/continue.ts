@@ -36,10 +36,10 @@ export function renderContinueBox(): void {
   }
 
   // Незаконченные сборники — самые свежие первыми, не больше трёх
-  const cols = state.collections
+  const cols = state.miniSets
     .filter((c) => !c.locked)
     .map((c) => ({ c, p: savedProgressSummary(c.id, c.questionCount ?? 0) }))
-    .filter((v): v is { c: (typeof state.collections)[number]; p: NonNullable<ReturnType<typeof savedProgressSummary>> } => Boolean(v.p))
+    .filter((v): v is { c: (typeof state.miniSets)[number]; p: NonNullable<ReturnType<typeof savedProgressSummary>> } => Boolean(v.p))
     .sort((a, b) => b.p.savedAt - a.p.savedAt)
     .slice(0, 3);
   for (const { c, p } of cols) {

@@ -2,8 +2,8 @@
 // Хранится в браузере (localStorage), отдельно для каждого аккаунта и для гостя, —
 // чтобы не тратить записи Firestore и чтобы работало и без входа (пробники).
 // Ответы привязаны к id вопроса, а не к номеру: если админ поменяет сборник, ответы не съедут.
-import { state } from './store.js';
-import { getQuestionsByCollection, getActiveTestQuestions } from '../shared/examRules.js';
+import { state, type Question } from './store.js';
+import { getActiveTestQuestions } from '../shared/examRules.js';
 
 interface SavedProgress {
   v: 1;
@@ -71,11 +71,10 @@ export function saveCollectionProgress(): void {
   }
 }
 
-/** Есть ли сохранённая попытка (вопросы сборника уже должны быть загружены). */
-export function getCollectionProgress(collectionId: string): ProgressSummary | null {
+/** Есть ли сохранённая попытка (questions — загруженные вопросы этого сборника). */
+export function getCollectionProgress(collectionId: string, questions: readonly Question[]): ProgressSummary | null {
   const p = read(collectionId);
   if (!p) return null;
-  const questions = getQuestionsByCollection(collectionId);
   const answered = questions.filter((q) => q.id in p.answers).length;
   if (answered === 0) return null;
   return { answered, total: questions.length, savedAt: p.savedAt };

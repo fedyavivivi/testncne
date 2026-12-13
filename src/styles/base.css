@@ -571,9 +571,11 @@ html.dark .btn-primary-classic { color: #0a1022; }
 .portal-main th { text-align: left; font-weight: 700; color: var(--text-muted); }
 
 /* ================= ТЕСТ ================= */
-/* Номера вопросов: на компьютере 50 номеров встают в две строки по 25 и видны сразу */
+/* Номера вопросов: в симуляторе по 25 в строке, 20 вопросов Мини-НЦНЭ - одна строка (на телефоне две по 10) */
 .test-numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 6px; max-height: 154px; overflow-y: auto; }
 @media (min-width: 1100px) { .test-numbers { grid-template-columns: repeat(25, minmax(0, 1fr)); max-height: none; } }
+#questionNumberGrid.is-short { grid-template-columns: repeat(20, minmax(0, 1fr)); max-height: none; }
+@media (max-width: 640px) { #questionNumberGrid.is-short { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; } }
 #questionNumberGrid button {
   min-width: 0;
   height: 34px;
@@ -972,18 +974,18 @@ html.dark { --low: #fb923c; }
   .pf-ledger > div:nth-child(n + 3) { border-top: 1px solid var(--panel-border); }
 }
 
-/* шкала из 50 делений: одно деление — один вопрос сборника */
+/* шкала из 20 делений: одно деление — один вопрос Мини-НЦНЭ */
 .tick-scale {
   position: relative;
   display: block;
   height: 8px;
   margin-top: 8px;
-  background: repeating-linear-gradient(90deg, var(--panel-border) 0 calc(2% - 1px), transparent calc(2% - 1px) 2%);
+  background: repeating-linear-gradient(90deg, var(--panel-border) 0 calc(5% - 1px), transparent calc(5% - 1px) 5%);
 }
 .tick-scale-fill {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(90deg, var(--accent) 0 calc(2% - 1px), transparent calc(2% - 1px) 2%);
+  background: repeating-linear-gradient(90deg, var(--accent) 0 calc(5% - 1px), transparent calc(5% - 1px) 5%);
 }
 
 .pf-status { font-size: 13px; font-weight: 600; white-space: nowrap; }

@@ -1,17 +1,18 @@
-import { state, type Collection, type ExamBundle, type Question } from '../app/store.js';
+import { state, type Collection, type ExamBundle, type MiniSet, type Question } from '../app/store.js';
 
 import { COLLECTION_SIZE, SPECIALTIES_SHARED } from './config.js';
 // Размеры и время — в src/shared/config.ts.
-export { COLLECTION_SIZE, EXAM_BUNDLE_SIZE, EXAM_BUNDLE_PARTS, EXAM_DURATION_MINUTES } from './config.js';
+export { COLLECTION_SIZE, MINI_TEST_SIZE, EXAM_BUNDLE_SIZE, EXAM_BUNDLE_PARTS, EXAM_DURATION_MINUTES } from './config.js';
 
 export function getQuestionsByCollection(id: string | null | undefined): Question[] {
   if (!id) return [];
   return state.questions.filter((q) => Array.isArray(q.collectionIds) && q.collectionIds.includes(id));
 }
 
-export function getSpecialtyCollections(specialtyId: string): Collection[] {
-  if (SPECIALTIES_SHARED) return state.collections;
-  return state.collections.filter((c) => c.specialtyId === specialtyId);
+/** Сборники Мини-НЦНЭ (по 20 вопросов) для специальности. */
+export function getSpecialtyCollections(specialtyId: string): MiniSet[] {
+  if (SPECIALTIES_SHARED) return state.miniSets;
+  return state.miniSets.filter((c) => c.specialtyId === specialtyId);
 }
 
 export function getQuestionsByBundle(bundleId: string): Question[] {
@@ -33,7 +34,7 @@ export function getQuestionsByBundle(bundleId: string): Question[] {
 function getActiveBaseQuestions(): Question[] {
   if (state.testMode === 'mistakes') return state.mistakesQuestions;
   if (state.testMode === 'exam' && state.activeExamBundleId) return getQuestionsByBundle(state.activeExamBundleId);
-  return getQuestionsByCollection(state.activeCollectionId);
+  return state.activeCollectionId ? state.miniQuestions : [];
 }
 
 /** Вопросы текущей попытки в том порядке, в каком их видит студент (state.questionOrder). */
@@ -74,7 +75,7 @@ export function shuffleQuestionOrder(): void {
   } else if (state.testMode === 'mistakes') {
     groups.push(state.mistakesQuestions);
   } else {
-    groups.push(getQuestionsByCollection(state.activeCollectionId));
+    groups.push(state.miniQuestions);
   }
   state.questionOrder = groups.flatMap((g) => shuffled(g).map((q) => q.id));
 }
