@@ -5,7 +5,7 @@
 import { state } from '../../app/store.js';
 import { navigateTo, syncUrl } from '../../app/router.js';
 import { INVITE_KEY } from '../../app/routes.js';
-import { BackendError } from '../../app/backend.js';
+import { BackendError, diagnoseAdminDenied } from '../../app/backend.js';
 import {
   fetchGroup, fetchGroupCards, createGroup, joinGroup, leaveGroup, removeMember, requestGroupPayment, publishMyCard,
   fetchRating, forgetRating, type Group, type RatedGroup, type RatingView,
@@ -102,7 +102,9 @@ async function loadRating(force = false): Promise<void> {
   } catch (e) {
     if (token !== loadToken) return;
     ui.rating = null;
-    ui.ratingError = errText(e);
+    // Админу пишем причину: обычно в Firebase опубликованы старые firestore.rules.
+    const denied = e instanceof BackendError && e.code === 'permission_denied' && state.currentUser?.role === 'admin';
+    ui.ratingError = denied ? await diagnoseAdminDenied() : errText(e);
   }
   drawGroup();
 }
@@ -239,6 +241,7 @@ function myPlace(view: RatingView, hasGroup: boolean): string {
   if (!hasGroup) {
     return `<p>${escapeHtml(x('grAllNoGroup'))}</p><button type="button" data-action="group-tab" data-tab="mine" class="btn-primary-classic">${escapeHtml(x('grCreateBtn'))}</button>`;
   }
+  if (view.mineHidden) return `<p>${escapeHtml(x('grAllHidden'))}</p>`;
   const m = view.mine;
   if (!m) return `<p>${escapeHtml(x('grAllZero'))}</p><a href="/collections/" data-navigate="collections" class="btn-primary-classic">${escapeHtml(x('grSolve'))}</a>`;
   const above = view.top.filter((r) => r.rank > m.rank).pop();

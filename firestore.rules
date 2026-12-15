@@ -404,10 +404,22 @@ service cloud.firestore {
           && d.rank is int && d.rank == week() * 10000000 + perMember(d.points, d.members)
           && (d.pct == null || (d.pct is int && d.pct >= 0 && d.pct <= 100));
       }
+      // Админ скрывает группу (rank = 0, в сортировку не попадает) или возвращает её на место по тем же очкам.
+      // Остальные поля он не трогает. Скрытую строку участники менять не могут, иначе вернули бы группу сами.
+      function validHide(d, old) {
+        return d.diff(old).affectedKeys().hasOnly(['hidden', 'rank'])
+          && (('hidden' in d && d.hidden == true && d.rank == 0)
+            || (!('hidden' in d) && d.rank == d.week * 10000000 + perMember(d.points, d.members)));
+      }
       allow read: if activeSession();
-      allow create, update: if activeSession()
+      allow create: if activeSession()
         && request.auth.uid in group().memberIds
         && validRow(request.resource.data);
+      allow update: if (isAdmin() && validHide(request.resource.data, resource.data))
+        || (activeSession()
+          && !('hidden' in resource.data)
+          && request.auth.uid in group().memberIds
+          && validRow(request.resource.data));
       allow delete: if isAdmin();
     }
 

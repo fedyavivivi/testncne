@@ -106,10 +106,16 @@ export interface GroupRating {
   pct: number | null;
   /** Неделя и очки на человека одним числом: рейтинг - это сортировка по одному полю, без составного индекса. */
   rank: number;
+  /** Админ скрыл группу из рейтинга: rank = 0, участники строку менять не могут. */
+  hidden?: true;
 }
 
 /** Больше любых возможных очков на человека (20 000 очков × 10). То же число - в firestore.rules. */
 const RANK_WEEK = 10_000_000;
+
+/** Поле rank по очкам и числу участников. Так же считают правила. */
+export const rankOf = (r: Pick<GroupRating, 'week' | 'points' | 'members'>): number =>
+  r.week * RANK_WEEK + Math.floor((r.points * 10) / Math.max(r.members, GROUP_MIN));
 
 /**
  * Итог группы за неделю. Место - по очкам на человека, иначе группа из десяти всегда обгоняла бы группу из пяти.
@@ -124,7 +130,7 @@ export function buildRating(name: string, cards: Record<string, MemberCard>, now
   return {
     name, week, points, members: all.length,
     pct: pcts.length ? Math.round(pcts.reduce((s, p) => s + p, 0) / pcts.length) : null,
-    rank: week * RANK_WEEK + Math.floor((points * 10) / Math.max(all.length, GROUP_MIN)),
+    rank: rankOf({ week, points, members: all.length }),
   };
 }
 

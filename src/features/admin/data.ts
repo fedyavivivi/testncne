@@ -7,6 +7,7 @@ import {
 import { fb, toBackendError, toServerUser, isBootstrapAdmin, BackendError, diagnoseAdminDenied } from '../../app/backend.js';
 import { groupFromDoc, type Group } from '../../app/groups.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
+import { rankOf, weekRankFloor, type GroupRating } from '../../shared/groups.js';
 
 // Как было на сервере: только картинка в base64 (png/jpeg/gif/webp) или https-ссылка. SVG нельзя — в нём бывает код.
 // Только загруженный файл: внешняя ссылка = трекер (IP смотрящих уходит на чужой сервер).
@@ -274,6 +275,35 @@ export async function rejectPaymentRequest(userId: string, admin: { id: string }
   return guard(async () => {
     const b = writeBatch(db());
     b.update(doc(db(), 'paymentRequests', userId), { status: 'rejected', resolvedAt: serverTimestamp(), resolvedBy: admin.id });
+    await b.commit();
+  });
+}
+
+// ---------- рейтинг групп ----------
+export interface AdmRatedGroup extends GroupRating { id: string }
+const RATING_LIMIT = 50;
+
+/** Группы недели по местам и все скрытые. Скрытые ищем отдельно: у них rank = 0. */
+export async function listRatedGroups(): Promise<{ shown: AdmRatedGroup[]; hidden: AdmRatedGroup[] }> {
+  return guard(async () => {
+    const table = collection(db(), 'groupRating');
+    const [shown, hidden] = await Promise.all([
+      getDocs(query(table, where('rank', '>', weekRankFloor()), orderBy('rank', 'desc'), limit(RATING_LIMIT))),
+      getDocs(query(table, where('hidden', '==', true), limit(200))),
+    ]);
+    const rows = (s: typeof shown) => s.docs.map((d) => ({ ...(d.data() as GroupRating), id: d.id }));
+    return { shown: rows(shown), hidden: rows(hidden) };
+  });
+}
+
+/** Скрыть группу из общего рейтинга или вернуть. Вернуть обратно сама группа не может: не дают правила. */
+export async function setGroupHidden(groupId: string, hide: boolean): Promise<void> {
+  return guard(async () => {
+    const ref = doc(db(), 'groupRating', groupId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new BackendError('not_found', 'Группы уже нет в рейтинге');
+    const b = writeBatch(db());
+    b.update(ref, hide ? { hidden: true, rank: 0 } : { hidden: deleteField(), rank: rankOf(snap.data() as GroupRating) });
     await b.commit();
   });
 }

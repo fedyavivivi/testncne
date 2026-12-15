@@ -200,6 +200,8 @@ export interface RatingView {
   top: RatedGroup[];
   /** Своя группа. null - нет группы или она ещё не набрала очков на этой неделе. */
   mine: RatedGroup | null;
+  /** Админ скрыл свою группу из рейтинга. */
+  mineHidden: boolean;
 }
 
 /**
@@ -215,6 +217,7 @@ function syncRating(id: string): Promise<GroupRating> {
       Object.fromEntries(Object.entries(members).map(([uid, d]) => [uid, cardFromDoc(d)])),
     );
     const prev = old.data();
+    if (prev?.hidden) return { ...next, rank: 0, hidden: true };
     const same = prev && (Object.keys(next) as (keyof GroupRating)[]).every((k) => prev[k] === next[k]);
     if (!same && (prev || next.points > 0)) tx.set(ratingRef(id), next);
     return next;
@@ -240,7 +243,7 @@ export function fetchRating(force = false): Promise<RatingView> {
       const above = await getCountFromServer(query(table, where('rank', '>', own.rank)));
       mine = { ...own, id: gid, place: above.data().count + 1 };
     }
-    ratingCache = { key, at: Date.now(), view: { top, mine } };
+    ratingCache = { key, at: Date.now(), view: { top, mine, mineHidden: Boolean(own?.hidden) } };
     return ratingCache.view;
   });
 }

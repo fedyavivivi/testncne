@@ -753,6 +753,19 @@ describe('группы', () => {
     const top = (db: Firestore) => getDocs(query(collection(db, 'groupRating'), where('rank', '>', week * 10_000_000), orderBy('rank', 'desc'), limit(10)));
     await assertSucceeds(top(as(VIP)));
     await assertFails(top(guest()));
+    // скрытие: только админ, только hidden и rank; участник вернуть группу не может
+    const hide = { hidden: true, rank: 0 };
+    const rank = week * 10_000_000 + 180;
+    await assertFails(updateDoc(rdoc(STUDENT), hide));
+    await assertFails(updateDoc(rdoc(ADMIN), { hidden: true }));
+    await assertFails(updateDoc(rdoc(ADMIN), { ...hide, name: 'x' }));
+    await assertSucceeds(updateDoc(rdoc(ADMIN), hide));
+    await assertFails(setDoc(rdoc(STUDENT), row()));
+    await assertFails(updateDoc(rdoc(STUDENT), { hidden: deleteField(), rank }));
+    await assertFails(updateDoc(rdoc(VIP), { hidden: deleteField(), rank }));
+    await assertFails(updateDoc(rdoc(ADMIN), { hidden: deleteField(), rank: rank + 1 }));
+    await assertSucceeds(updateDoc(rdoc(ADMIN), { hidden: deleteField(), rank }));
+    await assertSucceeds(setDoc(rdoc(STUDENT), row()));
     await assertFails(deleteDoc(rdoc(STUDENT)));
     await assertSucceeds(deleteDoc(rdoc(ADMIN)));
 

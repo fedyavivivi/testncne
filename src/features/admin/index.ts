@@ -7,9 +7,10 @@ import { escapeHtml } from '../../shared/utils/escape.js';
 import { parseCsvText, CSV_TEMPLATE } from '../../shared/csv/parser.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS, MINI_TEST_SIZE } from '../../shared/config.js';
 import * as data from './data.js';
+import { perMember } from '../../shared/groups.js';
 import type { AdmUser, AdmCollection, AdmBundle, AdmQuestion, L, Tr } from './data.js';
 
-type Tab = 'users' | 'collections' | 'bundles' | 'reports' | 'payment' | 'password';
+type Tab = 'users' | 'collections' | 'bundles' | 'reports' | 'payment' | 'rating' | 'password';
 /** id редактируемого вопроса; NEW_Q — форма нового вопроса. */
 const NEW_Q = '__new__';
 
@@ -32,6 +33,7 @@ const ui = {
   groupRequests: [] as Awaited<ReturnType<typeof data.listPendingGroups>>,
   paymentError: '',
   reports: [] as data.AdmReport[],
+  rating: null as Awaited<ReturnType<typeof data.listRatedGroups>> | null,
 };
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -61,6 +63,7 @@ async function load(what: Tab | 'stats' | 'questions'): Promise<void> {
       ui.paymentError = e instanceof Error ? e.message : String(e);
     }
   }
+  if (what === 'rating') ui.rating = await data.listRatedGroups();
   if (what === 'users') ui.users = await data.listUsers(ui.userQuery);
   if (what === 'questions' && ui.openCollectionId) {
     ui.questions = await data.listQuestions(ui.openCollectionId);
@@ -120,7 +123,7 @@ function render(): void {
   const el = root();
   if (!el) return;
   const s = ui.stats;
-  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['reports', ui.reports.length ? `Жалобы · ${ui.reports.length}` : 'Жалобы'], ['payment', ui.paymentRequests.length + ui.groupRequests.length ? `Оплата · заявки: ${ui.paymentRequests.length + ui.groupRequests.length}` : 'Оплата'], ['password', 'Мой пароль']];
+  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['reports', ui.reports.length ? `Жалобы · ${ui.reports.length}` : 'Жалобы'], ['payment', ui.paymentRequests.length + ui.groupRequests.length ? `Оплата · заявки: ${ui.paymentRequests.length + ui.groupRequests.length}` : 'Оплата'], ['rating', 'Рейтинг групп'], ['password', 'Мой пароль']];
   el.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--sub-border)] pb-2">
       <h1 class="font-bold text-base text-[color:var(--text-primary)]">Админ-панель</h1>
@@ -134,7 +137,7 @@ function render(): void {
       ${tabs.map(([id, label]) => `<button type="button" class="classic-tab ${ui.tab === id ? 'active' : ''}" data-adm="tab" data-tab="${id}">${label}</button>`).join('')}
     </div>
     ${ui.message ? `<div id="adminMessage" class="p-2.5 border text-xs ${ui.message.kind === 'ok' ? 'border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200' : 'border-red-600 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200'}">${escapeHtml(ui.message.text)}</div>` : ''}
-    ${ui.tab === 'users' ? renderUsers() : ui.tab === 'collections' ? (ui.openCollectionId ? renderQuestions() : renderCollections()) : ui.tab === 'bundles' ? renderBundles() : ui.tab === 'reports' ? renderReports() : ui.tab === 'payment' ? renderPayment() : renderPassword()}
+    ${ui.tab === 'users' ? renderUsers() : ui.tab === 'collections' ? (ui.openCollectionId ? renderQuestions() : renderCollections()) : ui.tab === 'bundles' ? renderBundles() : ui.tab === 'reports' ? renderReports() : ui.tab === 'payment' ? renderPayment() : ui.tab === 'rating' ? renderRating() : renderPassword()}
   `;
 }
 
@@ -424,6 +427,27 @@ function renderGroupRequests(): string {
   </div>`;
 }
 
+/** Рейтинг групп: убрать из общего списка группу с плохим названием или накрученными очками. */
+function renderRating(): string {
+  const r = ui.rating;
+  const row = (g: data.AdmRatedGroup, place: number | null) => `<div class="flex items-center justify-between gap-2 py-2 border-t border-[color:var(--sub-border)] first:border-t-0">
+      <div class="min-w-0">
+        <div class="font-bold text-[13px] break-words">${place === null ? '' : `${place}. `}${escapeHtml(g.name)}</div>
+        <div class="text-[11.5px] text-[color:var(--text-muted)]">${g.members} чел.${place === null ? '' : ` · ${perMember(g).toLocaleString('ru-RU')} на человека · всего ${g.points}`}</div>
+      </div>
+      <div class="shrink-0">${place === null ? btn('Вернуть', 'rating-show', { group: g.id, name: g.name }) : btn('Скрыть', 'rating-hide', { group: g.id, name: g.name }, 'danger')}</div>
+    </div>`;
+  const empty = (text: string) => `<div class="text-xs text-[color:var(--text-muted)] py-2">${text}</div>`;
+  return `<div class="space-y-4">
+    <div class="classic-box max-w-2xl space-y-2">
+      <div class="font-bold text-xs">Группы этой недели</div>
+      <p class="text-[12.5px] text-[color:var(--text-muted)]">Название группы видят все, кто вошёл на сайт. «Скрыть» убирает группу из общего рейтинга, пока вы её не вернёте. Таблица внутри группы и подписка не меняются. Участники увидят, что группу скрыл администратор.</p>
+      ${!r ? empty('Загрузка...') : r.shown.map((g) => row(g, 1 + r.shown.filter((o) => o.rank > g.rank).length)).join('') || empty('На этой неделе очков ещё нет ни у одной группы')}
+    </div>
+    ${r?.hidden.length ? `<div class="classic-box max-w-2xl space-y-2"><div class="font-bold text-xs">Скрытые (${r.hidden.length})</div>${r.hidden.map((g) => row(g, null)).join('')}</div>` : ''}
+  </div>`;
+}
+
 function renderPayment(): string {
   return `<div class="space-y-4">${renderPaymentRequests()}${renderGroupRequests()}</div>`;
 }
@@ -636,6 +660,11 @@ async function onClick(b: HTMLElement): Promise<void> {
     case 'group-reject':
       if (!window.confirm(`Отклонить заявку группы «${d.name}»? Старший увидит, что перевод не найден.`)) return;
       return run(() => data.rejectGroupPayment(String(d.group), me()), ['payment', 'stats'], 'Заявка отклонена');
+    case 'rating-hide':
+      if (!window.confirm(`Скрыть группу «${d.name}» из общего рейтинга?`)) return;
+      return run(() => data.setGroupHidden(String(d.group), true), ['rating'], `Группа «${d.name}» скрыта из рейтинга`);
+    case 'rating-show':
+      return run(() => data.setGroupHidden(String(d.group), false), ['rating'], `Группа «${d.name}» снова в рейтинге`);
     case 'vip-add':
       return run(() => data.setVip(user, 'add', Number(d.days), me()), ['users', 'stats'], `VIP продлён на ${d.days} дн.`);
     case 'vip-exam': {
