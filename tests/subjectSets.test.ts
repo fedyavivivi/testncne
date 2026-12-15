@@ -3,12 +3,12 @@ import { describe, it, expect } from 'vitest';
 import type { Collection, MiniSet } from '../src/app/store.js';
 import { SUBJECTS } from '../src/shared/subjects.js';
 import { baseCollectionId, buildMiniSets } from '../src/shared/miniSets.js';
-import { ALL_TOPICS, buildMixedSets, buildSubjectSets, customTargetId, cut, isCustomTarget, pickPlaces, spread, TRIAL, trialSets } from '../src/shared/subjectSets.js';
+import { ALL_TOPICS, anchorOf, buildMixedSets, buildSubjectSets, customTargetId, cut, isCustomTarget, pickPlaces, spread, TRIAL, trialSets } from '../src/shared/subjectSets.js';
 
 const col = (subject: string, questionCount: number, extra: Partial<Collection> = {}): Collection => ({
   id: `subj-${subject}`, subject, questionCount, specialtyId: 's', language: 'kk+ru', title: { ru: subject }, isFree: false, locked: true, ...extra,
 });
-const free = col('internal-propedeutics', 20, { id: 'free', isFree: true, locked: false });
+const free = col('internal-propedeutics', 20, { id: 'subj-internal-propedeutics-free' });
 const cols = [free, col('internal-propedeutics', 197), col('pharmacology', 157), col('genetics', 130), col('evidence', 3), col('pediatrics', 247), { ...col('', 50), id: 'old' }];
 const places = (sets: MiniSet[]) => sets.flatMap((s) => s.parts.flatMap((p) => Array.from({ length: p.count }, (_, i) => `${p.colId}/${p.from + i}`)));
 
@@ -39,9 +39,9 @@ describe('деление предмета', () => {
     expect(list.some((p) => p.startsWith('old/'))).toBe(false);
   });
 
-  it('нумерация сквозная: бесплатный сборник первый, платные продолжают', () => {
+  it('нумерация сквозная, все сборники предмета по подписке', () => {
     const own = buildSubjectSets(cols).filter((s) => s.subject === 'internal-propedeutics');
-    expect(own.slice(0, 2).map((s) => [(s.title as { ru: string }).ru, s.isFree, s.locked])).toEqual([['Пропедевтика 1', true, false], ['Пропедевтика 2', false, true]]);
+    expect(own.slice(0, 2).map((s) => [(s.title as { ru: string }).ru, s.isFree, s.locked])).toEqual([['Пропедевтика 1', false, true], ['Пропедевтика 2', false, true]]);
   });
 
   it('id подходит правилам Firestore и не повторяется', () => {
@@ -58,16 +58,20 @@ describe('деление предмета', () => {
 
 describe('«Все темы»', () => {
   const sets = buildMixedSets(cols);
-  it('все вопросы по разу, без педиатрии (она повторяет другие предметы)', () => {
+  it('все вопросы всех предметов по разу, педиатрия тоже', () => {
     const list = places(sets);
-    expect(list.length).toBe(20 + 197 + 157 + 130 + 3);
+    expect(list.length).toBe(20 + 197 + 157 + 130 + 3 + 247);
     expect(new Set(list).size).toBe(list.length);
-    expect(list.some((p) => p.startsWith('subj-pediatrics'))).toBe(false);
+    expect(list.some((p) => p.startsWith('subj-pediatrics'))).toBe(true);
   });
   it('в сборнике 20 вопросов из разных предметов, доступ платный', () => {
     expect(sets.slice(0, -1).every((s) => s.questionCount === 20 && s.subject === ALL_TOPICS)).toBe(true);
     expect(sets.slice(0, -1).every((s) => new Set(s.parts.map((p) => p.colId)).size > 1)).toBe(true);
     expect(sets.every((s) => !s.isFree && s.locked)).toBe(true);
+  });
+  it('id держатся за основной сборник, а не за «…-free»: старые результаты не теряются', () => {
+    expect(sets[0]!.id).toBe('subj-internal-propedeutics~100001');
+    expect(anchorOf(cols)!.id).toBe('subj-internal-propedeutics');
   });
   it('скрытый предмет студентам не подмешивается', () => {
     const hidden = cols.map((c) => (c.subject === 'genetics' ? { ...c, hidden: true } : c));
@@ -110,7 +114,7 @@ describe('свой тест', () => {
         expect(pos.every((p) => p >= 1 && p <= max)).toBe(true);
         expect(pos.length).toBeLessThanOrEqual(30); // предел запроса in
       }
-      expect(got.every(([c]) => ['free', 'subj-internal-propedeutics', 'subj-genetics'].includes(c))).toBe(true);
+      expect(got.every(([c]) => ['subj-internal-propedeutics-free', 'subj-internal-propedeutics', 'subj-genetics'].includes(c))).toBe(true);
     }
   });
   it('не берёт места, которые уже взяты', () => {

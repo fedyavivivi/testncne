@@ -176,12 +176,14 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
 
+      // Предметы Мини-НЦНЭ (subject) всегда по подписке, даже с isFree: бесплатны только пробники.
       // Вопросы: бесплатный сборник (или из бесплатного симулятора) — всем, платный — VIP и преподавателю, которому его открыли.
       // Сборник, скрытый админом (hidden == true), — только админам.
       match /questions/{qid} {
         allow read: if isAdmin() || (
           get(/databases/$(database)/documents/collections/$(colId)).data.get('hidden', false) != true
-          && (get(/databases/$(database)/documents/collections/$(colId)).data.isFree == true
+          && ((get(/databases/$(database)/documents/collections/$(colId)).data.isFree == true
+              && get(/databases/$(database)/documents/collections/$(colId)).data.get('subject', '') == '')
             || get(/databases/$(database)/documents/collections/$(colId)).data.get('inFreeBundle', false) == true
             || isVip() || teaches(colId))
         );

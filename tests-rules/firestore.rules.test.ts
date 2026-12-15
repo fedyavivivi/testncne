@@ -76,6 +76,7 @@ async function seed(): Promise<void> {
       paid: { isFree: false },
       bundled: { isFree: false, inFreeBundle: true },
       hiddenFree: { isFree: true, hidden: true },
+      subjectFree: { isFree: true, subject: 'internal-propedeutics' },
     };
     for (const [id, data] of Object.entries(cols)) {
       await setDoc(doc(db, 'collections', id), { title: { ru: id }, questionCount: 1, ...data });
@@ -120,6 +121,12 @@ describe('гость (без входа)', () => {
   it('читает вопросы бесплатного сборника и сборника из бесплатного симулятора', async () => {
     await assertSucceeds(getDoc(question(guest(), 'free')));
     await assertSucceeds(getDoc(question(guest(), 'bundled')));
+  });
+
+  it('предмет по подписке, даже если в базе отмечен бесплатным', async () => {
+    await assertFails(getDoc(question(guest(), 'subjectFree')));
+    await assertFails(getDoc(question(as(STUDENT), 'subjectFree')));
+    await assertSucceeds(getDoc(question(as(VIP), 'subjectFree')));
   });
 
   it('не читает вопросы платного и скрытого сборника', async () => {

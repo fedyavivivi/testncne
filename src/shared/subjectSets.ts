@@ -22,6 +22,12 @@ const MIXED_CHUNK = 4;
 
 const MIXED_TITLE = { ru: 'Все темы', kk: 'Барлық тақырып', en: 'All topics' };
 
+/**
+ * Сборник, за который держим id «Всех тем» и своего теста. Бесплатную когда-то часть предмета («…-free») не берём:
+ * иначе id изменятся и старые результаты потеряются.
+ */
+export const anchorOf = (cols: readonly Collection[]): Collection | undefined => cols.find((c) => !c.id.endsWith('-free')) ?? cols[0];
+
 export const customTargetId = (colId: string): string => `${colId}~${CUSTOM_MARK}`;
 export const isCustomTarget = (targetId: string): boolean => targetId.endsWith(`~${CUSTOM_MARK}`);
 
@@ -87,7 +93,7 @@ export const givenSets = (collections: readonly Collection[]): MiniSet[] =>
 
 /** «Все темы»: каждый сборник из кусков разных предметов. Состав одинаков у всех, пока в предметах те же вопросы. */
 export function buildMixedSets(collections: readonly Collection[], size = MINI_TEST_SIZE): MiniSet[] {
-  const cols = withQuestions(collections).filter((c) => !c.hidden && subjectByKey(c.subject)!.mixed);
+  const cols = withQuestions(collections).filter((c) => !c.hidden);
   const order = new Map(SUBJECTS.map((x, i) => [x.key, i]));
   // Кусок получает место от 0 до 1 внутри предмета: большие предметы встречаются чаще, малые - равномерно
   const chunks = SUBJECTS.flatMap((subj) => {
@@ -120,8 +126,8 @@ export function buildMixedSets(collections: readonly Collection[], size = MINI_T
     if (sets.length && size - room < MIN_TAIL) sets[sets.length - 1]!.push(...cur);
     else sets.push(cur);
   }
-  // id держим за один и тот же платный сборник: результаты не теряются, если порядок кусков изменится
-  const anchor = cols.find((c) => !c.isFree) ?? cols[0];
+  // результаты не теряются, если порядок кусков изменится
+  const anchor = anchorOf(cols);
   return sets.map((parts, i): MiniSet => {
     const from = parts.map((p) => cols.find((c) => c.id === p.colId)!);
     return {

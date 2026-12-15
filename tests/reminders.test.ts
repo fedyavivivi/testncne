@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { IDLE_DAYS, isDue, nextCount, pushTarget, textFor, wantsEmail } from '../reminders/logic.mjs';
-import { TEXTS } from '../reminders/texts.mjs';
+import { MAIL, TEXTS } from '../reminders/texts.mjs';
+import { UI_EXTRA } from '../src/shared/i18n/translations.js';
 import { IDLE_DAYS as ADMIN_IDLE_DAYS } from '../src/shared/adminUsers.js';
 
 const DAY = 86_400_000;
@@ -37,6 +38,12 @@ describe('напоминания', () => {
     for (const list of Object.values(TEXTS)) {
       expect(list).toHaveLength(TEXTS.ru.length);
       expect(JSON.stringify(list)).not.toMatch(/[—–]/);
+    }
+  });
+  it('письмо называет раздел сайта так же, как он называется в меню', () => {
+    for (const loc of ['ru', 'kk', 'en'] as const) {
+      expect(MAIL[loc].why).toContain(`${UI_EXTRA[loc].profileNav} →`);
+      expect(MAIL[loc].why).toContain(UI_EXTRA[loc].remTitle);
     }
   });
   it('уведомления - только на адреса служб браузеров', () => {

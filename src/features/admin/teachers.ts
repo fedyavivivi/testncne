@@ -56,7 +56,7 @@ function picker(cols: readonly AdmCollection[], have: readonly string[]): string
   return `<fieldset class="adm-picker">
       <legend>Что открыть <span data-picked>${countLabel(picked)}</span></legend>
       ${subjects.length ? `<div class="adm-picks">${subjects.map(row).join('')}</div>` : ''}
-      ${others.length ? `<details ${!subjects.length || others.some(on) ? 'open' : ''}><summary>Отдельные сборники: ${others.length}</summary><div class="adm-picks">${others.map(row).join('')}</div></details>` : ''}
+      ${others.length ? `<details ${!subjects.length || others.some(on) ? 'open' : ''}><summary>Части симуляторов: ${others.length}</summary><div class="adm-picks">${others.map(row).join('')}</div></details>` : ''}
       ${subjects.length || others.length ? '' : '<p class="adm-hint">В базе пока нет сборников.</p>'}
     </fieldset>`;
 }

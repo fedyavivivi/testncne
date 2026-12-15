@@ -6,7 +6,7 @@ import { mistakesButton } from '../mistakes/index.js';
 import { clearExamProgress } from '../../app/progress.js';
 import { navigateTo, stopExamTimer } from '../../app/router.js';
 import { currentAttemptKey, testHome } from '../../app/routes.js';
-import { customTargetId, hasSubject } from '../../shared/subjectSets.js';
+import { anchorOf, customTargetId, hasSubject } from '../../shared/subjectSets.js';
 import { applyLocale } from '../../components/layout/shell.js';
 import { t, tf, x, qt } from '../../shared/i18n/index.js';
 import { escapeHtml, escapeAttr } from '../../shared/utils/escape.js';
@@ -99,7 +99,7 @@ export function renderResultScreen(): void {
     if (isMistakes) saveMistakesOutcome(outcome);
     else if (isCustom) {
       // Один id на все свои тесты: в рейтинг группы за неделю идёт только первый, иначе очки можно набивать короткими тестами
-      const base = state.collections.find((c) => hasSubject(c) && !c.isFree) ?? state.collections.find(hasSubject);
+      const base = anchorOf(state.collections.filter(hasSubject));
       if (base) saveAttempt('collection', customTargetId(base.id), correctCount, total, outcome);
     } else saveAttempt(isExam ? 'exam' : 'collection', (isExam ? state.activeExamBundleId : state.activeCollectionId) || '', correctCount, total, outcome);
   }

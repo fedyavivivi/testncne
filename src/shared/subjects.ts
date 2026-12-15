@@ -8,15 +8,12 @@ export interface Subject {
   key: string;
   name: Names;
   short: Names;
-  /** false - вопросы предмета повторяют другие предметы, во «Все темы» их не берём (иначе попадутся дважды). */
-  mixed: boolean;
 }
 
-const s = (key: string, name: [string, string, string], short: [string, string, string] = name, mixed = true): Subject => ({
+const s = (key: string, name: [string, string, string], short: [string, string, string] = name): Subject => ({
   key,
   name: { ru: name[0], kk: name[1], en: name[2] },
   short: { ru: short[0], kk: short[1], en: short[2] },
-  mixed,
 });
 
 export const SUBJECTS: readonly Subject[] = [
@@ -36,7 +33,7 @@ export const SUBJECTS: readonly Subject[] = [
   s('communication', ['Коммуникативные навыки', 'Коммуникативтік дағдылар', 'Communication skills'], ['Коммуникация', 'Коммуникация', 'Communication']),
   s('mental-health', ['Психическое здоровье', 'Психикалық денсаулық', 'Mental health']),
   s('evidence', ['Доказательная медицина', 'Дәлелді медицина', 'Evidence-based medicine']),
-  s('pediatrics', ['Педиатрия', 'Педиатрия', 'Paediatrics'], undefined, false),
+  s('pediatrics', ['Педиатрия', 'Педиатрия', 'Paediatrics']),
 ];
 
 const BY_KEY = new Map(SUBJECTS.map((x) => [x.key, x]));

@@ -501,14 +501,16 @@ export async function fetchCatalog(vip: boolean, admin = false, teacherCols: rea
       .filter((c) => admin || c.hidden !== true)
       .sort(byOrder);
     const counts = Object.fromEntries(cols.map((c) => [c.id, Number(c.questionCount) || 0]));
+    // Предметы всегда по подписке, даже с отметкой isFree в базе: бесплатны только пробники. То же в firestore.rules
+    const isFree = (c: DocumentData): boolean => Boolean(c.isFree) && !c.subject;
     const collections = cols.map((c: DocumentData) => ({
       id: c.id,
       specialtyId: 'spec-general',
       language: c.language || 'kk+ru',
       title: c.title || { ru: '', kk: '', en: '' },
-      isFree: Boolean(c.isFree),
+      isFree: isFree(c),
       questionCount: counts[c.id],
-      locked: !c.isFree && !c.inFreeBundle && !vip && !teacherCols.includes(c.id),
+      locked: !isFree(c) && !c.inFreeBundle && !vip && !teacherCols.includes(c.id),
       hidden: c.hidden === true,
       subject: String(c.subject || ''),
       hiddenSets: Array.isArray(c.hiddenSets) ? c.hiddenSets.map(Number) : [],

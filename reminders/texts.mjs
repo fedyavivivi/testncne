@@ -28,6 +28,6 @@ export const TEXTS = {
 
 export const MAIL = {
   ru: { hello: 'Здравствуйте', button: 'Открыть тесты', why: 'Вы получили это письмо, потому что у вас есть подписка на Protocol75. Отключить напоминания: Прогресс → «Напоминания».' },
-  kk: { hello: 'Сәлеметсіз бе', button: 'Тесттерді ашу', why: 'Бұл хат сізге Protocol75 жазылымыңыз болғандықтан келді. Еске салуды өшіру: Прогресс → «Еске салу».' },
+  kk: { hello: 'Сәлеметсіз бе', button: 'Тесттерді ашу', why: 'Бұл хат сізге Protocol75 жазылымыңыз болғандықтан келді. Еске салуды өшіру: Үлгерім → «Еске салу».' },
   en: { hello: 'Hello', button: 'Open the tests', why: 'You received this email because you have a Protocol75 subscription. To turn reminders off: Progress → "Reminders".' },
 };

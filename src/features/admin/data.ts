@@ -7,6 +7,7 @@ import {
 import { createAccountFor, fb, toBackendError, toServerUser, isBootstrapAdmin, BackendError, diagnoseAdminDenied } from '../../app/backend.js';
 import { groupFromDoc, type Group } from '../../app/groups.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
+import { cut } from '../../shared/subjectSets.js';
 import { BOOTSTRAP_ADMINS } from '../../firebase.config.js';
 import { subjectByKey } from '../../shared/subjects.js';
 import { LOGIN_RE, TEACHER_COLS_MAX, teacherEmail } from '../../shared/teachers.js';
@@ -137,10 +138,14 @@ export async function loadStats(cols: AdmCollection[]): Promise<Record<string, n
       n(query(users, where('lastActiveAt', '>', now - 7 * DAY))),
       n(collection(db(), 'attempts')),
     ]);
+    // Предметы - весь банк без копий: пробники и симуляторы повторяют те же вопросы
+    const subjects = cols.filter((c) => c.subject);
+    const bank = subjects.length ? subjects : cols;
+    const sets = subjects.length ? cols.filter((c) => c.subject || c.isFree) : cols;
     return {
       users: all, vip, newWeek, activeWeek, attempts,
-      questions: cols.reduce((s, c) => s + c.questionCount, 0),
-      collections: cols.length,
+      questions: bank.reduce((s, c) => s + c.questionCount, 0),
+      collections: sets.reduce((s, c) => s + cut(c.questionCount).length, 0),
       needsReview: cols.reduce((s, c) => s + c.needsReview, 0),
     };
   });
@@ -506,7 +511,7 @@ export async function listCollectionsAndBundles(): Promise<{ collections: AdmCol
       .map((c) => ({
         id: String(c.id),
         title: { ru: c.title?.ru || '', kk: c.title?.kk || '', en: c.title?.en || '' },
-        isFree: Boolean(c.isFree),
+        isFree: Boolean(c.isFree) && !c.subject,
         questionCount: Number(c.questionCount) || 0,
         usedInBundles: used[c.id] || [],
         needsReview: Number(c.needsReview) || 0,
@@ -662,6 +667,32 @@ export async function addQuestions(colId: string, raw: QuestionInput[]): Promise
     b.update(colRef, { questionCount: have + cleaned.length, needsReview: increment(cleaned.filter((q) => q.needsReview).length) });
     await b.commit();
     return cleaned.length;
+  });
+}
+
+/** Дополнение к готовым сборникам (src/data/seed/append-*.json): вопросы встают в конец, старые не меняются. */
+export interface AppendFile {
+  format: 'protocol75-append';
+  add: Record<string, QuestionInput[]>;
+}
+
+/** Вопросы, которые в сборнике уже есть (тот же русский текст), пропускает: после обрыва файл можно выбрать ещё раз. */
+export async function appendFile(file: AppendFile): Promise<{ collections: number; questions: number }> {
+  return guard(async () => {
+    const entries = Object.entries(file.add || {});
+    if (!entries.length) throw new BackendError('bad_file', 'В файле нет вопросов');
+    const todo: [string, QuestionInput[]][] = [];
+    // весь файл проверяем до первой записи
+    for (const [colId, list] of entries) {
+      if (!(await getDoc(doc(db(), 'collections', colId))).exists()) throw new BackendError('not_found', `Нет сборника ${colId}`);
+      const snap = await getDocs(collection(db(), 'collections', colId, 'questions'));
+      const have = new Set(snap.docs.map((d) => d.data().translations?.ru?.text));
+      const fresh = list.filter((q) => !have.has(cleanQuestion(q).translations.ru?.text));
+      if (fresh.length) todo.push([colId, fresh]);
+    }
+    let questions = 0;
+    for (const [colId, list] of todo) questions += await addQuestions(colId, list);
+    return { collections: todo.length, questions };
   });
 }
 
@@ -865,7 +896,7 @@ export async function importCollectionsFile(file: CollectionsFile): Promise<{ co
 export interface SubjectsFile {
   format: 'protocol75-subjects';
   importId: string;
-  /** subject - ключ из src/shared/subjects.ts. isFree - бесплатная часть предмета, отдельным сборником. */
+  /** subject - ключ из src/shared/subjects.ts. isFree - отдельная часть предмета («…-free»), сейчас тоже по подписке. */
   subjects: { subject: string; isFree?: boolean; questions: QuestionInput[] }[];
 }
 
@@ -907,7 +938,7 @@ export async function importSubjectsFile(file: SubjectsFile, onProgress: (done: 
       position += 1;
       const b = writeBatch(db());
       b.set(ref, {
-        subject: s.subj.key, title: s.subj.name, language: 'kk+ru', isFree: s.isFree, inFreeBundle: false, position, createdAt: now,
+        subject: s.subj.key, title: s.subj.name, language: 'kk+ru', isFree: false, inFreeBundle: false, position, createdAt: now,
         questionCount: rows.length, needsReview: s.questions.filter((q) => q.needsReview).length, importId: file.importId,
       });
       await b.commit();
@@ -915,5 +946,131 @@ export async function importSubjectsFile(file: SubjectsFile, onProgress: (done: 
       onProgress(done, total);
     }
     return { collections: todo.length, questions: total };
+  });
+}
+
+/** Полная замена банка (src/data/seed/bank-*.json, в сборку сайта не входит): предметы, пробник и симуляторы из одного файла. */
+export interface BankFile {
+  format: 'protocol75-bank';
+  importId: string;
+  trial: QuestionInput[];
+  /** importId у предмета - своя метка: так в уже загруженном банке меняются только отдельные предметы. */
+  subjects: { subject: string; importId?: string; questions: QuestionInput[] }[];
+  /** В каждом EXAM_BUNDLE_PARTS * COLLECTION_SIZE вопросов. */
+  exams: { title: string; questions: QuestionInput[] }[];
+}
+
+interface BankCol { id: string; importId?: string; head: DocumentData; questions: ReturnType<typeof cleanQuestion>[] }
+
+/** Какие сборники и симуляторы будут в базе после замены. Ошибка в файле находится здесь, до любой записи. */
+function planBank(file: BankFile): { cols: BankCol[]; bundles: { id: string; data: DocumentData }[] } {
+  if (file?.format !== 'protocol75-bank' || !file.importId || !file.trial?.length || !file.subjects?.length || !Array.isArray(file.exams)) {
+    throw new BackendError('bad_file', 'Это не файл банка (нужен bank-….json).');
+  }
+  const clean = (name: string, list: QuestionInput[]) => list.map((q, i) => {
+    try {
+      return cleanQuestion(q);
+    } catch (e) {
+      throw new BackendError('bad_question', `${name}, вопрос ${i + 1}: ${(e as Error).message}`);
+    }
+  });
+  // id пробника и сборников симулятора прежние: на них ссылаются оферта (первые две двадцатки) и доступ преподавателей
+  const cols: BankCol[] = [{
+    id: 'seed-trial', head: { title: { ru: 'Пробный вариант', kk: 'Сынақ нұсқасы', en: 'Trial test' }, isFree: true }, questions: clean('Пробник', file.trial),
+  }];
+  const bundles = file.exams.map((e, i) => {
+    if (e.questions?.length !== EXAM_BUNDLE_PARTS * COLLECTION_SIZE) throw new BackendError('bad_file', `${e.title}: нужно ${EXAM_BUNDLE_PARTS * COLLECTION_SIZE} вопросов`);
+    const ids = Array.from({ length: EXAM_BUNDLE_PARTS }, (_, p) => {
+      const n = i * EXAM_BUNDLE_PARTS + p + 1;
+      const questions = clean(`${e.title}, часть ${p + 1}`, e.questions.slice(p * COLLECTION_SIZE, (p + 1) * COLLECTION_SIZE));
+      cols.push({ id: `seed-col-${n}`, head: { title: { ru: `Сборник ${n}`, kk: `Жинақ ${n}`, en: `Collection ${n}` }, isFree: false }, questions });
+      return `seed-col-${n}`;
+    });
+    return { id: `seed-exam-${i + 1}`, data: { title: String(e.title).slice(0, 120), collectionIds: ids, isFree: false, position: i } };
+  });
+  for (const s of file.subjects) {
+    const subj = subjectByKey(s.subject);
+    if (!subj || !s.questions?.length) throw new BackendError('bad_file', `Неизвестный или пустой предмет: ${s.subject}`);
+    cols.push({ id: `subj-${subj.key}`, importId: s.importId, head: { subject: subj.key, title: subj.name, isFree: false }, questions: clean(subj.name.ru, s.questions) });
+  }
+  if (new Set(cols.map((c) => c.id)).size !== cols.length) throw new BackendError('bad_file', 'Предмет в файле повторяется');
+  return { cols, bundles };
+}
+
+/**
+ * Заменить все вопросы сайта вопросами из файла. confirmBackup получает копию всей старой базы вопросов:
+ * пока он не вернёт true, ничего не пишем и не удаляем.
+ * Номера у новых вопросов другие (метка файла в начале): иначе чужие «ошибки», закладки и заметки со старых вопросов
+ * прилипли бы к новым. При обрыве можно выбрать тот же файл ещё раз: готовые сборники (с importId) пропускаются.
+ */
+export async function replaceBank(
+  file: BankFile,
+  confirmBackup: (backup: string, questions: number) => boolean | Promise<boolean>,
+  onProgress: (text: string) => void = () => {},
+): Promise<{ collections: number; questions: number; deleted: number } | null> {
+  return guard(async () => {
+    const plan = planBank(file);
+    const [cs, bs] = await Promise.all([getDocs(collection(db(), 'collections')), getDocs(collection(db(), 'bundles'))]);
+    const old = new Map<string, Awaited<ReturnType<typeof getDocs>>['docs']>();
+    for (const c of cs.docs) {
+      onProgress(`Читаю старые вопросы: ${old.size + 1} из ${cs.size} сборников.`);
+      old.set(c.id, (await getDocs(collection(db(), 'collections', c.id, 'questions'))).docs);
+    }
+    // у предмета, который оборвался до записи самого сборника, вопросы без сборника тоже найдём и уберём
+    for (const c of plan.cols) if (!old.has(c.id)) old.set(c.id, (await getDocs(collection(db(), 'collections', c.id, 'questions'))).docs);
+    const tag = (c: BankCol) => c.importId || file.importId;
+    const tags = new Map(plan.cols.map((c) => [c.id, tag(c)]));
+    const ready = new Set(cs.docs.filter((d) => tags.has(d.id) && d.data().importId === tags.get(d.id)).map((d) => d.id));
+    const count = [...old].reduce((a, [id, l]) => a + (ready.has(id) ? 0 : l.length), 0);
+    const backup = JSON.stringify({
+      format: 'protocol75-backup', createdAt: Date.now(),
+      bundles: bs.docs.map((d) => ({ id: d.id, data: d.data() })),
+      collections: [...old].map(([id, list]) => ({
+        id, data: cs.docs.find((d) => d.id === id)?.data() ?? null, questions: list.map((q) => ({ id: q.id, data: q.data() })),
+      })),
+    });
+    if (!(await confirmBackup(backup, count))) return null;
+
+    const now = Date.now();
+    const total = plan.cols.reduce((a, c) => a + c.questions.length, 0);
+    let done = 0;
+    let deleted = 0;
+    for (const [i, c] of plan.cols.entries()) {
+      if (!ready.has(c.id)) {
+        const ref = doc(db(), 'collections', c.id);
+        const prefix = `${tag(c).replace(/[^\w-]/g, '')}-`;
+        const rows = c.questions.map((q, n) => ({ id: `${prefix}${String(n + 1).padStart(3, '0')}`, data: { ...q, position: n + 1, createdAt: now } }));
+        await inBatches(rows, 100, (b, r) => b.set(doc(ref, 'questions', r.id), r.data));
+        const ids = new Set(rows.map((r) => r.id));
+        const gone = old.get(c.id)!.filter((q) => !ids.has(q.id));
+        await inBatches(gone, 400, (b, q) => b.delete(q.ref));
+        deleted += gone.length;
+        const b = writeBatch(db());
+        b.set(ref, {
+          ...c.head, language: 'kk+ru', inFreeBundle: false, position: i, createdAt: now,
+          questionCount: rows.length, needsReview: c.questions.filter((q) => q.needsReview).length, importId: tag(c),
+        });
+        await b.commit();
+      }
+      done += c.questions.length;
+      onProgress(`Загружено вопросов: ${done} из ${total}.`);
+    }
+    // симуляторы раньше старых сборников: иначе какое-то время они ссылались бы на удалённое
+    const b = writeBatch(db());
+    for (const x of plan.bundles) b.set(doc(db(), 'bundles', x.id), { ...x.data, createdAt: now });
+    for (const x of bs.docs) if (!plan.bundles.some((p) => p.id === x.id)) b.delete(x.ref);
+    await b.commit();
+    const keep = new Set(plan.cols.map((c) => c.id));
+    for (const c of cs.docs) {
+      if (keep.has(c.id)) continue;
+      const list = old.get(c.id)!;
+      await inBatches(list, 400, (w, q) => w.delete(q.ref));
+      const w = writeBatch(db());
+      w.delete(c.ref);
+      await w.commit();
+      deleted += list.length;
+      onProgress(`Новые вопросы загружены. Удаляю старые: ${deleted} из ${count}.`);
+    }
+    return { collections: plan.cols.length, questions: total, deleted };
   });
 }

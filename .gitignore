@@ -12,5 +12,12 @@ ui-debug.log
 # файлы с новыми сборниками для «Добавить сборники из файла» (платные вопросы — не в git, загружаются через админку)
 src/data/seed/collections-*.json
 src/data/seed/subjects-*.json
+src/data/seed/bank-*.json
+protocol75-backup-*.json
 # ключи рассылки напоминаний (docs/REMINDERS.md): только на этом компьютере и в секретах GitHub
 reminders/.env
+# исходники новых вопросов (платные, не в git)
+новые вопросы*/
+# старый банк владельца и дополнения к предметам (платные вопросы)
+проверить/
+src/data/seed/append-*.json

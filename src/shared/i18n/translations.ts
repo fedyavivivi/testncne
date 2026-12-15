@@ -627,12 +627,14 @@ Object.assign(I18N.ru, {
 2.7. В вашем браузере (не у нас): язык, тема, незаконченные сборники и симуляторы.
 2.8. Статистика посещений: сайт использует Google Analytics. Он получает обезличенные сведения - какие экраны вы открываете, начало и окончание тестов, регистрацию, нажатие «Я оплатил», жалобы на вопросы, а также тип устройства и браузера и примерный регион. Для этого в браузере сохраняются cookie Google Analytics. Email, имя и ID аккаунта в аналитику не передаются. Отключить cookie можно в настройках браузера. Рекламу и рекламные cookie мы не используем.
 2.9. Группа: в какой группе вы состоите, её название, ваши очки и показатели в таблице группы, заявка на оплату группы.
+2.10. Напоминания: включены ли письма, язык, адрес для уведомлений, который выдаёт ваш браузер (только если вы сами их включили), дата и порядковый номер последнего напоминания.
 
 3. Зачем
 - регистрация, вход и восстановление пароля;
 - открытие оплаченного доступа и учёт оплат;
 - статистика и «Мой прогресс»;
 - обезличенная статистика посещений, чтобы улучшать сайт;
+- напоминания о занятиях: если подписка действует, а тестов не было 3 дня, мы присылаем письмо на email аккаунта, не чаще раза в 3 дня. Письма включены у всех с подпиской, пока вы их не выключите. Уведомления в браузере приходят, только если вы их разрешили. Рекламы в напоминаниях нет. Отключить: «Прогресс» → «Напоминания»;
 - соблюдение правила «один аккаунт - одно устройство»;
 - защита материалов: водяной знак с ID аккаунта на экранах с вопросами, поиск аккаунтов, распространивших материалы, и их блокировка (раздел 7 оферты);
 - ответы на обращения и исправление ошибок в вопросах;
@@ -644,7 +646,7 @@ Object.assign(I18N.ru, {
 4.3. В общедоступных источниках ваши данные мы не публикуем.
 
 5. Где хранятся данные. Трансграничная передача
-5.1. Данные хранятся и обрабатываются в сервисе Google Firebase (Google LLC и его аффилированные лица) на серверах за пределами Республики Казахстан.
+5.1. Данные хранятся и обрабатываются в сервисе Google Firebase (Google LLC и его аффилированные лица) на серверах за пределами Республики Казахстан. Напоминания отправляет программа на серверах GitHub (GitHub, Inc., США): для этого она читает email, имя, срок подписки, дату последнего теста и настройки напоминаний.
 5.2. Принимая эту политику, вы соглашаетесь на трансграничную передачу ваших персональных данных в объёме, нужном для работы сайта.
 
 6. Кто видит данные
@@ -652,11 +654,12 @@ Object.assign(I18N.ru, {
 6.2. Google - как поставщик хранения данных (Firebase) и статистики посещений (Google Analytics), по своим правилам защиты данных.
 6.3. Государственные органы - только в случаях, предусмотренных законом.
 6.4. Участники вашей группы - если вы сами создали группу или вступили в неё: имя, очки за неделю, а также процент верных ответов и лучший результат симулятора (проценты можно скрыть). Ответы и ошибки группа не видит. Открывший ссылку-приглашение видит название группы, число занятых мест и срок подписки. В рейтинге групп все вошедшие пользователи видят название группы, число участников, её общие очки за неделю и средний процент верных ответов, без имён.
-Мы не продаём данные и не передаём их другим лицам.
+6.5. Для напоминаний: GitHub (запуск рассылки), почтовый сервис, через который уходит письмо (email, имя и текст письма), и служба уведомлений вашего браузера (Google, Mozilla, Microsoft или Apple), если вы включили уведомления.
+Мы не продаём данные и не передаём их никому, кроме перечисленных выше.
 
 7. Как долго храним
 7.1. Пока существует аккаунт.
-7.2. Аккаунт можно удалить самому в разделе «Прогресс»: профиль, результаты, ошибки, закладки, заметки, жалобы на вопросы и строка в таблице группы удаляются сразу. Если удаляем мы по вашему запросу - не позднее 15 рабочих дней. Заявки на оплату и журнал подписок храним столько, сколько требует налоговое законодательство Республики Казахстан; отклонённые заявки удаляются вместе с аккаунтом.
+7.2. Аккаунт можно удалить самому в разделе «Прогресс»: профиль, результаты, ошибки, закладки, заметки, жалобы на вопросы и строка в таблице группы удаляются сразу. Если удаляем мы по вашему запросу - не позднее 15 рабочих дней. Заявки на оплату и журнал подписок храним столько, сколько требует налоговое законодательство Республики Казахстан; отклонённые заявки удаляются вместе с аккаунтом. Настройки напоминаний удаляются вместе с аккаунтом, запись о последнем напоминании (ID, дата и номер) - примерно через 30 дней после него.
 7.3. Сведения о блокировке за распространение материалов (ID, email, дата и причина) храним, чтобы не допустить повторной регистрации нарушителя.
 
 8. Ваши права
@@ -751,12 +754,14 @@ Object.assign(I18N.kk, {
 2.7. Браузеріңізде (бізде емес): тіл, тақырып, аяқталмаған жинақтар мен симуляторлар.
 2.8. Келу статистикасы: сайт Google Analytics қолданады. Ол иесіздендірілген мәліметтерді алады - қандай экрандарды ашатыныңыз, тесттердің басталуы мен аяқталуы, тіркелу, «Мен төледім» батырмасын басу, сұрақтарға шағымдар, сондай-ақ құрылғы мен браузер түрі және шамамен аймақ. Бұл үшін браузерде Google Analytics cookie-лері сақталады. Email, аты және аккаунт ID-сі аналитикаға берілмейді. Cookie-лерді браузер баптауларында өшіруге болады. Жарнаманы және жарнамалық cookie-лерді пайдаланбаймыз.
 2.9. Топ: қай топта екеніңіз, оның атауы, топ кестесіндегі ұпайларыңыз бен көрсеткіштеріңіз, топ төлемінің өтінімі.
+2.10. Еске салу: хаттар қосулы ма, тіл, браузеріңіз беретін хабарландыру мекенжайы (тек өзіңіз қоссаңыз), соңғы еске салудың күні мен реттік нөмірі.
 
 3. Не үшін
 - тіркелу, кіру және құпиясөзді қалпына келтіру;
 - төленген қолжетімділікті ашу және төлемдерді есепке алу;
-- статистика және «Менің прогресім»;
+- статистика және «Менің үлгерімім»;
 - сайтты жақсарту үшін иесіздендірілген келу статистикасы;
+- сабақ туралы еске салу: жазылым жарамды болып, 3 күн тест өтпесеңіз, аккаунт email-іне хат жібереміз, 3 күнде бір реттен жиі емес. Хаттар жазылымы бар барлық адамда өзіңіз өшіргенше қосулы тұрады. Браузердегі хабарландыру тек рұқсат берсеңіз келеді. Еске салуда жарнама жоқ. Өшіру: «Үлгерім» → «Еске салу»;
 - «бір аккаунт - бір құрылғы» ережесін сақтау;
 - материалдарды қорғау: сұрақтары бар экрандардағы аккаунт ID-сі бар су таңбасы, материалдарды таратқан аккаунттарды табу және оларды бұғаттау (офертаның 7-бөлімі);
 - өтініштерге жауап беру және сұрақтардағы қателерді түзету;
@@ -768,7 +773,7 @@ Object.assign(I18N.kk, {
 4.3. Деректеріңізді жалпыға қолжетімді көздерде жарияламаймыз.
 
 5. Деректер қайда сақталады. Трансшекаралық беру
-5.1. Деректер Google Firebase қызметінде (Google LLC және оның үлестес тұлғалары) Қазақстан Республикасынан тыс серверлерде сақталады және өңделеді.
+5.1. Деректер Google Firebase қызметінде (Google LLC және оның үлестес тұлғалары) Қазақстан Республикасынан тыс серверлерде сақталады және өңделеді. Еске салуды GitHub (GitHub, Inc., АҚШ) серверлеріндегі бағдарлама жібереді: ол үшін email, атыңызды, жазылым мерзімін, соңғы тест күнін және еске салу баптауларын оқиды.
 5.2. Осы саясатты қабылдай отырып, сіз дербес деректеріңізді сайттың жұмысына қажетті көлемде трансшекаралық беруге келісесіз.
 
 6. Деректерді кім көреді
@@ -776,11 +781,12 @@ Object.assign(I18N.kk, {
 6.2. Google - деректерді сақтау (Firebase) және келу статистикасы (Google Analytics) қызметтерін жеткізуші ретінде, өзінің деректерді қорғау ережелері бойынша.
 6.3. Мемлекеттік органдар - тек заңда көзделген жағдайларда.
 6.4. Топ мүшелері - егер топты өзіңіз құрсаңыз немесе оған қосылсаңыз: атыңыз, апталық ұпайыңыз, сондай-ақ дұрыс жауап пайызы мен симулятордағы үздік нәтиже (пайыздарды жасыруға болады). Топ жауаптар мен қателерді көрмейді. Шақыру сілтемесін ашқан адам топтың атауын, бос емес орын санын және жазылым мерзімін көреді. Топтар рейтингінде барлық кірген пайдаланушы топтың атауын, мүшелер санын, апталық жалпы ұпайын және дұрыс жауаптардың орташа пайызын есімдерсіз көреді.
-Біз деректерді сатпаймыз және басқа тұлғаларға бермейміз.
+6.5. Еске салу үшін: GitHub (жіберуді іске қосу), хат жіберілетін пошта қызметі (email, атыңыз және хат мәтіні) және хабарландыруды қоссаңыз, браузеріңіздің хабарландыру қызметі (Google, Mozilla, Microsoft немесе Apple).
+Біз деректерді сатпаймыз және жоғарыда аталғандардан басқа ешкімге бермейміз.
 
 7. Қанша уақыт сақтаймыз
 7.1. Аккаунт бар болғанша.
-7.2. Аккаунтты «Үлгерім» бөлімінде өзіңіз жоя аласыз: профиль, нәтижелер, қателер, бетбелгілер, жазбалар, сұрақтарға шағымдар және топ кестесіндегі жол бірден жойылады. Сұрауыңыз бойынша біз жойсақ - 15 жұмыс күнінен кешіктірмейміз. Төлем өтінімдері мен жазылымдар журналын Қазақстан Республикасының салық заңнамасы талап ететін мерзімде сақтаймыз; қабылданбаған өтінімдер аккаунтпен бірге жойылады.
+7.2. Аккаунтты «Үлгерім» бөлімінде өзіңіз жоя аласыз: профиль, нәтижелер, қателер, бетбелгілер, жазбалар, сұрақтарға шағымдар және топ кестесіндегі жол бірден жойылады. Сұрауыңыз бойынша біз жойсақ - 15 жұмыс күнінен кешіктірмейміз. Төлем өтінімдері мен жазылымдар журналын Қазақстан Республикасының салық заңнамасы талап ететін мерзімде сақтаймыз; қабылданбаған өтінімдер аккаунтпен бірге жойылады. Еске салу баптаулары аккаунтпен бірге, ал соңғы еске салу туралы жазба (ID, күні және нөмірі) одан кейін шамамен 30 күннен соң жойылады.
 7.3. Материалдарды таратқаны үшін бұғаттау туралы мәліметтерді (ID, email, күні мен себебі) бұзушының қайта тіркелуіне жол бермеу үшін сақтаймыз.
 
 8. Сіздің құқықтарыңыз
@@ -875,12 +881,14 @@ This policy follows the Law of the Republic of Kazakhstan "On Personal Data and 
 2.7. In your browser (not with us): language, theme, unfinished sets and simulators.
 2.8. Visit statistics: the site uses Google Analytics. It receives non-identifying information - which screens you open, test starts and finishes, sign-ups, "I have paid" clicks, question reports, plus device and browser type and approximate region. Google Analytics cookies are stored in your browser for this. Your email, name and account ID are not sent to analytics. You can turn off cookies in your browser settings. We do not use ads or advertising cookies.
 2.9. Group: which group you are in, its name, your points and figures in the group table, and the group payment request.
+2.10. Reminders: whether emails are on, the language, the notification address issued by your browser (only if you turned notifications on), and the date and sequence number of the last reminder.
 
 3. Why
 - registration, sign-in and password recovery;
 - opening paid access and recording payments;
 - statistics and "My progress";
 - non-identifying visit statistics to improve the site;
+- study reminders: if your subscription is active and you have taken no tests for 3 days, we send an email to your account address, at most once every 3 days. Emails are on for everyone with a subscription until you turn them off. Browser notifications arrive only if you allowed them. Reminders contain no advertising. To turn them off: "Progress" → "Reminders";
 - enforcing the one-account-one-device rule;
 - protecting materials: a watermark with the account ID on screens with questions, finding accounts that distributed materials, and blocking them (section 7 of the offer);
 - answering requests and fixing errors in questions;
@@ -892,7 +900,7 @@ This policy follows the Law of the Republic of Kazakhstan "On Personal Data and 
 4.3. We do not publish your data in publicly available sources.
 
 5. Where data is stored. Cross-border transfer
-5.1. Data is stored and processed in Google Firebase (Google LLC and its affiliates) on servers outside the Republic of Kazakhstan.
+5.1. Data is stored and processed in Google Firebase (Google LLC and its affiliates) on servers outside the Republic of Kazakhstan. Reminders are sent by a program running on GitHub servers (GitHub, Inc., USA): to do this it reads your email, name, subscription period, last test date and reminder settings.
 5.2. By accepting this policy, you consent to the cross-border transfer of your personal data to the extent needed for the site to work.
 
 6. Who can see the data
@@ -900,11 +908,12 @@ This policy follows the Law of the Republic of Kazakhstan "On Personal Data and 
 6.2. Google - as the provider of data storage (Firebase) and visit statistics (Google Analytics), under its own data protection rules.
 6.3. Government authorities - only where required by law.
 6.4. Members of your group - if you created a group or joined one: your name, weekly points, percentage of correct answers and best simulator result (percentages can be hidden). The group does not see your answers or mistakes. Anyone who opens the invitation link sees the group name, the number of seats taken and the subscription period. In the group ranking all signed-in users see the group name, number of members, its total weekly points and average percentage of correct answers, without names.
-We do not sell data or share it with anyone else.
+6.5. For reminders: GitHub (runs the mailing), the email service that delivers the message (email, name and message text), and your browser's notification service (Google, Mozilla, Microsoft or Apple) if you turned notifications on.
+We do not sell data or share it with anyone other than those listed above.
 
 7. How long we keep it
 7.1. As long as the account exists.
-7.2. You can delete your account yourself in the "Progress" section: your profile, results, mistakes, bookmarks, notes, question reports and your row in the group table are deleted at once. If we delete it at your request, this takes no more than 15 business days. Payment requests and the subscription log are kept for as long as Kazakhstan tax law requires; declined requests are deleted with the account.
+7.2. You can delete your account yourself in the "Progress" section: your profile, results, mistakes, bookmarks, notes, question reports and your row in the group table are deleted at once. If we delete it at your request, this takes no more than 15 business days. Payment requests and the subscription log are kept for as long as Kazakhstan tax law requires; declined requests are deleted with the account. Reminder settings are deleted with the account; the record of the last reminder (ID, date and number) is deleted about 30 days after it was sent.
 7.3. Records of blocks for distributing materials (ID, email, date and reason) are kept to prevent the violator from registering again.
 
 8. Your rights
@@ -1413,7 +1422,7 @@ Object.assign(I18N.kk, {
   pageTitle_login: 'Кіру | Protocol75',
   pageTitle_register: 'Тіркелу | Protocol75',
   pageTitle_group: 'Топ | Protocol75',
-  pageTitle_profile: 'Менің прогресім | Protocol75',
+  pageTitle_profile: 'Менің үлгерімім | Protocol75',
   pageTitle_admin: 'Әкімші панелі | Protocol75',
   pageTitle_test: 'Тест | Protocol75',
   pageTitle_result: 'Тест нәтижесі | Protocol75',
@@ -1710,8 +1719,8 @@ Object.assign(UI_EXTRA.ru, {
   miniSubjectsSub: 'Нажмите на предмет, чтобы открыть его сборники.', miniAllSub: 'Вопросы всех предметов вперемешку, по 20 в сборнике.',
   miniRange: 'Сборники {a}-{b}', miniPassedOf: 'Пройдено {n} из {total}', miniMine: 'Средний результат {p} % · попыток: {n}',
   miniLocked: 'по подписке', miniFree: 'бесплатно', miniStart: 'начать', miniAgain: 'ещё раз', miniContinue: 'продолжить',
-  miniFreeHint: '«{title}» открыт всем, даже без регистрации. Остальное по подписке.', miniTrials: 'Пробники',
-  miniTrialHint: 'Два пробника открыты всем, даже без регистрации. Остальное по подписке.', miniFreeStart: 'Пройти бесплатно',
+  miniTrials: 'Пробники',
+  miniTrialHint: 'Два пробника во вкладке «Все темы» открыты всем, даже без регистрации. Остальное по подписке.', miniFreeStart: 'Пройти бесплатно',
   miniCustomOpen: 'Собрать свой тест', miniCustomTitle: 'Свой тест', miniCustomBack: 'К предметам',
   miniCustomSub: 'Выберите предметы и число вопросов. Вопросы каждый раз случайные, с каждого предмета поровну.',
   miniCustomSubjects: 'Предметы', miniCustomAll: 'Выбрать все', miniCustomNone: 'Снять все', miniCustomCount: 'Сколько вопросов',
@@ -1728,8 +1737,8 @@ Object.assign(UI_EXTRA.kk, {
   miniSubjectsSub: 'Жинақтарын ашу үшін пәнді басыңыз.', miniAllSub: 'Барлық пәннің сұрақтары аралас, бір жинақта 20 сұрақ.',
   miniRange: '{a}-{b} жинақтар', miniPassedOf: '{total} жинақтан {n} өтілді', miniMine: 'Орташа нәтиже {p} % · әрекет: {n}',
   miniLocked: 'жазылыммен', miniFree: 'тегін', miniStart: 'бастау', miniAgain: 'қайта өту', miniContinue: 'жалғастыру',
-  miniFreeHint: '«{title}» бәріне ашық, тіркелмей-ақ өтуге болады. Қалғаны жазылыммен.', miniTrials: 'Сынақ нұсқалары',
-  miniTrialHint: 'Екі сынақ нұсқасы бәріне ашық, тіркелмей-ақ өтуге болады. Қалғаны жазылыммен.', miniFreeStart: 'Тегін өту',
+  miniTrials: 'Сынақ нұсқалары',
+  miniTrialHint: '«Барлық тақырып» бөліміндегі екі сынақ нұсқасы бәріне ашық, тіркелмей-ақ өтуге болады. Қалғаны жазылыммен.', miniFreeStart: 'Тегін өту',
   miniCustomOpen: 'Өз тестіңізді құру', miniCustomTitle: 'Өз тестім', miniCustomBack: 'Пәндерге',
   miniCustomSub: 'Пәндер мен сұрақ санын таңдаңыз. Сұрақтар әр жолы кездейсоқ, әр пәннен бірдей алынады.',
   miniCustomSubjects: 'Пәндер', miniCustomAll: 'Барлығын таңдау', miniCustomNone: 'Барлығын алып тастау', miniCustomCount: 'Сұрақ саны',
@@ -1746,8 +1755,8 @@ Object.assign(UI_EXTRA.en, {
   miniSubjectsSub: 'Tap a subject to open its sets.', miniAllSub: 'Questions from all subjects mixed, 20 per set.',
   miniRange: 'Sets {a}-{b}', miniPassedOf: '{n} of {total} passed', miniMine: 'Average result {p} % · attempts: {n}',
   miniLocked: 'subscription', miniFree: 'free', miniStart: 'start', miniAgain: 'try again', miniContinue: 'continue',
-  miniFreeHint: '"{title}" is open to everyone, no sign-up needed. The rest needs a subscription.', miniTrials: 'Trial tests',
-  miniTrialHint: 'Two trial tests are open to everyone, no sign-up needed. The rest needs a subscription.', miniFreeStart: 'Take it for free',
+  miniTrials: 'Trial tests',
+  miniTrialHint: 'Two trial tests under "All topics" are open to everyone, no sign-up needed. The rest needs a subscription.', miniFreeStart: 'Take it for free',
   miniCustomOpen: 'Build your own test', miniCustomTitle: 'Your own test', miniCustomBack: 'Back to subjects',
   miniCustomSub: 'Choose subjects and the number of questions. Questions are random every time, taken evenly from each subject.',
   miniCustomSubjects: 'Subjects', miniCustomAll: 'Select all', miniCustomNone: 'Clear all', miniCustomCount: 'Number of questions',
@@ -1775,7 +1784,7 @@ Object.assign(UI_EXTRA.kk, {
   remPushDenied: 'Браузерде хабарландыруға тыйым салынған. Сайт баптауында (мекенжайдың сол жағындағы белгіше) рұқсат беріп, бетті жаңартыңыз.',
   remPushIos: 'iPhone-да алдымен сайтты «Үй» экранына қосыңыз, содан кейін осында қосыңыз.', remPushNone: 'Бұл браузер хабарландыруды қолдамайды.',
   remPushFailed: 'Хабарландыруды қосу мүмкін болмады. Бетті жаңартып, қайталап көріңіз.',
-  remOffer: '3 күн кірмесем, еске салыңыз', remOfferDone: 'Дайын, еске саламыз. «Прогресс» бөлімінде өшіруге болады.',
+  remOffer: '3 күн кірмесем, еске салыңыз', remOfferDone: 'Дайын, еске саламыз. «Үлгерім» бөлімінде өшіруге болады.',
 });
 Object.assign(UI_EXTRA.en, {
   teacherBadge: 'Teacher', miniGiven: 'Separate sets', miniTeacherSub: 'Subjects the administrator opened for you.',
@@ -1794,9 +1803,9 @@ Object.assign(UI_EXTRA.ru, {
 });
 Object.assign(UI_EXTRA.kk, {
   remAskTitle: 'Поштаға және сайтта хабарландыру алғыңыз келе ме?', remAskText: '3 күн айналыспасаңыз, тесттерді еске саламыз. Басқа ештеңе жібермейміз.',
-  remAskYes: 'Иә, қосу', remAskNo: 'Жоқ, рақмет', remAskLater: 'Кейінірек сұрау', remAskOff: 'Жақсы, жібермейміз. «Прогресс» бөлімінде қосуға болады.',
-  remAskDone: 'Дайын: хатпен және хабарландырумен еске саламыз.', remAskDoneMail: 'Дайын: хатпен еске саламыз. Осы браузердің хабарландыруын «Прогресс» бөлімінде қосуға болады.',
-  remAskDoneIos: 'Дайын: хатпен еске саламыз. Хабарландыру да келуі үшін сайтты «Үй» экранына қосып, «Прогресс» бөлімінде іске қосыңыз.',
+  remAskYes: 'Иә, қосу', remAskNo: 'Жоқ, рақмет', remAskLater: 'Кейінірек сұрау', remAskOff: 'Жақсы, жібермейміз. «Үлгерім» бөлімінде қосуға болады.',
+  remAskDone: 'Дайын: хатпен және хабарландырумен еске саламыз.', remAskDoneMail: 'Дайын: хатпен еске саламыз. Осы браузердің хабарландыруын «Үлгерім» бөлімінде қосуға болады.',
+  remAskDoneIos: 'Дайын: хатпен еске саламыз. Хабарландыру да келуі үшін сайтты «Үй» экранына қосып, «Үлгерім» бөлімінде іске қосыңыз.',
 });
 Object.assign(UI_EXTRA.en, {
   remAskTitle: 'Would you like reminders by email and on the site?', remAskText: 'We will remind you about tests if you have not studied for 3 days. Nothing else.',

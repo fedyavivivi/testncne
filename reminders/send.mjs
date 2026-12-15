@@ -9,6 +9,8 @@ import { MAIL } from './texts.mjs';
 
 const SITE = 'https://protocol-75.surge.sh';
 const DAY = 86_400_000;
+/** Столько храним запись о последнем напоминании. Срок обещан в политике (п. 7.2). */
+const LOG_DAYS = 30;
 const env = process.env;
 const dryRun = env.DRY_RUN === '1' || env.DRY_RUN === 'true';
 const now = Date.now();
@@ -99,6 +101,12 @@ for (const d of vips.docs) {
     }
   }
   if (sent) await logRef.set({ lastAt: now, count });
+}
+if (!dryRun) {
+  const old = await db.collection('reminderLog').where('lastAt', '<', now - LOG_DAYS * DAY).limit(400).get();
+  const batch = db.batch();
+  old.docs.forEach((d) => batch.delete(d.ref));
+  if (!old.empty) await batch.commit();
 }
 console.log(`${dryRun ? 'Проверка без отправки. ' : ''}С VIP: ${stat.vip}, пора напомнить: ${stat.due}, писем: ${stat.mail}, уведомлений: ${stat.push}, ошибок: ${stat.failed}.`);
 if (!mailer) console.log('Почта не настроена: нет секретов SMTP_USER и SMTP_PASS.');
