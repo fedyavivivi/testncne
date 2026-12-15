@@ -18,9 +18,11 @@
       .fir.t { top: -22px; } .fir.b { bottom: -22px; }
       .fir.r { left: auto; right: -22px; transform: scaleX(-1); }
       .garland { position: absolute; left: 0; top: 0; }
-      .text { position: absolute; left: 132px; top: 112px; z-index: 3; }
+      .text { position: absolute; left: 132px; top: 98px; z-index: 3; }
       .logo { position: relative; display: flex; align-items: flex-end; gap: 8px; font-weight: 700; font-size: 60px; letter-spacing: -0.02em; line-height: 1; }
-      .logo::before { content: ''; position: absolute; left: -30px; top: -30px; width: 62px; height: 43px; transform: scaleX(-1) rotate(16deg); background: url('/ny/hat.webp') center / contain no-repeat; }
+      /* Шапка на букве P - как в шапке сайта (.logo-p в src/styles/newyear.css) */
+      .logo-p { --shade: #c9c3cf; position: relative; display: inline-block; margin-right: 0.02em; font-size: 1.24em; line-height: 1; background: linear-gradient(166deg, var(--shade) 30%, #fff 38%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+      .logo-p::before { content: ''; position: absolute; left: -0.28em; top: -0.237em; width: 0.909em; height: 0.628em; background: url('/ny/hat-logo.webp') center / contain no-repeat; }
       .logo-75 { display: inline-block; height: 1.12em; width: 1.75em; margin-bottom: -0.25em; background: linear-gradient(100deg, #ffc95c 40%, #6bd99f 78%); -webkit-mask: url('/logo75.png') center / contain no-repeat; mask: url('/logo75.png') center / contain no-repeat; }
       h1 { margin-top: 36px; font-size: 92px; font-weight: 800; letter-spacing: -0.035em; line-height: 1; white-space: nowrap; }
       .sub { margin-top: 24px; width: 430px; font-size: 27px; font-weight: 500; line-height: 1.32; color: #fbe3d6; }
@@ -31,7 +33,7 @@
     <img class="fir t" src="/ny/fir-top.webp" alt="" /><img class="fir t r" src="/ny/fir-top.webp" alt="" />
     <img class="fir b" src="/ny/fir-bottom.webp" alt="" /><img class="fir b r" src="/ny/fir-bottom.webp" alt="" />
     <div class="text">
-      <div class="logo"><span>Protocol</span><span class="logo-75"></span></div>
+      <div class="logo"><span class="logo-word"><span class="logo-p">P</span>rotocol</span><span class="logo-75"></span></div>
       <h1>Подготовка к НЦНЭ</h1>
       <p class="sub">Сборники вопросов на казахском и русском, симулятор на 150 вопросов, разбор ошибок</p>
     </div>

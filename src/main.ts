@@ -9,7 +9,7 @@ import { bootstrap } from './app/bootstrap.js';
 if (isNewYear()) {
   document.documentElement.classList.add('new-year');
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#10182c');
-  document.querySelector('link[rel="icon"]')?.setAttribute('href', '/favicon-ny.png');
+  document.querySelector('link[rel="icon"]')?.setAttribute('href', '/favicon-ny.png?v=2');
 }
 
 // Открыли внутри чужой страницы (iframe) — сайт не запускаем.

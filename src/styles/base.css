@@ -101,6 +101,7 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
   -webkit-mask: url('/logo75.png') center / contain no-repeat;
   mask: url('/logo75.png') center / contain no-repeat;
 }
+.portal-footer .logo-line { font-family: var(--font-display); font-size: 19px; letter-spacing: -0.01em; }
 .portal-footer .logo-75 { background: linear-gradient(100deg, #6e9bff 40%, #2dd4bf 78%); }
 
 .brand-tagline {
@@ -335,6 +336,12 @@ html.dark .sub-chip.off { color: #fbbf24; background: rgba(251, 191, 36, 0.10); 
   .topbar-row:has(#headerAuthControls [data-mode]) .logo-word { display: none; }
   .topbar-row:has(#headerAuthControls [data-mode]) .logo-75 { font-size: 1.45em; margin-left: 0; vertical-align: -0.2em; }
   #headerAuthControls [data-mode] { padding: 7px 10px; font-size: 13px; }
+}
+
+/* Телефоны уже 390: иначе шапка гостя шире экрана и страница ездит вбок */
+@media (max-width: 389px) {
+  .seg-btn { padding: 4px; }
+  #headerAuthControls [data-mode] { padding: 7px 6px; font-size: 12px; }
 }
 
 /* Подсказка новичку под кнопкой «Регистрация» */

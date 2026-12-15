@@ -1,20 +1,21 @@
 <!doctype html>
 <!--
   Новогодний значок вкладки → public/favicon-ny.png. Пересобрать: npm run og-image -- icon (нужен npm run dev).
-  Как логотип в шапке: красная 75, зелёная галочка, колпак. Сливочная плитка видна и на светлой, и на тёмной вкладке.
+  Буква P в шапке, как в логотипе: в 16 пикселях «75» под шапкой не читается. Синяя плитка видна на любой вкладке.
 -->
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@800&display=block" rel="stylesheet" />
     <style>
       * { margin: 0; padding: 0; }
       html, body { width: 512px; height: 512px; overflow: hidden; background: transparent; }
-      .tile { position: relative; width: 512px; height: 512px; border-radius: 104px; background: #fff3dc; }
-      .mark { position: absolute; left: 24px; top: 168px; width: 470px; height: 300px; background: linear-gradient(100deg, #c3192f 46%, #17663e 72%); -webkit-mask: url('/logo75.png') center / contain no-repeat; mask: url('/logo75.png') center / contain no-repeat; }
-      .hat { position: absolute; left: 22px; top: 18px; width: 236px; transform: rotate(-10deg); }
+      .tile { position: relative; width: 512px; height: 512px; border-radius: 104px; background: #172139; }
+      .p { position: absolute; left: 164px; top: 112px; font: 800 430px/1 'Inter', sans-serif; color: #fff; }
+      .p::before { content: ''; position: absolute; left: -0.27em; top: -0.21em; width: 0.909em; height: 0.628em; background: url('/ny/hat-logo.webp') center / contain no-repeat; }
     </style>
   </head>
   <body>
-    <div class="tile"><div class="mark"></div><img class="hat" src="/ny/hat.svg" alt="" /></div>
+    <div class="tile"><div class="p">P</div></div>
   </body>
 </html>

@@ -78,11 +78,23 @@ html.new-year:not(.dark) #answerStatusBadge.off { background: var(--panel-bg); c
 
 /* ================= ШАПКА ================= */
 html.new-year .topbar { border-bottom-color: var(--panel-border); }
-html.new-year .topbar .logo-line { position: relative; }
-html.new-year .topbar .logo-line::before { content: ''; position: absolute; left: -15px; top: -10px; width: 26px; height: 18px; transform: scaleX(-1) rotate(16deg); background: url('/ny/hat.webp') center / contain no-repeat; }
+/* Шапка надета на букву P: буква выше остальных, мех облегает её верх (картинка вырезана из образца владельца).
+   Размеры в em: шапка растёт вместе с логотипом */
+html.new-year .logo-p { --shade: #9aa0bb; position: relative; display: inline-block; margin: -0.22em 0.02em 0 0; font-size: 1.24em; line-height: 1; background: linear-gradient(166deg, var(--shade) 30%, var(--ink) 38%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; --ink: var(--text-primary); }
+html.new-year:not(.dark) .topbar .logo-p { --shade: var(--ink); }
+html.new-year .portal-footer .logo-p { --ink: #fff; }
+html.new-year .logo-p::before { content: ''; position: absolute; left: -0.28em; top: -0.237em; width: 0.909em; height: 0.628em; background: url('/ny/hat-logo.webp') center / contain no-repeat; }
+/* На узком телефоне от слова остаётся P в шапке */
+@media (max-width: 420px) {
+  html.new-year .topbar-row:has(#headerAuthControls [data-mode]) .logo-word { display: inline; }
+  html.new-year .topbar-row:has(#headerAuthControls [data-mode]) .logo-rest { display: none; }
+  html.new-year .topbar-row:has(#headerAuthControls [data-mode]) .logo-75 { font-size: 1.15em; vertical-align: -0.25em; }
+}
 html.new-year .nav-link-btn.active { color: var(--nav-active); text-decoration-color: var(--nav-active); }
 html.new-year .nav-link-btn.active .nav-ico { color: var(--nav-active); }
-html.new-year .portal-footer .logo-75 { background: linear-gradient(100deg, #ff7f8a 40%, #6bd99f 78%); }
+/* Подвал всегда тёмный: ночью цвета знака те же, что в шапке, днём - те же красный и зелёный, но светлее */
+html.new-year .portal-footer .logo-75 { background: linear-gradient(100deg, #ff5f6d 40%, #4cc98a 78%); }
+html.new-year.dark .portal-footer .logo-75 { background: linear-gradient(100deg, var(--brand) 40%, var(--accent) 78%); }
 /* Бант на кнопке «Регистрация» */
 html.new-year #headerAuthControls .btn-primary-classic { position: relative; }
 html.new-year #headerAuthControls .btn-primary-classic::after { content: ''; position: absolute; right: -9px; top: -10px; width: 26px; height: 23px; transform: rotate(18deg); background: url('/ny/bow.webp') center / contain no-repeat; }

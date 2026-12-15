@@ -44,7 +44,7 @@ describe('страницы сайта', () => {
     expect(seasonHtml(index, false)).toBe(index);
     const ny = seasonHtml(index, true);
     for (const html of [ny, ...Object.entries(siteFiles(ny)).filter(([f]) => f.endsWith('.html')).map(([, h]) => h)]) {
-      expect(html.match(/content="https:\/\/protocol-75\.surge\.sh\/og-image-ny\.jpg"/g)).toHaveLength(3);
+      expect(html.match(/content="https:\/\/protocol-75\.surge\.sh\/og-image-ny\.jpg\?v=2"/g)).toHaveLength(3);
       expect(html).not.toContain('content="https://protocol-75.surge.sh/og-image.png"');
       expect(html).toContain('<meta property="og:image:type" content="image/jpeg"');
     }
