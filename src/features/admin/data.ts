@@ -4,10 +4,12 @@ import {
   collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, increment, getCountFromServer, serverTimestamp, deleteField, FieldPath, arrayUnion, arrayRemove,
   type DocumentData, type WriteBatch,
 } from 'firebase/firestore';
-import { fb, toBackendError, toServerUser, isBootstrapAdmin, BackendError, diagnoseAdminDenied } from '../../app/backend.js';
+import { createAccountFor, fb, toBackendError, toServerUser, isBootstrapAdmin, BackendError, diagnoseAdminDenied } from '../../app/backend.js';
 import { groupFromDoc, type Group } from '../../app/groups.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
+import { BOOTSTRAP_ADMINS } from '../../firebase.config.js';
 import { subjectByKey } from '../../shared/subjects.js';
+import { LOGIN_RE, TEACHER_COLS_MAX, teacherEmail } from '../../shared/teachers.js';
 import { rankOf, weekRankFloor, type GroupRating } from '../../shared/groups.js';
 
 // Как было на сервере: только картинка в base64 (png/jpeg/gif/webp) или https-ссылка. SVG нельзя — в нём бывает код.
@@ -17,8 +19,10 @@ const SAFE_IMAGE_RE = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$
 export type L = 'kk' | 'ru';
 export interface Tr { text: string; options: string[]; explanation?: string }
 export interface AdmUser {
-  id: string; name: string; email: string; username: string | null; role: 'student' | 'admin';
-  vipUntil: number; vipActive: boolean; createdAt: number; lastLoginAt: number | null; attempts: number;
+  id: string; name: string; email: string; username: string | null; role: 'student' | 'admin' | 'teacher';
+  vipUntil: number; vipActive: boolean; createdAt: number; lastLoginAt: number | null; lastActiveAt: number; attempts: number;
+  /** Сборники, открытые преподавателю. */
+  teacherCols: string[];
   /** Стартовый админ из списка в firebase.config.ts. */
   bootstrap: boolean;
   /** Забанен админом: правила не пускают его к платным данным, сайт выкидывает с сообщением. */
@@ -142,27 +146,74 @@ export async function loadStats(cols: AdmCollection[]): Promise<Record<string, n
   });
 }
 
-export async function listUsers(search: string): Promise<AdmUser[]> {
+function admUser(id: string, data: DocumentData): AdmUser {
+  const u = toServerUser(id, data);
+  return {
+    ...u,
+    createdAt: Number(data.createdAt) || 0,
+    lastLoginAt: Number(data.lastLoginAt) || null,
+    lastActiveAt: Number(data.lastActiveAt) || 0,
+    attempts: Number(data.attemptsCount) || 0,
+    bootstrap: isBootstrapAdmin(u.email),
+    banned: data.banned === true,
+    bannedAt: Number(data.bannedAt) || null,
+  };
+}
+
+/** Столько последних пользователей читает админка. Группы, поиск и сортировка - уже в браузере (src/shared/adminUsers.ts). */
+export const USERS_LIMIT = 1000;
+
+export async function listUsers(): Promise<AdmUser[]> {
   return guard(async () => {
-    const snap = await getDocs(query(collection(db(), 'users'), orderBy('createdAt', 'desc'), limit(1000)));
-    const q = search.trim().toLowerCase();
-    return snap.docs
-      .map((d) => {
-        const data = d.data();
-        const u = toServerUser(d.id, data);
-        return {
-          ...u,
-          createdAt: Number(data.createdAt) || 0,
-          lastLoginAt: Number(data.lastLoginAt) || null,
-          attempts: Number(data.attemptsCount) || 0,
-          bootstrap: isBootstrapAdmin(u.email),
-          banned: data.banned === true,
-          bannedAt: Number(data.bannedAt) || null,
-        };
-      })
-      // Поиск и по ID: его печатает водяной знак на тесте — по нему находим, кто слил скриншот.
-      .filter((u) => !q || u.email.includes(q) || u.name.toLowerCase().includes(q) || (u.username || '').includes(q) || u.id.toLowerCase().includes(q))
-      .slice(0, 200);
+    const snap = await getDocs(query(collection(db(), 'users'), orderBy('createdAt', 'desc'), limit(USERS_LIMIT)));
+    return snap.docs.map((d) => admUser(d.id, d.data()));
+  });
+}
+
+// ---------- преподаватели ----------
+/** Все преподаватели, новые первыми. */
+export async function listTeachers(): Promise<AdmUser[]> {
+  return guard(async () => {
+    const snap = await getDocs(query(collection(db(), 'users'), where('role', '==', 'teacher'), limit(500)));
+    return snap.docs.map((d) => admUser(d.id, d.data())).sort((a, b) => b.createdAt - a.createdAt);
+  });
+}
+
+const cleanCols = (cols: readonly string[]): string[] => [...new Set(cols)].slice(0, TEACHER_COLS_MAX);
+
+/** Новый преподаватель: аккаунт входа по логину и профиль с открытыми сборниками. */
+export async function createTeacher(input: { name: string; login: string; password: string; cols: readonly string[] }): Promise<void> {
+  const name = input.name.trim().slice(0, 60);
+  const login = input.login.trim().toLowerCase();
+  if (!name) throw new BackendError('bad_request', 'Введите имя преподавателя');
+  if (!LOGIN_RE.test(login)) throw new BackendError('bad_request', 'Логин: от 3 до 30 знаков, только латинские буквы, цифры, точка, дефис');
+  if (BOOTSTRAP_ADMINS.some((a) => a.username === login)) throw new BackendError('user_exists', 'Этот логин занят админом');
+  if (input.password.length < 8) throw new BackendError('weak_password', 'Пароль: минимум 8 знаков');
+  if (!input.cols.length) throw new BackendError('bad_request', 'Выберите хотя бы один предмет или сборник');
+  const email = teacherEmail(login);
+  try {
+    await createAccountFor(email, input.password, (uid) => guard(async () => {
+      const b = writeBatch(db());
+      b.set(doc(db(), 'users', uid), {
+        name, email, role: 'teacher', vipUntil: 0, createdAt: Date.now(), lastLoginAt: 0, lastActiveAt: 0,
+        sessionAuthTime: 0, attemptsCount: 0, teacherCols: cleanCols(input.cols),
+      });
+      await b.commit();
+    }));
+  } catch (e) {
+    if (e instanceof BackendError && e.code === 'user_exists') {
+      throw new BackendError('user_exists', `Логин «${login}» уже занят. Если этого преподавателя удалили из админки, его вход остался в Firebase Console → Authentication: удалите его там или возьмите другой логин.`);
+    }
+    throw e;
+  }
+}
+
+/** Какие сборники открыты преподавателю. Действует сразу, выходить ему не нужно. */
+export async function setTeacherCols(userId: string, cols: readonly string[]): Promise<void> {
+  return guard(async () => {
+    const b = writeBatch(db());
+    b.update(doc(db(), 'users', userId), { teacherCols: cleanCols(cols) });
+    await b.commit();
   });
 }
 
@@ -430,6 +481,7 @@ export async function deleteUser(userId: string): Promise<void> {
     const request = await getDoc(doc(db(), 'paymentRequests', userId));
     const b = writeBatch(db());
     b.delete(ref);
+    b.delete(doc(db(), 'reminderPrefs', userId));
     if (request.data()?.status === 'rejected') b.delete(request.ref);
     // строка в таблице группы
     const groupId = String(snap.data().groupId || '');

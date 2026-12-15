@@ -137,6 +137,9 @@ export function renderLandingHeader(): void {
       const until = state.currentUser?.role === 'admin' ? '' : state.currentUser?.vipUntil ? ` · ${tf('vipUntilDate', { date: fmtDate(state.currentUser.vipUntil) })}` : '';
       badgeClass = 'on';
       badgeHtml = `<span class="dot"></span>${escapeHtml(t('subscriptionActive') + until)}`;
+    } else if (state.currentUser?.role === 'teacher') {
+      badgeClass = 'on';
+      badgeHtml = `<span class="dot"></span>${escapeHtml(x('teacherBadge'))}`;
     } else {
       badgeClass = 'off';
       badgeHtml = `<span class="dot"></span>${escapeHtml(t('subscriptionInactive'))}`;

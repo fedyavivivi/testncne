@@ -2,6 +2,7 @@
 // В базе предмет лежит одним сборником, на двадцатки делим здесь. id тот же вид, что проверяют правила: «сборник~число».
 import type { Collection, MiniPart, MiniSet } from '../app/store.js';
 import { MINI_TEST_SIZE } from './config.js';
+import { buildMiniSets } from './miniSets.js';
 import { SUBJECTS, subjectByKey } from './subjects.js';
 
 /** Ключ «Все темы» в MiniSet.subject. */
@@ -76,6 +77,13 @@ export function buildSubjectSets(collections: readonly Collection[]): MiniSet[] 
 /** Пробники: первые бесплатные сборники из старого «Пробного варианта» (oldSets собирает buildMiniSets). */
 export const trialSets = (oldSets: readonly MiniSet[]): MiniSet[] =>
   oldSets.filter((s) => s.isFree && !s.hidden).slice(0, TRIAL_SETS).map((s) => ({ ...s, subject: TRIAL }));
+
+/** Ключ старых сборников, открытых преподавателю, в MiniSet.subject. */
+export const GIVEN = 'given';
+
+/** Старые сборники по 50, которые админ открыл преподавателю: студенты их не видят, делим только их между собой. */
+export const givenSets = (collections: readonly Collection[]): MiniSet[] =>
+  buildMiniSets(collections.filter((c) => !hasSubject(c) && !c.hidden && !c.isFree && !c.locked)).map((s) => ({ ...s, subject: GIVEN }));
 
 /** «Все темы»: каждый сборник из кусков разных предметов. Состав одинаков у всех, пока в предметах те же вопросы. */
 export function buildMixedSets(collections: readonly Collection[], size = MINI_TEST_SIZE): MiniSet[] {

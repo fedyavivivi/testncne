@@ -1,0 +1,37 @@
+# Напоминания студентам с VIP, которые 3 дня не проходили тесты. Настройка: docs/REMINDERS.md.
+# Пока секреты не добавлены, запуск просто пишет «не настроены» и ничего не отправляет.
+name: Напоминания
+on:
+  schedule:
+    - cron: '30 13 * * *' # каждый день в 18:30 по Казахстану (UTC+5)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Только посчитать, ничего не отправлять
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency: reminders
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: reminders
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node send.mjs
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}

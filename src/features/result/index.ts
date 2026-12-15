@@ -15,6 +15,7 @@ import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { passScore, isPassed, PASS_RATIO } from '../../shared/config.js';
 import { isSafeImageUrl } from '../../shared/utils/validation.js';
 import { track } from '../../app/track.js';
+import { resultOffer } from '../profile/reminders.js';
 
 // После завершения теста ниже показаны все вопросы без верного ответа (неверные и пропущенные).
 // Кнопка «Разбор ошибок» оставляет только те, на которые пользователь ответил неверно, и прокручивает к ним.
@@ -107,6 +108,8 @@ export function renderResultScreen(): void {
   if (repeatWrap) repeatWrap.innerHTML = isMistakes ? '' : mistakesButton('resultMistakesNotice');
   const notice = document.getElementById('resultMistakesNotice');
   if (notice) notice.classList.add('hidden');
+  const remindEl = document.getElementById('resultRemind');
+  if (remindEl) remindEl.innerHTML = resultOffer();
   const scoreEl = document.getElementById('resultScoreHeading');
   if (scoreEl) scoreEl.textContent = `${t('correctly')} ${correctCount} ${t('of')} ${total}`;
   // Порог как на НЦНЭ (75 из 150 = 50 %; в Мини-НЦНЭ 10 из 20) — для симулятора и Мини-НЦНЭ одинаково

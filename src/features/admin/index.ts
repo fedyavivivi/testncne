@@ -8,10 +8,15 @@ import { parseCsvText, CSV_TEMPLATE } from '../../shared/csv/parser.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS, MINI_TEST_SIZE } from '../../shared/config.js';
 import { buildSubjectSets } from '../../shared/subjectSets.js';
 import * as data from './data.js';
+import { btn, ico, pill } from './parts.js';
+import { renderUsers, usersView } from './users.js';
+import { clearCreated, createdText, readTeacherForm, renderTeachers, suggestFromName, teachersView, updatePicked } from './teachers.js';
+import { makePassword } from '../../shared/teachers.js';
+import type { UserGroup, UserSort } from '../../shared/adminUsers.js';
 import { perMember } from '../../shared/groups.js';
 import type { AdmUser, AdmCollection, AdmBundle, AdmQuestion, L, Tr } from './data.js';
 
-type Tab = 'users' | 'collections' | 'bundles' | 'reports' | 'payment' | 'rating' | 'password';
+type Tab = 'users' | 'teachers' | 'collections' | 'bundles' | 'reports' | 'payment' | 'rating' | 'password';
 /** id редактируемого вопроса; NEW_Q — форма нового вопроса. */
 const NEW_Q = '__new__';
 
@@ -19,7 +24,7 @@ const ui = {
   tab: 'users' as Tab,
   stats: null as null | Record<string, number>,
   users: [] as AdmUser[],
-  userQuery: '',
+  teachers: [] as AdmUser[],
   collections: [] as AdmCollection[],
   bundles: [] as AdmBundle[],
   openCollectionId: null as string | null,
@@ -40,8 +45,6 @@ const ui = {
 };
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
-const fmtDate = (ms: number | null | undefined) => (ms ? new Date(ms).toLocaleDateString('ru-RU') : '—');
-const daysLeft = (ms: number) => Math.max(0, Math.ceil((ms - Date.now()) / 86400_000));
 const root = () => document.getElementById('adminRoot');
 let wired = false;
 
@@ -67,7 +70,8 @@ async function load(what: Tab | 'stats' | 'questions'): Promise<void> {
     }
   }
   if (what === 'rating') ui.rating = await data.listRatedGroups();
-  if (what === 'users') ui.users = await data.listUsers(ui.userQuery);
+  if (what === 'users') ui.users = await data.listUsers();
+  if (what === 'teachers') ui.teachers = await data.listTeachers();
   if (what === 'questions' && ui.openCollectionId) {
     ui.questions = await data.listQuestions(ui.openCollectionId);
   }
@@ -100,33 +104,11 @@ export async function renderAdminScreen(): Promise<void> {
 }
 
 // ---------- разметка ----------
-const btn = (label: string, act: string, data: Record<string, string | number> = {}, kind: 'primary' | 'plain' | 'danger' = 'plain') => {
-  const attrs = Object.entries(data).map(([k, v]) => ` data-${k}="${escapeHtml(String(v))}"`).join('');
-  const cls = kind === 'primary' ? 'btn-primary-classic' : 'btn-classic';
-  const danger = kind === 'danger' ? ' text-red-700 dark:text-red-300' : '';
-  return `<button type="button" class="${cls} py-1 px-2.5 text-[12.5px]${danger}" data-adm="${act}"${attrs}>${label}</button>`;
-};
-// Иконки Lucide (lucide.dev, ISC) в том же виде, что в навбаре (index.html, .nav-ico): контур, currentColor.
-const ICONS = {
-  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
-  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
-  eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
-  image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
-  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-};
-const ico = (name: keyof typeof ICONS, extra = '') =>
-  `<svg class="adm-ico${extra ? ` ${extra}` : ''}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
-
-const pill = (text: string, tone: 'green' | 'blue' | 'gray' | 'amber' | 'purple' | 'red') => {
-  const c = { green: 'bg-emerald-700', blue: 'bg-sky-700', gray: 'bg-gray-500', amber: 'bg-amber-600', purple: 'bg-violet-700', red: 'bg-red-700' }[tone];
-  return `<span class="px-1.5 py-0.5 ${c} text-white text-[11.5px] font-bold whitespace-nowrap">${text}</span>`;
-};
-
 function render(): void {
   const el = root();
   if (!el) return;
   const s = ui.stats;
-  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['reports', ui.reports.length ? `Жалобы · ${ui.reports.length}` : 'Жалобы'], ['payment', ui.paymentRequests.length + ui.groupRequests.length ? `Оплата · заявки: ${ui.paymentRequests.length + ui.groupRequests.length}` : 'Оплата'], ['rating', 'Рейтинг групп'], ['password', 'Мой пароль']];
+  const tabs: [Tab, string][] = [['users', 'Пользователи и VIP'], ['teachers', 'Преподаватели'], ['collections', 'Сборники и пробники'], ['bundles', 'Симуляторы НЦНЭ'], ['reports', ui.reports.length ? `Жалобы · ${ui.reports.length}` : 'Жалобы'], ['payment', ui.paymentRequests.length + ui.groupRequests.length ? `Оплата · заявки: ${ui.paymentRequests.length + ui.groupRequests.length}` : 'Оплата'], ['rating', 'Рейтинг групп'], ['password', 'Мой пароль']];
   el.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--sub-border)] pb-2">
       <h1 class="font-bold text-base text-[color:var(--text-primary)]">Админ-панель</h1>
@@ -140,53 +122,8 @@ function render(): void {
       ${tabs.map(([id, label]) => `<button type="button" class="classic-tab ${ui.tab === id ? 'active' : ''}" data-adm="tab" data-tab="${id}">${label}</button>`).join('')}
     </div>
     ${ui.message ? `<div id="adminMessage" class="p-2.5 border text-xs ${ui.message.kind === 'ok' ? 'border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200' : 'border-red-600 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200'}">${escapeHtml(ui.message.text)}</div>` : ''}
-    ${ui.tab === 'users' ? renderUsers() : ui.tab === 'collections' ? (ui.openCollectionId ? renderQuestions() : renderCollections()) : ui.tab === 'bundles' ? renderBundles() : ui.tab === 'reports' ? renderReports() : ui.tab === 'payment' ? renderPayment() : ui.tab === 'rating' ? renderRating() : renderPassword()}
+    ${ui.tab === 'users' ? renderUsers(ui.users, s?.users ?? 0) : ui.tab === 'teachers' ? renderTeachers(ui.teachers, ui.collections) : ui.tab === 'collections' ? (ui.openCollectionId ? renderQuestions() : renderCollections()) : ui.tab === 'bundles' ? renderBundles() : ui.tab === 'reports' ? renderReports() : ui.tab === 'payment' ? renderPayment() : ui.tab === 'rating' ? renderRating() : renderPassword()}
   `;
-}
-
-function renderUsers(): string {
-  const rows = ui.users.map((u) => {
-    const vip = u.role === 'admin'
-      ? pill('АДМИН', 'purple')
-      : u.vipActive ? pill(`VIP до ${fmtDate(u.vipUntil)} · ${daysLeft(u.vipUntil)} дн.`, 'green') : pill('без VIP', 'gray');
-    const isMe = u.id === state.currentUser?.id;
-    return `<div class="classic-box p-2.5 space-y-2${u.banned ? ' border-red-600' : ''}" data-user-row="${u.id}">
-      <div class="flex flex-wrap items-start justify-between gap-2">
-        <div class="min-w-0">
-          <div class="font-bold text-sm text-[color:var(--text-primary)]">${escapeHtml(u.name)}</div>
-          <div class="text-[12.5px] text-[color:var(--text-muted)] break-all">${escapeHtml(u.email)}${u.username ? ` · логин <b>${escapeHtml(u.username)}</b>` : ''}</div>
-          <div class="text-[11.5px] text-[color:var(--text-muted)]">Регистрация ${fmtDate(u.createdAt)} · вход ${fmtDate(u.lastLoginAt)} · тестов ${u.attempts}</div>
-          <div class="text-[11.5px] text-[color:var(--text-muted)] break-all">ID <code class="select-all">${escapeHtml(u.id)}</code></div>
-        </div>
-        <div class="flex flex-wrap gap-1">${u.banned ? pill(`ЗАБАНЕН${u.bannedAt ? ` ${fmtDate(u.bannedAt)}` : ''}`, 'red') : ''}${vip}</div>
-      </div>
-      ${u.role === 'admin'
-        ? `<p class="text-[12.5px] text-[color:var(--text-muted)]">Админу открыты все сборники и симуляторы без VIP — забирать нечего. Чтобы закрыть доступ, нажмите «Снять админа».</p>`
-        : `<div class="flex flex-wrap items-center gap-1">
-        ${btn('+7 дней', 'vip-add', { user: u.id, days: 7 })}
-        ${btn('+30 дней', 'vip-add', { user: u.id, days: 30 }, 'primary')}
-        ${btn('+90 дней', 'vip-add', { user: u.id, days: 90 })}
-        ${btn('До экзамена (30.06)', 'vip-exam', { user: u.id })}
-        <input type="date" class="classic-input py-0.5 text-[12.5px]" data-vip-date="${u.id}" aria-label="VIP до даты" />
-        ${btn('Выдать до даты', 'vip-set', { user: u.id })}
-        ${u.vipUntil > 0 ? btn('Снять VIP', 'vip-revoke', { user: u.id }, 'danger') : ''}
-      </div>`}
-      <div class="flex flex-wrap gap-1 border-t border-[color:var(--sub-border)] pt-1.5">
-        ${btn('Выйти на всех устройствах', 'user-logout', { user: u.id })}
-        ${isMe ? '' : u.role === 'admin' ? btn('Снять админа', 'role', { user: u.id, role: 'student' }, 'danger') : btn('Сделать админом', 'role', { user: u.id, role: 'admin' })}
-        ${isMe || u.role === 'admin' ? '' : u.banned ? btn('Разбанить', 'unban', { user: u.id }) : btn('Забанить', 'ban', { user: u.id }, 'danger')}
-        ${isMe || u.role === 'admin' ? '' : btn('Удалить', 'delete-user', { user: u.id }, 'danger')}
-      </div>
-    </div>`;
-  }).join('');
-  return `<div class="space-y-2">
-    <form data-adm-form="user-search" class="flex gap-1">
-      <input name="q" value="${escapeHtml(ui.userQuery)}" placeholder="Поиск: имя, email, логин или ID с водяного знака" class="classic-input flex-1" />
-      <button type="submit" class="btn-primary-classic px-3">Найти</button>
-    </form>
-    <p class="text-[12.5px] text-[color:var(--text-muted)]">VIP открывает все сборники и симуляторы. «+30 дней» продлевает от текущей даты окончания, если VIP ещё действует. Показаны последние 200.</p>
-    ${rows || '<div class="classic-box-alt text-xs text-center text-[color:var(--text-muted)]">Никого не найдено</div>'}
-  </div>`;
 }
 
 /** Сборники по 20 внутри предмета: каждый можно скрыть и открыть отдельно. Номера те же, что видит студент. */
@@ -510,8 +447,25 @@ async function onSubmit(form: HTMLFormElement): Promise<void> {
   const fd = new FormData(form);
   const kind = form.dataset.admForm;
   if (kind === 'user-search') {
-    ui.userQuery = String(fd.get('q') || '').trim();
-    return run(async () => {}, ['users']);
+    usersView.query = String(fd.get('q') || '').trim();
+    usersView.shown = 0;
+    return render();
+  }
+  if (kind === 'create-teacher') {
+    const input = readTeacherForm(fd, ui.collections);
+    teachersView.draft = input;
+    return run(async () => {
+      await data.createTeacher(input);
+      teachersView.created = { name: input.name.trim(), login: input.login.trim().toLowerCase(), password: input.password };
+      teachersView.draft = null;
+    }, ['teachers', 'stats'], 'Аккаунт преподавателя создан');
+  }
+  if (kind === 'teacher-cols') {
+    const { cols } = readTeacherForm(fd, ui.collections);
+    return run(async () => {
+      await data.setTeacherCols(String(form.dataset.user), cols);
+      teachersView.edit = '';
+    }, ['teachers'], cols.length ? 'Доступ сохранён' : 'Доступ ко всем предметам закрыт');
   }
   if (kind === 'create-col') {
     const isFree = fd.get('isFree') === 'on';
@@ -660,6 +614,44 @@ async function onClick(b: HTMLElement): Promise<void> {
       ui.editQuestionId = null;
       render();
       return run(async () => {}, ui.tab === 'password' ? [] : [ui.tab]);
+    case 'user-group':
+      usersView.group = d.group as UserGroup;
+      usersView.shown = 0;
+      return render();
+    case 'user-view':
+      usersView.list = d.view === 'list';
+      usersView.open = '';
+      return render();
+    case 'user-open':
+      usersView.open = usersView.open === user ? '' : user;
+      render();
+      root()?.querySelector<HTMLElement>(`[data-adm="user-open"][data-user="${user}"]`)?.focus({ preventScroll: true });
+      return;
+    case 'users-more':
+      usersView.shown += 100;
+      return render();
+    case 'to-teachers':
+      ui.tab = 'teachers';
+      ui.message = null;
+      render();
+      return run(async () => {}, ['teachers']);
+    case 'teacher-password': {
+      const input = root()?.querySelector<HTMLInputElement>('[name="password"]');
+      if (input) input.value = makePassword();
+      return;
+    }
+    case 'teacher-copy': {
+      const ok = await navigator.clipboard.writeText(createdText()).then(() => true, () => false);
+      b.textContent = ok ? 'Скопировано' : 'Не вышло, выделите текст';
+      return;
+    }
+    case 'teacher-done':
+      clearCreated();
+      ui.message = null;
+      return render();
+    case 'teacher-edit':
+      teachersView.edit = teachersView.edit === user ? '' : user;
+      return render();
     case 'report-open':
       // К вопросу: вкладка «Сборники», нужный сборник, форма редактирования вопроса
       ui.tab = 'collections';
@@ -715,17 +707,17 @@ async function onClick(b: HTMLElement): Promise<void> {
       return run(() => data.setVip(user, 'revoke', null, me()), ['users', 'stats'], 'VIP снят');
     case 'ban':
       if (!window.confirm('Забанить пользователя? Его сразу выкинет с сайта, и войти он не сможет, пока вы не разбаните.')) return;
-      return run(() => data.setBan(user, true, me()), ['users', 'stats'], 'Пользователь забанен');
+      return run(() => data.setBan(user, true, me()), [ui.tab === 'teachers' ? 'teachers' : 'users', 'stats'], 'Аккаунт заблокирован');
     case 'unban':
       if (!window.confirm('Разбанить пользователя? Он снова сможет входить.')) return;
-      return run(() => data.setBan(user, false, me()), ['users', 'stats'], 'Пользователь разбанен');
+      return run(() => data.setBan(user, false, me()), [ui.tab === 'teachers' ? 'teachers' : 'users', 'stats'], 'Аккаунт разблокирован');
     case 'delete-user':
       if (!window.confirm(
         'Удалить пользователя? Удалятся профиль, VIP и результаты тестов. Это нельзя отменить.\n\n' +
         'Аккаунт входа останется в Firebase: если человек войдёт снова, у него будет пустой профиль без VIP. ' +
         'Чтобы он не мог войти совсем — нажмите «Забанить» вместо удаления или удалите его в Firebase Console → Authentication → Users.',
       )) return;
-      return run(() => data.deleteUser(user), ['users', 'stats'], 'Пользователь удалён');
+      return run(() => data.deleteUser(user), [ui.tab === 'teachers' ? 'teachers' : 'users', 'stats'], 'Пользователь удалён');
     case 'user-logout':
       return run(() => data.logoutEverywhere(user), [], 'Пользователь разлогинен на всех устройствах');
     case 'role':
@@ -802,6 +794,18 @@ function wire(): void {
       e.preventDefault();
       void onClick(b);
     }
+  });
+  el.addEventListener('change', (e) => {
+    const field = e.target as HTMLInputElement;
+    if (field.dataset.admChange === 'user-sort') {
+      usersView.sort = field.value as UserSort;
+      render();
+      root()?.querySelector<HTMLElement>('[data-adm-change="user-sort"]')?.focus();
+    } else if (field.name === 'cols') updatePicked(field);
+  });
+  el.addEventListener('input', (e) => {
+    const field = e.target as HTMLInputElement;
+    if (field.closest('[data-adm-form="create-teacher"]')) suggestFromName(field, ui.teachers);
   });
   el.addEventListener('submit', (e) => {
     const f = (e.target as HTMLElement).closest<HTMLFormElement>('form[data-adm-form]');

@@ -14,6 +14,36 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Напоминание «давно не занимались» (шлёт reminders/send.mjs). Текст приходит готовым, адрес - только свой сайт.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    /* пустое или чужое сообщение - покажем запасной текст */
+  }
+  event.waitUntil(self.registration.showNotification(data.title || 'Protocol75', {
+    body: data.body || 'Давно вас не видели. Тесты ждут!',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: 'p75-reminder', // новое напоминание заменяет старое, а не копится
+    data: { url: data.url || '/collections/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || '/', self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((tabs) => {
+      // открытую вкладку только показываем: вдруг там идёт тест
+      const tab = tabs.find((c) => new URL(c.url).origin === self.location.origin);
+      return tab ? tab.focus() : self.clients.openWindow(url.href);
+    }),
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;

@@ -9,7 +9,8 @@ import {
 } from './backend.js';
 import { rememberAttempt } from './stats.js';
 import { buildMiniSets } from '../shared/miniSets.js';
-import { buildMixedSets, buildSubjectSets, hasSubject, trialSets } from '../shared/subjectSets.js';
+import { buildMixedSets, buildSubjectSets, givenSets, hasSubject, trialSets } from '../shared/subjectSets.js';
+import { isLimitedTeacher } from '../shared/teachers.js';
 import { mergeMistakes } from '../shared/mistakes.js';
 import { publishMyCard } from './groups.js';
 
@@ -26,13 +27,17 @@ export function applyUser(user: ServerUser | null): void {
 
 export async function refreshCatalog(): Promise<void> {
   const isAdmin = Boolean(state.isAuthenticated && state.currentUser?.role === 'admin');
-  const data = await fetchCatalog(state.subscriptionActive, isAdmin);
+  const data = await fetchCatalog(state.subscriptionActive, isAdmin, state.currentUser?.teacherCols);
   state.collections = data.collections;
   state.oldSets = buildMiniSets(data.collections.filter((c) => !hasSubject(c)));
   // Скрытые сборники видит только админ. Номера остальных не сдвигаются
   const bySubject = buildSubjectSets(data.collections).filter((s) => isAdmin || !s.hidden);
   // Пока админ не загрузил предметы в базу, показываем старые сборники
   state.miniSets = bySubject.length ? [...trialSets(state.oldSets), ...bySubject, ...buildMixedSets(data.collections)] : state.oldSets;
+  // Преподаватель видит только пробники и то, что ему открыл админ
+  if (isLimitedTeacher(state.currentUser)) {
+    state.miniSets = [...trialSets(state.oldSets), ...bySubject.filter((s) => !s.locked), ...givenSets(data.collections)];
+  }
   state.examBundles = data.bundles;
   // вопросы удалённых сборников больше не нужны
   const ids = new Set(data.collections.map((c) => c.id));

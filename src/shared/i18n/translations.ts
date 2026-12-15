@@ -1758,3 +1758,31 @@ Object.assign(UI_EXTRA.en, {
   pfSubjTable: 'By subject', pfSubjTableSub: 'One mark is one set. Passed sets are filled.',
   pfSubjName: 'Subject', pfSubjPassed: 'Passed', pfSubjPct: 'Average', pfOldMini: 'old set',
 });
+// Преподаватели и напоминания «давно не занимались» (src/features/profile/reminders.ts)
+Object.assign(UI_EXTRA.ru, {
+  teacherBadge: 'Преподаватель', miniGiven: 'Отдельные сборники', miniTeacherSub: 'Предметы, которые вам открыл администратор.',
+  remTitle: 'Напоминания', remSub: 'Если есть подписка, а тестов не было 3 дня, мы напомним. Пока вы занимаетесь, ничего не придёт.',
+  remEmail: 'Письмо на почту', remPush: 'Уведомление в этом браузере', remPushSub: 'Придёт, даже если сайт закрыт.',
+  remPushDenied: 'Уведомления запрещены в браузере. Разрешите их в настройках сайта (значок слева от адреса) и обновите страницу.',
+  remPushIos: 'На iPhone сначала добавьте сайт на экран «Домой», потом включите здесь.', remPushNone: 'Этот браузер не поддерживает уведомления.',
+  remPushFailed: 'Не получилось включить уведомления. Обновите страницу и попробуйте ещё раз.',
+  remOffer: 'Напомнить, если пропаду на 3 дня', remOfferDone: 'Готово, напомним. Отключить можно в «Прогрессе».',
+});
+Object.assign(UI_EXTRA.kk, {
+  teacherBadge: 'Оқытушы', miniGiven: 'Жеке жинақтар', miniTeacherSub: 'Әкімші сізге ашқан пәндер.',
+  remTitle: 'Еске салу', remSub: 'Жазылым бар болып, 3 күн тест өтпесеңіз, еске саламыз. Айналысып жүргенде ештеңе келмейді.',
+  remEmail: 'Поштаға хат', remPush: 'Осы браузердегі хабарландыру', remPushSub: 'Сайт жабық болса да келеді.',
+  remPushDenied: 'Браузерде хабарландыруға тыйым салынған. Сайт баптауында (мекенжайдың сол жағындағы белгіше) рұқсат беріп, бетті жаңартыңыз.',
+  remPushIos: 'iPhone-да алдымен сайтты «Үй» экранына қосыңыз, содан кейін осында қосыңыз.', remPushNone: 'Бұл браузер хабарландыруды қолдамайды.',
+  remPushFailed: 'Хабарландыруды қосу мүмкін болмады. Бетті жаңартып, қайталап көріңіз.',
+  remOffer: '3 күн кірмесем, еске салыңыз', remOfferDone: 'Дайын, еске саламыз. «Прогресс» бөлімінде өшіруге болады.',
+});
+Object.assign(UI_EXTRA.en, {
+  teacherBadge: 'Teacher', miniGiven: 'Separate sets', miniTeacherSub: 'Subjects the administrator opened for you.',
+  remTitle: 'Reminders', remSub: 'If you have a subscription but take no tests for 3 days, we will remind you. While you study, nothing is sent.',
+  remEmail: 'Email', remPush: 'Notification in this browser', remPushSub: 'Arrives even when the site is closed.',
+  remPushDenied: 'Notifications are blocked in the browser. Allow them in the site settings (icon to the left of the address) and reload the page.',
+  remPushIos: 'On iPhone, first add the site to the Home Screen, then turn this on here.', remPushNone: 'This browser does not support notifications.',
+  remPushFailed: 'Could not turn notifications on. Reload the page and try again.',
+  remOffer: 'Remind me if I disappear for 3 days', remOfferDone: 'Done, we will remind you. You can turn it off in "Progress".',
+});

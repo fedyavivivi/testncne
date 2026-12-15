@@ -1,0 +1,14 @@
+{
+  "name": "protocol75-reminders",
+  "private": true,
+  "type": "module",
+  "description": "Напоминания студентам с VIP, которые 3 дня не проходили тесты. Запускает GitHub Actions, см. docs/REMINDERS.md.",
+  "scripts": {
+    "send": "node send.mjs"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^9.4.1",
+    "nodemailer": "^10.6.7",
+    "web-push": "^4.0.0"
+  }
+}

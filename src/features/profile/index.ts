@@ -13,6 +13,7 @@ import {
 import { mixedSets, spine, subjectChapters } from '../collections/contents.js';
 import { isCustomTarget } from '../../shared/subjectSets.js';
 import { availableMistakes, mistakesButton, availableBookmarks, bookmarksButton } from '../mistakes/index.js';
+import { remindersPanel } from './reminders.js';
 import { currentSignInMethod, deleteMyAccount, BackendError } from '../../app/backend.js';
 import { errorText } from '../../app/session.js';
 import { navigateTo } from '../../app/router.js';
@@ -169,7 +170,7 @@ function draw(attempts: AttemptRecord[]): void {
       }
     </section>`;
 
-  setRoot(`<div class="space-y-6 pf-appear">${rulesNote()}${tracks}${mistakes}${bookmarksPanel()}${table}${recent}${installPanel()}${accountPanel()}</div>`);
+  setRoot(`<div class="space-y-6 pf-appear">${rulesNote()}${tracks}${mistakes}${bookmarksPanel()}${table}${recent}${remindersPanel()}${installPanel()}${accountPanel()}</div>`);
 }
 
 function targetTitle(a: AttemptRecord): string {

@@ -6,16 +6,21 @@ import { fetchQuestionsAt } from '../../app/backend.js';
 import { errorText, isNeedLogin, isNeedVip } from '../../app/session.js';
 import { CUSTOM_MAX, CUSTOM_MIN, hasSubject, openCount, pickPlaces } from '../../shared/subjectSets.js';
 import { SUBJECTS } from '../../shared/subjects.js';
+import { isLimitedTeacher, openToUser } from '../../shared/teachers.js';
 import { plural, x, xf } from '../../shared/i18n/index.js';
 import { escapeAttr, escapeHtml } from '../../shared/utils/escape.js';
 import { beginTest } from '../mistakes/index.js';
+
+/** Подписка есть или это преподаватель: ему - только открытые предметы. */
+const allowed = (): boolean => state.subscriptionActive || isLimitedTeacher(state.currentUser);
+const myCollections = () => openToUser(state.collections, state.currentUser);
 
 const choice = { subjects: new Set<string>(), n: 15 };
 
 /** Сколько вопросов в каждом предмете. */
 function counts(): Map<string, number> {
   const out = new Map<string, number>();
-  for (const c of state.collections) if (hasSubject(c) && openCount(c)) out.set(c.subject!, (out.get(c.subject!) ?? 0) + openCount(c));
+  for (const c of myCollections()) if (hasSubject(c) && openCount(c)) out.set(c.subject!, (out.get(c.subject!) ?? 0) + openCount(c));
   return out;
 }
 
@@ -45,7 +50,7 @@ export function customFormHtml(): string {
         <input type="range" id="customCount" class="group-slider" min="${CUSTOM_MIN}" max="${CUSTOM_MAX}" step="1" value="${choice.n}" style="--fill: ${fill(choice.n)}" aria-valuetext="${escapeAttr(plural('miniQ', choice.n))}" />
         <div class="group-ticks" aria-hidden="true">${marks.map((m) => `<span>${m}</span>`).join('')}</div>
       </div>
-      <p id="customNotice" class="toc-lead" role="status">${escapeHtml(state.subscriptionActive ? '' : x('miniCustomNeedSub'))}</p>
+      <p id="customNotice" class="toc-lead" role="status">${escapeHtml(allowed() ? '' : x('miniCustomNeedSub'))}</p>
       <button type="button" data-action="mini-custom-start" id="customStart" class="btn-primary-classic custom-start" ${choice.subjects.size ? '' : 'disabled'}>${escapeHtml(startLabel())}</button>
     </section>`;
 }
@@ -70,7 +75,7 @@ export function updateCustomForm(): void {
   }
   const short = choice.subjects.size > 0 && available() < choice.n;
   const notice = document.getElementById('customNotice');
-  if (notice) notice.textContent = short ? xf('miniCustomFew', { n: plural('miniQ', available()) }) : state.subscriptionActive ? '' : x('miniCustomNeedSub');
+  if (notice) notice.textContent = short ? xf('miniCustomFew', { n: plural('miniQ', available()) }) : allowed() ? '' : x('miniCustomNeedSub');
 }
 
 export function toggleAllSubjects(): void {
@@ -94,7 +99,7 @@ export async function startCustomTest(noticeId = 'customNotice'): Promise<void> 
     void navigateTo('auth');
     return;
   }
-  if (!state.subscriptionActive) {
+  if (!allowed()) {
     state.paymentStatus = 'waiting';
     void navigateTo('payment');
     return;
@@ -118,7 +123,7 @@ export async function startCustomTest(noticeId = 'customNotice'): Promise<void> 
     const list = new Map<string, Question>();
     // Одинаковый вопрос бывает в двух предметах: повтор выкидываем и один раз добираем вместо него другой
     for (let round = 0; round < 2 && list.size < want; round++) {
-      const places = pickPlaces(state.collections, [...choice.subjects], want - list.size, taken);
+      const places = pickPlaces(myCollections(), [...choice.subjects], want - list.size, taken);
       if (!places.size) break;
       places.forEach((pos, colId) => pos.forEach((p) => taken.add(`${colId}:${p}`)));
       for (const q of await fetchQuestionsAt(places)) if (!list.has(textKey(q))) list.set(textKey(q), q);

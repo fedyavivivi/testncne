@@ -80,3 +80,7 @@ export function daysUntilExam(now = Date.now(), iso = EXAM_DATE_ISO): number {
   const d = new Date(`${iso}T00:00:00`).getTime();
   return Math.max(0, Math.ceil((d - now) / 86_400_000));
 }
+
+// Уведомления браузера «давно не занимались»: публичный ключ (не секрет). Закрытый лежит в reminders/.env и в секретах GitHub.
+// Менять только парой: со старым ключом уже включённые уведомления перестанут приходить.
+export const PUSH_PUBLIC_KEY = 'BKzcoopCkbBRQRCHEdYHi43EqWWeVSIeYxRIvaOHTlTGeV5Dof9ZRSXY64nHH4gO8afDtZZL9gE9YJTIx1HkND8';

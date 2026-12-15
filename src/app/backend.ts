@@ -10,10 +10,10 @@
 //   attempts/{id}                       результаты тестов
 //   vipLog/{id}                         кто кому выдал VIP
 //   groups/{id}, groupStats/{id}        группы и таблица недели (src/app/groups.ts)
-import { initializeApp, type FirebaseApp } from 'firebase/app';
+import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  signOut, sendPasswordResetEmail, sendEmailVerification, updatePassword, reauthenticateWithCredential, EmailAuthProvider,
+  setPersistence, inMemoryPersistence, signOut, sendPasswordResetEmail, sendEmailVerification, updatePassword, reauthenticateWithCredential, EmailAuthProvider,
   GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, deleteUser,
   type Auth, type User,
 } from 'firebase/auth';
@@ -26,6 +26,7 @@ import type { Collection, ExamBundle, MiniPart, Question } from './store.js';
 import { baseCollectionId } from '../shared/miniSets.js';
 import { CONSENT_VERSION } from '../shared/config.js';
 import { parseNotes } from '../shared/bookmarks.js';
+import { isTeacherEmail, teacherEmail, teacherLogin } from '../shared/teachers.js';
 
 export class BackendError extends Error {
   constructor(
@@ -50,6 +51,8 @@ let app: FirebaseApp | null = null;
 let authInst: Auth | null = null;
 let dbInst: Firestore | null = null;
 
+const appConfig = () => (USE_EMULATOR ? { ...firebaseConfig, apiKey: 'demo-key', projectId: 'demo-medaccred' } : firebaseConfig);
+
 /** Само приложение Firebase (для аналитики). */
 export function fbApp(): FirebaseApp {
   fb();
@@ -59,7 +62,7 @@ export function fbApp(): FirebaseApp {
 export function fb(): { auth: Auth; db: Firestore } {
   if (!isConfigured()) throw new BackendError('not_configured', NOT_CONFIGURED_MESSAGE);
   if (!app) {
-    app = initializeApp(USE_EMULATOR ? { ...firebaseConfig, apiKey: 'demo-key', projectId: 'demo-medaccred' } : firebaseConfig);
+    app = initializeApp(appConfig());
     authInst = getAuth(app);
     dbInst = getFirestore(app);
     if (USE_EMULATOR) {
@@ -68,6 +71,30 @@ export function fb(): { auth: Auth; db: Firestore } {
     }
   }
   return { auth: authInst!, db: dbInst! };
+}
+
+/**
+ * Аккаунт входа для другого человека (преподаватель). Во втором, временном приложении Firebase:
+ * в основном createUser выкинул бы админа из его аккаунта. save записывает профиль; не вышло - аккаунт входа убираем.
+ */
+export async function createAccountFor(email: string, password: string, save: (uid: string) => Promise<void>): Promise<void> {
+  const second = initializeApp(appConfig(), `new-account-${Date.now()}`);
+  try {
+    const auth = getAuth(second);
+    if (USE_EMULATOR) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    await setPersistence(auth, inMemoryPersistence);
+    const { user } = await createUserWithEmailAndPassword(auth, email, password);
+    try {
+      await save(user.uid);
+    } catch (e) {
+      await deleteUser(user).catch(() => {});
+      throw e;
+    }
+  } catch (e) {
+    throw toBackendError(e);
+  } finally {
+    await deleteApp(second).catch(() => {});
+  }
 }
 
 // ---------- ошибки ----------
@@ -131,7 +158,9 @@ export interface ServerUser {
   name: string;
   email: string;
   username: string | null;
-  role: 'student' | 'admin';
+  role: 'student' | 'admin' | 'teacher';
+  /** Сборники, открытые преподавателю админом (у остальных пусто). */
+  teacherCols: string[];
   vipUntil: number;
   vipActive: boolean;
   /** Вопросы с неверным ответом («сборник/вопрос», свежие первыми) — для «Повторить мои ошибки». */
@@ -150,14 +179,15 @@ export const isBootstrapAdmin = (email: string | null | undefined): boolean =>
 export function toServerUser(uid: string, d: DocumentData): ServerUser {
   const email = String(d.email || '').toLowerCase();
   // Админ — только по роли в профиле (как в firestore.rules). Email админом не делает.
-  const role: 'student' | 'admin' = d.role === 'admin' ? 'admin' : 'student';
+  const role: ServerUser['role'] = d.role === 'admin' || d.role === 'teacher' ? d.role : 'student';
   const vipUntil = Number(d.vipUntil) || 0;
   return {
     id: uid,
     name: String(d.name || BOOTSTRAP_ADMINS.find((a) => a.email === email)?.name || email),
     email,
-    username: BOOTSTRAP_ADMINS.find((a) => a.email === email)?.username || null,
+    username: BOOTSTRAP_ADMINS.find((a) => a.email === email)?.username || teacherLogin(email) || null,
     role,
+    teacherCols: role === 'teacher' && Array.isArray(d.teacherCols) ? d.teacherCols.map(String) : [],
     vipUntil,
     vipActive: role === 'admin' || vipUntil > Date.now(),
     mistakes: Array.isArray(d.mistakes) ? d.mistakes.filter((m: unknown): m is string => typeof m === 'string') : [],
@@ -283,7 +313,7 @@ async function claimSession(user: User, name?: string): Promise<ServerUser> {
 // Войти можно только с подтверждённым email: при регистрации Firebase присылает письмо со ссылкой.
 // Стартовые админы созданы в консоли Firebase без письма — для них подтверждение не требуется.
 // То же самое проверяют правила firestore.rules (email_verified), так что обойти это из браузера нельзя.
-const needsVerification = (user: User): boolean => !user.emailVerified && !isBootstrapAdmin(user.email);
+const needsVerification = (user: User): boolean => !user.emailVerified && !isBootstrapAdmin(user.email) && !isTeacherEmail(user.email);
 
 /** Язык писем Firebase (подтверждение почты, сброс пароля). */
 export function setEmailLanguage(locale: string): void {
@@ -331,11 +361,11 @@ export async function initSession(): Promise<SessionEvent> {
   return { user: toServerUser(user.uid, snap.data()) };
 }
 
-/** Вход по email или логину стартового админа (daniil, assyl, nurs — см. BOOTSTRAP_ADMINS). */
+/** Вход по email, логину стартового админа (daniil, assyl, nurs — см. BOOTSTRAP_ADMINS) или логину преподавателя. */
 export async function login(loginOrEmail: string, password: string): Promise<ServerUser> {
   const { auth } = fb();
   const l = loginOrEmail.trim().toLowerCase();
-  const email = l.includes('@') ? l : BOOTSTRAP_ADMINS.find((a) => a.username === l)?.email || l;
+  const email = l.includes('@') ? l : BOOTSTRAP_ADMINS.find((a) => a.username === l)?.email || (l ? teacherEmail(l) : '');
   if (!email.includes('@')) throw new BackendError('wrong_credentials', 'Неверный логин или пароль');
   try {
     const cred = await signInWithEmailAndPassword(auth, email, password);
@@ -375,6 +405,7 @@ export async function loginWithGoogle(): Promise<ServerUser> {
 /** Регистрация: создаёт аккаунт и профиль, отправляет письмо для подтверждения почты и выходит. Возвращает email. */
 export async function register(name: string, email: string, password: string): Promise<string> {
   const { auth } = fb();
+  if (isTeacherEmail(email)) throw new BackendError('bad_email', 'Аккаунты преподавателей создаёт администратор');
   if (isBootstrapAdmin(email)) {
     throw new BackendError('user_exists', 'Этот email — аккаунт админа. Войдите на вкладке «Вход».');
   }
@@ -460,7 +491,7 @@ type CatalogBundle = ExamBundle & { questionCount: number; locked: boolean };
 const byOrder = (a: DocumentData, b: DocumentData) =>
   Number(Boolean(b.isFree)) - Number(Boolean(a.isFree)) || (a.position || 0) - (b.position || 0) || (a.createdAt || 0) - (b.createdAt || 0);
 
-export async function fetchCatalog(vip: boolean, admin = false): Promise<{ collections: CatalogCollection[]; bundles: CatalogBundle[] }> {
+export async function fetchCatalog(vip: boolean, admin = false, teacherCols: readonly string[] = []): Promise<{ collections: CatalogCollection[]; bundles: CatalogBundle[] }> {
   const { db } = fb();
   try {
     const [cs, bs] = await Promise.all([getDocs(collection(db, 'collections')), getDocs(collection(db, 'bundles'))]);
@@ -477,7 +508,7 @@ export async function fetchCatalog(vip: boolean, admin = false): Promise<{ colle
       title: c.title || { ru: '', kk: '', en: '' },
       isFree: Boolean(c.isFree),
       questionCount: counts[c.id],
-      locked: !c.isFree && !c.inFreeBundle && !vip,
+      locked: !c.isFree && !c.inFreeBundle && !vip && !teacherCols.includes(c.id),
       hidden: c.hidden === true,
       subject: String(c.subject || ''),
       hiddenSets: Array.isArray(c.hiddenSets) ? c.hiddenSets.map(Number) : [],
@@ -794,6 +825,7 @@ export async function deleteMyAccount(password: string): Promise<void> {
     const request = await getDoc(doc(db, 'paymentRequests', user.uid));
     const b = writeBatch(db);
     b.delete(doc(db, 'users', user.uid));
+    b.delete(doc(db, 'reminderPrefs', user.uid));
     if (request.data()?.status === 'rejected') b.delete(request.ref);
     reports.docs.slice(0, 400).forEach((d) => b.delete(d.ref));
     await b.commit();

@@ -15,6 +15,7 @@ import {
   shuffleQuestionOrder,
 } from '../../shared/examRules.js';
 import { track } from '../../app/track.js';
+import { isLimitedTeacher } from '../../shared/teachers.js';
 import { contentsAction, contentsHtml } from './contents.js';
 import { startCustomTest, toggleAllSubjects } from './custom.js';
 
@@ -77,7 +78,8 @@ export async function openCollection(collectionId: string, autoResume = false): 
     void navigateTo('auth');
     return false;
   }
-  if (!col.isFree && !state.subscriptionActive) {
+  // Преподавателю открытые ему сборники доступны без подписки
+  if (!col.isFree && !state.subscriptionActive && !(isLimitedTeacher(state.currentUser) && !col.locked)) {
     state.paymentStatus = 'waiting';
     void navigateTo('payment');
     return false;

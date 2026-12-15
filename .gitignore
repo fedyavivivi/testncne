@@ -12,3 +12,5 @@ ui-debug.log
 # файлы с новыми сборниками для «Добавить сборники из файла» (платные вопросы — не в git, загружаются через админку)
 src/data/seed/collections-*.json
 src/data/seed/subjects-*.json
+# ключи рассылки напоминаний (docs/REMINDERS.md): только на этом компьютере и в секретах GitHub
+reminders/.env

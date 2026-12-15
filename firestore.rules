@@ -25,9 +25,10 @@ service cloud.firestore {
     // «Одно устройство»: токен пускается, только если это последнее устройство, с которого вошли.
     // И почта подтверждена (стартовые админы созданы в консоли без письма — им не нужно).
     // И аккаунт не забанен админом.
+    // Преподавателю письмо тоже не нужно: его аккаунт создал админ, а роль teacher себе поставить нельзя.
     function activeSession() {
       return signedIn() && exists(userPath())
-        && (request.auth.token.email_verified == true || bootstrapAdmin())
+        && (request.auth.token.email_verified == true || bootstrapAdmin() || get(userPath()).data.role == 'teacher')
         && get(userPath()).data.sessionAuthTime == request.auth.token.auth_time
         && get(userPath()).data.get('banned', false) != true;
     }
@@ -37,6 +38,12 @@ service cloud.firestore {
     }
     function isVip() {
       return activeSession() && (isAdmin() || get(userPath()).data.vipUntil > request.time.toMillis());
+    }
+
+    // Преподаватель: открыты только сборники, которые ему назначил админ (Админка → Преподаватели).
+    function teaches(colId) {
+      return activeSession() && get(userPath()).data.role == 'teacher'
+        && colId in get(userPath()).data.get('teacherCols', []);
     }
 
     // ---------- пользователи ----------
@@ -53,6 +60,18 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.sessionAuthTime == request.auth.token.auth_time
         && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+
+      // Преподаватель: профиль создаёт админ сразу с ролью и списком сборников, сам человек потом только входит.
+      allow create: if isAdmin() && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'vipUntil', 'createdAt', 'lastLoginAt',
+                                                 'lastActiveAt', 'sessionAuthTime', 'attemptsCount', 'teacherCols'])
+        && request.resource.data.role == 'teacher'
+        && request.resource.data.vipUntil == 0
+        && request.resource.data.attemptsCount == 0
+        && request.resource.data.sessionAuthTime == 0
+        && request.resource.data.email is string && request.resource.data.email.size() <= 100
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.teacherCols is list && request.resource.data.teacherCols.size() <= 100;
 
       // «Это устройство — текущее»: записать в sessionAuthTime время входа своего токена можно, только если
       // этот вход НОВЕЕ записанного (последний вход побеждает: старое устройство не вернёт себе сессию запросом)
@@ -109,8 +128,10 @@ service cloud.firestore {
       // чтобы уже выданные токены не могли вернуть себе сессию. Себе права менять нельзя — так всегда остаётся админ.
       allow update: if isAdmin() && request.auth.uid != uid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['vipUntil', 'role', 'adminRevoked', 'sessionAuthTime', 'sessionsRevokedAt', 'banned', 'bannedAt'])
-        && request.resource.data.role in ['student', 'admin']
+             .hasOnly(['vipUntil', 'role', 'adminRevoked', 'sessionAuthTime', 'sessionsRevokedAt', 'banned', 'bannedAt', 'teacherCols'])
+        && request.resource.data.role in ['student', 'admin', 'teacher']
+        && request.resource.data.get('teacherCols', []) is list
+        && request.resource.data.get('teacherCols', []).size() <= 100
         && request.resource.data.get('adminRevoked', false) is bool
         && request.resource.data.get('banned', false) is bool
         && request.resource.data.vipUntil is number
@@ -128,19 +149,41 @@ service cloud.firestore {
         && resource.data.role != 'admin';
     }
 
+    // ---------- напоминания «давно не занимались» ----------
+    // Настройки самого пользователя: письма и адрес браузера для уведомлений. Рассылает reminders/send.mjs (GitHub Actions),
+    // он работает с ключом сервисного аккаунта мимо этих правил. Журнал рассылки reminderLog из браузера закрыт.
+    match /reminderPrefs/{uid} {
+      function validPush(p) {
+        return p is map && p.keys().hasOnly(['endpoint', 'p256dh', 'auth'])
+          // только настоящие службы уведомлений: рассылка ходит по этому адресу
+          && p.endpoint is string && p.endpoint.size() <= 1000
+          && p.endpoint.matches('^https://(fcm[.]googleapis[.]com|[a-z0-9.-]+[.]push[.]services[.]mozilla[.]com|[a-z0-9.-]+[.]notify[.]windows[.]com|[a-z0-9.-]+[.]push[.]apple[.]com)/.+')
+          && p.p256dh is string && p.p256dh.size() <= 200
+          && p.auth is string && p.auth.size() <= 100;
+      }
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if activeSession() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['emailOff', 'locale', 'push', 'updatedAt'])
+        && request.resource.data.emailOff is bool
+        && request.resource.data.locale in ['ru', 'kk', 'en']
+        && request.resource.data.updatedAt == request.time
+        && (!('push' in request.resource.data) || validPush(request.resource.data.push));
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+
     // ---------- сборники и вопросы ----------
     match /collections/{colId} {
       allow read: if true;
       allow write: if isAdmin();
 
-      // Вопросы: бесплатный сборник (или из бесплатного симулятора) — всем, платный — только VIP.
+      // Вопросы: бесплатный сборник (или из бесплатного симулятора) — всем, платный — VIP и преподавателю, которому его открыли.
       // Сборник, скрытый админом (hidden == true), — только админам.
       match /questions/{qid} {
         allow read: if isAdmin() || (
           get(/databases/$(database)/documents/collections/$(colId)).data.get('hidden', false) != true
           && (get(/databases/$(database)/documents/collections/$(colId)).data.isFree == true
             || get(/databases/$(database)/documents/collections/$(colId)).data.get('inFreeBundle', false) == true
-            || isVip())
+            || isVip() || teaches(colId))
         );
         allow write: if isAdmin();
       }

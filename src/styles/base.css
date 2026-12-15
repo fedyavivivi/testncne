@@ -1416,3 +1416,69 @@ html.dark .pf-danger-btn { color: #fca5a5; }
 .custom-start:disabled { opacity: 1; background: var(--panel-alt); color: var(--text-muted); cursor: default; }
 /* На телефоне кнопка под рукой, пока листаешь предметы (64px - нижняя панель) */
 @media (max-width: 640px) { .custom-start { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 2; } }
+
+/* Напоминания: переключатели в «Прогрессе» */
+.rem-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--sub-border); font-size: 15px; font-weight: 600; cursor: pointer; }
+.rem-row span { min-width: 0; overflow-wrap: anywhere; }
+.rem-row small { display: block; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--text-muted); }
+.portal-main input[type='checkbox'].rem-switch { appearance: none; flex: none; position: relative; width: 44px; height: 24px; margin: 0; border-radius: 12px; background: var(--text-muted); cursor: pointer; }
+.rem-switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 150ms ease; }
+.portal-main input[type='checkbox'].rem-switch:checked { background: var(--brand); }
+.rem-switch:checked::after { transform: translateX(20px); }
+.portal-main input[type='checkbox'].rem-switch:disabled { opacity: 0.45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .rem-switch::after { transition: none; } }
+
+/* Админка: группы пользователей, список, преподаватели */
+#adminMessage + * { margin-top: 12px; }
+.adm-h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.adm-hint { margin: 0; max-width: 65ch; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+.adm-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--panel-bg); font: inherit; font-size: 13px; font-weight: 600; color: var(--text-primary); cursor: pointer; }
+.adm-chip b { font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.adm-chip:hover { border-color: var(--brand-border); }
+.adm-chip[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+.adm-chip[aria-pressed='true'] b { color: inherit; }
+.adm-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.adm-sort { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.adm-sort span { color: var(--text-muted); }
+.portal-main .adm-sort select { padding: 8px 12px; font-size: 13px; }
+.adm-lines { margin: 0; padding: 0; list-style: none; border: 1px solid var(--panel-border); border-radius: 12px; background: var(--panel-bg); overflow: hidden; }
+.adm-line + .adm-line { border-top: 1px solid var(--sub-border); }
+.adm-line-head { display: grid; grid-template-columns: minmax(0, 1fr) 80px 224px; align-items: center; gap: 16px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; background: none; font: inherit; font-size: 14px; text-align: left; color: var(--text-primary); cursor: pointer; }
+.adm-line-head:hover, .adm-line-head[aria-expanded='true'] { background: var(--panel-alt); }
+.adm-line-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.adm-line-name small { display: block; font-size: 12.5px; font-weight: 400; color: var(--text-muted); }
+.adm-line-date { font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.adm-line-status { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.adm-line-body { padding: 8px 12px 12px; }
+@media (max-width: 640px) {
+  .adm-line-head { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .adm-line-date { grid-column: 2; text-align: right; }
+  .adm-line-status { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+}
+.adm-fields { display: grid; gap: 12px; }
+.adm-fields label { display: grid; gap: 4px; align-content: start; min-width: 0; font-size: 13px; font-weight: 600; }
+.adm-fields input { width: 100%; min-width: 0; font-weight: 400; }
+.adm-pass { display: flex; gap: 4px; min-width: 0; }
+.adm-pass button { flex: none; }
+@media (min-width: 720px) { .adm-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.adm-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+.adm-picker legend { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.adm-picker legend span { font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.adm-picker summary { padding: 12px 0; border-top: 1px solid var(--sub-border); font-size: 13px; font-weight: 600; cursor: pointer; }
+.adm-pick { display: flex; align-items: center; gap: 12px; min-height: 40px; border-top: 1px solid var(--sub-border); font-size: 14px; line-height: 1.3; cursor: pointer; }
+.adm-pick input { flex: none; }
+.adm-pick span { flex: 1; min-width: 0; padding: 8px 0; }
+.adm-pick:has(:checked) span { font-weight: 600; color: var(--brand); }
+.adm-pick small { flex: none; font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.adm-pick em, .adm-tags em { font-size: 12px; font-style: normal; font-weight: 400; color: var(--text-muted); }
+@media (min-width: 720px) { .adm-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } }
+.adm-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.adm-tags li { padding: 4px 8px; border-radius: 4px; background: var(--brand-soft); font-size: 13px; font-weight: 600; color: var(--brand); }
+.adm-tags .none { background: var(--panel-alt); color: var(--text-muted); }
+/* Данные для входа: как отрывной талон, который отдают человеку */
+.adm-ticket { display: grid; gap: 12px; padding: 16px; border: 2px dashed var(--brand); border-radius: 12px; background: var(--panel-bg); }
+.adm-ticket h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.adm-ticket dl { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; }
+.adm-ticket dt { font-size: 12.5px; color: var(--text-muted); }
+.adm-ticket dd { margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: 20px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }

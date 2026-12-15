@@ -278,6 +278,10 @@ export function bootstrap(): void {
         void import('../features/landing/continue.js').then((m) => m.continueExam());
       } else if (action === 'delete-account') {
         void import('../features/profile/index.js').then((m) => m.deleteAccount());
+      } else if (action === 'reminder-email' || action === 'reminder-push') {
+        void import('../features/profile/reminders.js').then((m) => m.toggleReminder(action === 'reminder-email' ? 'email' : 'push'));
+      } else if (action === 'reminder-offer') {
+        void import('../features/profile/reminders.js').then((m) => m.acceptOffer());
       } else if (action === 'install-app') {
         void import('./pwa.js').then((m) => m.promptInstall());
       } else if (action === 'repeat-bookmarks') {
@@ -341,6 +345,8 @@ async function handleSessionEvent(user: ServerUser | null, reason?: SignOutReaso
   const prev = state.currentUser;
   const hadVip = state.subscriptionActive;
   const wasAdmin = prev?.role === 'admin';
+  const access = (u: ServerUser | null): string => (u?.role === 'teacher' ? u.teacherCols.join() : '');
+  const hadCols = access(prev);
   const { applyUser, refreshCatalog } = (await loadServer()).session;
   // vipActive считается по часам браузера: пересчитываем, чтобы истёкший VIP закрывал доступ
   applyUser({ ...user, vipActive: user.role === 'admin' || user.vipUntil > Date.now() });
@@ -349,7 +355,7 @@ async function handleSessionEvent(user: ServerUser | null, reason?: SignOutReaso
   // Только что вошли — экран и каталог обновляет сама форма входа.
   if (!prev || prev.id !== user.id) return;
   // Админ выдал или забрал VIP (или права админа): обновляем замочки и текущий экран.
-  if (hadVip !== state.subscriptionActive || wasAdmin !== (user.role === 'admin')) {
+  if (hadVip !== state.subscriptionActive || wasAdmin !== (user.role === 'admin') || hadCols !== access(user)) {
     await refreshCatalog().catch(() => {});
     // С этого аккаунта сняли права админа, пока он был в админке, — уводим на главную.
     if (state.currentScreen === 'admin' && user.role !== 'admin') {

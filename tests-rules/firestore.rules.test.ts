@@ -36,6 +36,7 @@ const EXPIRED: Who = { uid: 'expired', email: 'expired@example.com' };
 const ADMIN: Who = { uid: 'admin', email: 'admin@example.com' };
 const BANNED: Who = { uid: 'banned', email: 'banned@example.com' };
 const UNVERIFIED_VIP: Who = { uid: 'unverified', email: 'unverified@example.com', verified: false };
+const TEACHER: Who = { uid: 'teacher', email: 'aigerim@teacher.protocol-75.surge.sh', verified: false };
 const OTHER: Who = { uid: 'other', email: 'other@example.com' };
 
 /** Firestore от имени пользователя: подтверждённая почта и вход в момент T_LOGIN, если не сказано иное. */
@@ -858,5 +859,87 @@ describe('группы', () => {
     await assertSucceeds(b.commit());
     // продлить: новая заявка поверх рассмотренной
     await assertSucceeds(updateDoc(gdoc(as(STUDENT)), pending));
+  });
+});
+
+describe('преподаватели', () => {
+  const NEW = { uid: 'newteacher', email: 'marat@teacher.protocol-75.surge.sh', verified: false } as const;
+  const teacherDoc = (extra: Record<string, unknown> = {}) => ({
+    ...profile(NEW.email, { role: 'teacher', sessionAuthTime: 0, teacherCols: ['paid'] }), ...extra,
+  });
+  const put = (extra: Record<string, unknown> = {}) => env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore() as unknown as Firestore;
+    await setDoc(doc(db, 'users', TEACHER.uid), profile(TEACHER.email, { role: 'teacher', teacherCols: ['paid', 'hiddenFree'], ...extra }));
+    await setDoc(doc(db, 'collections', 'paid2'), { title: { ru: 'paid2' }, questionCount: 1, isFree: false });
+    await setDoc(doc(db, 'collections', 'paid2', 'questions', 'q1'), { correct: 0, position: 1, translations: {} });
+  });
+
+  it('читает только открытые ему сборники, без подтверждения почты; скрытые - нет', async () => {
+    await put();
+    const db = as(TEACHER);
+    await assertSucceeds(getDoc(question(db, 'paid')));
+    await assertSucceeds(getDocs(query(collection(db, 'collections', 'paid', 'questions'), orderBy('position'), where('position', '>', 0))));
+    await assertFails(getDoc(question(db, 'paid2')));
+    await assertFails(getDoc(question(db, 'hiddenFree')));
+  });
+
+  it('закрыли доступ, забанили или вошли с другого устройства - вопросы закрыты', async () => {
+    for (const extra of [{ teacherCols: [] }, { banned: true }, { sessionAuthTime: T_OTHER_DEVICE }]) {
+      await put(extra);
+      await assertFails(getDoc(question(as(TEACHER), 'paid')));
+    }
+  });
+
+  it('список сборников у студента доступа не даёт', async () => {
+    await put({ role: 'student' });
+    await assertFails(getDoc(question(as({ ...TEACHER, verified: true }), 'paid')));
+  });
+
+  it('профиль преподавателя создаёт только админ, и только без VIP', async () => {
+    const at = (w: Who) => userDoc(as(w), NEW.uid);
+    await assertFails(setDoc(at(STUDENT), teacherDoc()));
+    await assertFails(setDoc(at(NEW), teacherDoc({ sessionAuthTime: T_LOGIN })));
+    await assertFails(setDoc(at(ADMIN), teacherDoc({ role: 'admin' })));
+    await assertFails(setDoc(at(ADMIN), teacherDoc({ vipUntil: Date.now() + DAY })));
+    await assertSucceeds(setDoc(at(ADMIN), teacherDoc()));
+    // первый вход самого преподавателя
+    await assertSucceeds(updateDoc(at(NEW), { sessionAuthTime: T_LOGIN, lastLoginAt: Date.now() }));
+    await assertSucceeds(getDoc(question(as(NEW), 'paid')));
+  });
+
+  it('доступ меняет админ, а не сам преподаватель', async () => {
+    await put();
+    await assertFails(updateDoc(userDoc(as(TEACHER), TEACHER.uid), { teacherCols: ['paid', 'paid2'] }));
+    await assertFails(updateDoc(userDoc(as(STUDENT), STUDENT.uid), { role: 'teacher', teacherCols: ['paid'] }));
+    await assertSucceeds(updateDoc(userDoc(as(ADMIN), TEACHER.uid), { teacherCols: ['paid2'] }));
+    await assertSucceeds(getDoc(question(as(TEACHER), 'paid2')));
+    await assertFails(getDoc(question(as(TEACHER), 'paid')));
+  });
+});
+
+describe('напоминания: настройки', () => {
+  const prefs = (extra: Record<string, unknown> = {}) => ({ emailOff: false, locale: 'ru', updatedAt: serverTimestamp(), ...extra });
+  const push = (endpoint: string) => ({ push: { endpoint, p256dh: 'k', auth: 'a' } });
+  const ref = (w: Who, uid = w.uid) => doc(as(w), 'reminderPrefs', uid);
+
+  it('свои - читать, менять, удалять; чужие и мусор - нельзя', async () => {
+    await assertSucceeds(getDoc(ref(VIP)));
+    await assertSucceeds(setDoc(ref(VIP), prefs({ emailOff: true }), { merge: true }));
+    await assertFails(getDoc(ref(STUDENT, VIP.uid)));
+    await assertFails(setDoc(ref(STUDENT, VIP.uid), prefs()));
+    await assertFails(setDoc(ref(VIP), prefs({ extra: 1 })));
+    await assertFails(setDoc(doc(guest(), 'reminderPrefs', 'x'), prefs()));
+    await assertFails(getDoc(doc(as(VIP), 'reminderLog', VIP.uid)));
+    await assertSucceeds(deleteDoc(ref(VIP)));
+  });
+
+  it('адрес уведомлений - только настоящая служба браузера', async () => {
+    for (const ok of ['https://fcm.googleapis.com/fcm/send/abc', 'https://updates.push.services.mozilla.com/wpush/v2/abc', 'https://web.push.apple.com/abc', 'https://wns2-par02p.notify.windows.com/w/?token=abc']) {
+      await assertSucceeds(setDoc(ref(VIP), prefs(push(ok))));
+    }
+    for (const bad of ['https://evil.example/fcm.googleapis.com/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.example/x', 'https://evil.example/a.push.apple.com/x']) {
+      await assertFails(setDoc(ref(VIP), prefs(push(bad))));
+    }
+    await assertSucceeds(setDoc(ref(VIP), prefs({ push: deleteField() }), { merge: true }));
   });
 });

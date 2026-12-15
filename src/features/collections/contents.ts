@@ -3,10 +3,11 @@
 import { state, type MiniSet } from '../../app/store.js';
 import { cachedAttempts, collectionStat, setsStat, type AttemptRecord } from '../../app/stats.js';
 import { savedProgressSummary } from '../../app/progress.js';
-import { ALL_TOPICS, TRIAL } from '../../shared/subjectSets.js';
+import { ALL_TOPICS, GIVEN, TRIAL } from '../../shared/subjectSets.js';
 import { SUBJECTS } from '../../shared/subjects.js';
 import { collectionTitle, plural, x, xf } from '../../shared/i18n/index.js';
 import { escapeAttr, escapeHtml } from '../../shared/utils/escape.js';
+import { isLimitedTeacher } from '../../shared/teachers.js';
 import { customFormHtml } from './custom.js';
 
 type Tab = 'subjects' | 'all';
@@ -85,22 +86,27 @@ export function contentsHtml(): string {
   const own = subjects.flatMap((c) => c.sets);
   const trial = state.miniSets.filter((m) => m.subject === TRIAL);
   const trialChapter: Chapter[] = trial.length ? [{ key: TRIAL, title: x('miniTrials'), sets: trial }] : [];
-  const chapters = ui.tab === 'all' ? mixedChapters() : [...trialChapter, ...subjects];
-  const free = state.subscriptionActive ? undefined : trial[0] ?? own.find((s) => s.isFree && !s.locked);
+  const given = state.miniSets.filter((m) => m.subject === GIVEN);
+  const givenChapter: Chapter[] = given.length ? [{ key: GIVEN, title: x('miniGiven'), sets: given }] : [];
+  // Преподавателю сначала то, что ему открыли. «Всех тем» у него нет
+  const teacher = isLimitedTeacher(state.currentUser);
+  if (teacher) ui.tab = 'subjects';
+  const chapters = ui.tab === 'all' ? mixedChapters() : teacher ? [...subjects, ...givenChapter, ...trialChapter] : [...trialChapter, ...subjects];
+  const free = state.subscriptionActive || teacher ? undefined : trial[0] ?? own.find((s) => s.isFree && !s.locked);
   const tab = (id: Tab, label: string): string =>
     `<button type="button" role="tab" aria-selected="${ui.tab === id}" data-action="mini-tab" data-tab="${id}" class="classic-tab ${ui.tab === id ? 'active' : ''}">${escapeHtml(label)}</button>`;
-  const shown = ui.tab === 'all' ? mixedSets() : own;
+  const shown = ui.tab === 'all' ? mixedSets() : [...own, ...given];
   const lead = state.isAuthenticated
     ? xf('miniPassedOf', { n: setsStat(shown, attempts).passed, total: shown.length })
     : // педиатрия целиком повторяет другие предметы, поэтому вопросы считаем по «Всем темам»
       `${plural('miniQ', questionsIn(mixedSets()))} · ${plural('miniS', shown.length)}`;
   return `<div class="mini-bar">
-      <div class="tab-group mini-tabs" role="tablist" aria-label="${escapeAttr(x('miniTabs'))}">${tab('subjects', x('miniTabSubjects'))}${tab('all', x('miniTabAll'))}</div>
-      <button type="button" data-action="mini-custom" class="btn-classic mini-custom-btn"><span aria-hidden="true">+</span> ${escapeHtml(x('miniCustomOpen'))}</button>
+      ${teacher ? '' : `<div class="tab-group mini-tabs" role="tablist" aria-label="${escapeAttr(x('miniTabs'))}">${tab('subjects', x('miniTabSubjects'))}${tab('all', x('miniTabAll'))}</div>`}
+      ${teacher && !own.length ? '' : `<button type="button" data-action="mini-custom" class="btn-classic mini-custom-btn"><span aria-hidden="true">+</span> ${escapeHtml(x('miniCustomOpen'))}</button>`}
     </div>
     ${free ? `<div class="mini-free"><p>${escapeHtml(xf(trial.length ? 'miniTrialHint' : 'miniFreeHint', { title: collectionTitle(free) }))}</p><button type="button" data-action="open-collection" data-collection="${escapeAttr(free.id)}" class="btn-primary-classic">${escapeHtml(x('miniFreeStart'))}</button></div>` : ''}
     <section class="pf-panel toc">
-      <p class="toc-lead">${escapeHtml(ui.tab === 'all' ? x('miniAllSub') : x('miniSubjectsSub'))} <b>${escapeHtml(lead)}</b></p>
+      <p class="toc-lead">${escapeHtml(ui.tab === 'all' ? x('miniAllSub') : x(teacher ? 'miniTeacherSub' : 'miniSubjectsSub'))} <b>${escapeHtml(lead)}</b></p>
       <ol class="toc-list">${chapters.map((c) => chapterHtml(c, attempts)).join('')}</ol>
     </section>`;
 }
