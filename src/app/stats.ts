@@ -78,6 +78,17 @@ export function collectionStat(colId: string, attempts: AttemptRecord[] | null):
   return { count: list.length, bestCorrect: best?.correct ?? 0, bestTotal: best?.total ?? 0, lastAt, status };
 }
 
+/** Сводка по нескольким сборникам (предмет целиком). pct - средний процент лучших попыток. */
+export function setsStat(sets: readonly { id: string }[], attempts: AttemptRecord[] | null): { passed: number; attempts: number; pct: number; lastAt: number } {
+  const tried = sets.map((s) => collectionStat(s.id, attempts)).filter((s) => s.count);
+  return {
+    passed: tried.filter((s) => s.status === 'passed').length,
+    attempts: tried.reduce((a, s) => a + s.count, 0),
+    pct: tried.length ? Math.round((tried.reduce((a, s) => a + ratio(s.bestCorrect, s.bestTotal), 0) / tried.length) * 100) : 0,
+    lastAt: tried.reduce((m, s) => Math.max(m, s.lastAt), 0),
+  };
+}
+
 /** Сводка по виду тестов: «НЦНЭ» (симулятор) или «Мини-НЦНЭ» (сборники). Проценты — одинаково для обоих. */
 export interface TrackSummary {
   count: number;

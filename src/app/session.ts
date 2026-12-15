@@ -9,6 +9,7 @@ import {
 } from './backend.js';
 import { rememberAttempt } from './stats.js';
 import { buildMiniSets } from '../shared/miniSets.js';
+import { buildMixedSets, buildSubjectSets, hasSubject } from '../shared/subjectSets.js';
 import { mergeMistakes } from '../shared/mistakes.js';
 import { publishMyCard } from './groups.js';
 
@@ -27,7 +28,11 @@ export async function refreshCatalog(): Promise<void> {
   const isAdmin = Boolean(state.isAuthenticated && state.currentUser?.role === 'admin');
   const data = await fetchCatalog(state.subscriptionActive, isAdmin);
   state.collections = data.collections;
-  state.miniSets = buildMiniSets(data.collections);
+  state.oldSets = buildMiniSets(data.collections.filter((c) => !hasSubject(c)));
+  // Скрытые сборники видит только админ. Номера остальных не сдвигаются
+  const bySubject = buildSubjectSets(data.collections).filter((s) => isAdmin || !s.hidden);
+  // Пока админ не загрузил предметы в базу, показываем старые сборники
+  state.miniSets = bySubject.length ? [...bySubject, ...buildMixedSets(data.collections)] : state.oldSets;
   state.examBundles = data.bundles;
   // вопросы удалённых сборников больше не нужны
   const ids = new Set(data.collections.map((c) => c.id));

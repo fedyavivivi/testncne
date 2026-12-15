@@ -285,6 +285,8 @@ export function bootstrap(): void {
         void import('../features/test/index.js').then((m) => m.toggleBookmark(actionEl.dataset.qid || ''));
       } else if (action?.startsWith('group-')) {
         void import('../features/group/index.js').then((m) => m.handleGroupAction(action, actionEl));
+      } else if (action?.startsWith('mini-')) {
+        void import('../features/collections/index.js').then((m) => m.handleMiniAction(action, actionEl));
       } else if (action === 'review-show-all') {
         void import('../features/result/index.js').then((m) => m.showFullReview());
       }
@@ -294,7 +296,9 @@ export function bootstrap(): void {
 
   // Ползунок «Сколько человек»: цена меняется сразу, пока его двигают
   document.addEventListener('input', (e) => {
-    if ((e.target as HTMLElement | null)?.id === 'groupSize') void import('../features/group/index.js').then((m) => m.updateGroupPrice());
+    const el = e.target as HTMLInputElement | null;
+    if (el?.id === 'customCount' || el?.name === 'customSubject') void import('../features/collections/custom.js').then((m) => m.updateCustomForm());
+    if (el?.id === 'groupSize') void import('../features/group/index.js').then((m) => m.updateGroupPrice());
   });
 
   document.addEventListener('submit', (e) => {

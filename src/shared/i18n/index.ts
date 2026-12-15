@@ -14,6 +14,19 @@ export function tf(key: string, vars: Record<string, string | number>): string {
   return t(key).replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 
+/** x() с подстановкой {переменных}. */
+export function xf(key: string, vars: Record<string, string | number>): string {
+  return x(key).replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}
+
+/** Число со словом в нужной форме: plural('miniQ', 22) → «22 вопроса». Формы в переводе через «|». */
+export function plural(key: string, n: number): string {
+  const forms = x(key).split('|');
+  const rule = new Intl.PluralRules(state.locale).select(n);
+  const i = rule === 'one' ? 0 : rule === 'few' || forms.length < 3 ? 1 : 2;
+  return `${n} ${forms[Math.min(i, forms.length - 1)]}`;
+}
+
 /** Дата в формате текущего языка. */
 export function fmtDate(ms: number): string {
   const loc = state.locale === 'kk' ? 'kk-KZ' : state.locale === 'en' ? 'en-GB' : 'ru-RU';

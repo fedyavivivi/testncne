@@ -8,8 +8,10 @@ import { escapeHtml } from '../../shared/utils/escape.js';
 import { MINI_TEST_SIZE, EXAM_BUNDLE_SIZE, passScore, isPassed } from '../../shared/config.js';
 import { getSpecialtyCollections } from '../../shared/examRules.js';
 import {
-  loadMyAttempts, cachedAttempts, collectionStat, ratio, trackSummary, PASS_RATIO, type AttemptRecord, type CollectionStat,
+  loadMyAttempts, cachedAttempts, collectionStat, setsStat, ratio, trackSummary, PASS_RATIO, type AttemptRecord, type CollectionStat,
 } from '../../app/stats.js';
+import { mixedSets, spine, subjectChapters } from '../collections/contents.js';
+import { isCustomTarget } from '../../shared/subjectSets.js';
 import { availableMistakes, mistakesButton, availableBookmarks, bookmarksButton } from '../mistakes/index.js';
 import { currentSignInMethod, deleteMyAccount, BackendError } from '../../app/backend.js';
 import { errorText } from '../../app/session.js';
@@ -101,7 +103,19 @@ function draw(attempts: AttemptRecord[]): void {
       <p id="pfMistakesNotice" class="hidden text-[13px] text-[color:var(--text-muted)]" role="status"></p>
     </section>`;
 
-  const rows = stats
+  // Предметы: строка на предмет, иначе в таблице было бы полторы сотни сборников
+  const chapters = [...subjectChapters(), { key: 'all', title: x('miniTabAll'), sets: mixedSets() }].filter((c) => c.sets.length);
+  const subjectRows = chapters.map((c) => {
+    const st = setsStat(c.sets, attempts);
+    return `<tr>
+        <td class="pf-col-name"><span class="block font-semibold text-[color:var(--text-primary)]">${escapeHtml(c.title)}</span>${spine(c.sets, attempts)}</td>
+        <td class="pf-num">${st.passed} / ${c.sets.length}</td>
+        <td class="pf-num">${st.attempts ? `${st.pct} %` : '-'}</td>
+        <td class="pf-num pf-hide-sm">${st.attempts}</td>
+        <td class="pf-num pf-hide-sm">${st.lastAt ? escapeHtml(fmtDate(st.lastAt)) : '-'}</td>
+      </tr>`;
+  }).join('');
+  const rows = chapters.length ? subjectRows : stats
     .map(({ col, st }) => {
       const title = collectionTitle(col);
       return `<tr>
@@ -116,17 +130,19 @@ function draw(attempts: AttemptRecord[]): void {
   const table = `<section class="pf-panel space-y-3">
       <div class="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 class="pf-h2">${escapeHtml(x('pfColTable'))}</h2>
-          <p class="pf-sub">${escapeHtml(x('pfColTableSub'))}</p>
+          <h2 class="pf-h2">${escapeHtml(x(chapters.length ? 'pfSubjTable' : 'pfColTable'))}</h2>
+          <p class="pf-sub">${escapeHtml(x(chapters.length ? 'pfSubjTableSub' : 'pfColTableSub'))}</p>
         </div>
         <a href="/collections/" data-navigate="collections" class="btn-classic">${escapeHtml(x('pfToCollections'))} →</a>
       </div>
       <div class="overflow-x-auto">
         <table class="pf-table">
-          <thead><tr>
+          <thead><tr>${chapters.length ? `
+            <th>${escapeHtml(x('pfSubjName'))}</th><th class="pf-num">${escapeHtml(x('pfSubjPassed'))}</th><th class="pf-num">${escapeHtml(x('pfSubjPct'))}</th>
+            <th class="pf-num pf-hide-sm">${escapeHtml(x('pfColCount'))}</th><th class="pf-num pf-hide-sm">${escapeHtml(x('pfColLast'))}</th>` : `
             <th>${escapeHtml(x('pfColName'))}</th><th class="pf-num">${escapeHtml(x('pfColBest'))}</th>
             <th class="pf-num pf-hide-sm">${escapeHtml(x('pfColCount'))}</th><th class="pf-num pf-hide-sm">${escapeHtml(x('pfColLast'))}</th>
-            <th>${escapeHtml(x('pfColStatus'))}</th>
+            <th>${escapeHtml(x('pfColStatus'))}</th>`}
           </tr></thead>
           <tbody>${rows}</tbody>
         </table>
@@ -161,8 +177,15 @@ function targetTitle(a: AttemptRecord): string {
     const b = state.examBundles.find((e) => e.id === a.targetId);
     return b ? b.title : x('pfKindExam');
   }
+  if (isCustomTarget(a.targetId)) return x('miniCustomTitle');
   const mini = state.miniSets.find((e) => e.id === a.targetId);
   if (mini) return collectionTitle(mini);
+  // Сборники, которые были до деления по предметам
+  const old = state.oldSets.find((e) => e.id === a.targetId);
+  if (old) return `${collectionTitle(old)} (${x('pfOldMini')})`;
+  // Сборник предмета, который админ скрыл: показываем хотя бы предмет
+  const subj = state.collections.find((e) => e.subject && a.targetId.startsWith(`${e.id}~`));
+  if (subj) return collectionTitle(subj);
   // Попытка в сборнике базы, когда они были по 50: номера с нынешними не совпадают, поэтому помечаем
   const c = state.collections.find((e) => e.id === a.targetId);
   return c ? `${collectionTitle(c)} (${x('pfOldSet')})` : x('pfDeleted');

@@ -10,6 +10,7 @@ import { EXAM_DURATION_MINUTES } from '../../app/store.js';
 import { updateExamTimer } from '../exam/index.js';
 import { askConfirm, askChoice } from '../../components/layout/shell.js';
 import { saveCollectionProgress, clearCollectionProgress, saveExamProgress } from '../../app/progress.js';
+import { testHome } from '../../app/routes.js';
 import { isBookmarked, noteFor, editNote, flushNotes, toggleBookmarkFor } from '../../app/marks.js';
 
 export function selectAnswer(optIdx: number): void {
@@ -124,10 +125,10 @@ export async function handleExitTest(target?: ScreenId): Promise<void> {
   if (state.testMode === 'mistakes') {
     const answered = getActiveTestQuestions().filter((_, i) => state.answers[i] !== null && state.answers[i] !== undefined).length;
     if (answered > 0) {
-      const ok = await askConfirm({ title: t('exitSaveTitle'), body: x(state.listSource === 'bookmarks' ? 'bookmarksExitConfirm' : 'mistakesExitConfirm'), okLabel: x('testExit'), cancelLabel: t('exitSaveStay') });
+      const ok = await askConfirm({ title: t('exitSaveTitle'), body: x(state.listSource === 'custom' ? 'miniCustomExit' : state.listSource === 'bookmarks' ? 'bookmarksExitConfirm' : 'mistakesExitConfirm'), okLabel: x('testExit'), cancelLabel: t('exitSaveStay') });
       if (!ok || state.currentScreen !== 'test') return;
     }
-    void navigateTo(target ?? 'profile');
+    void navigateTo(target ?? testHome());
     return;
   }
   target = target ?? 'collections';
@@ -152,6 +153,10 @@ export async function handleExitTest(target?: ScreenId): Promise<void> {
 export function restartTest(): void {
   // «Повторить мои ошибки» ещё раз — заново собираем тест из обновлённого списка ошибок.
   if (state.testMode === 'mistakes') {
+    if (state.listSource === 'custom') {
+      void import('../collections/custom.js').then((m) => m.startCustomTest('resultMistakesNotice'));
+      return;
+    }
     const bookmarks = state.listSource === 'bookmarks';
     void import('../mistakes/index.js').then((m) => (bookmarks ? m.startBookmarksTest('resultMistakesNotice') : m.startMistakesTest('resultMistakesNotice')));
     return;
@@ -191,7 +196,7 @@ export function renderTestScreen(): void {
   const collectionQuestions = getActiveTestQuestions();
   const total = collectionQuestions.length;
   if (total === 0) {
-    void navigateTo(state.testMode === 'exam' ? 'exam' : state.testMode === 'mistakes' ? 'profile' : 'collections', false);
+    void navigateTo(testHome(), false);
     return;
   }
   // Таймер экзамена: старт / продолжение, показать полоску.

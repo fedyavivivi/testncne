@@ -15,6 +15,12 @@ export function screenUrl(screen: ScreenId): string {
   return `${path}?${q}`;
 }
 
+/** Куда возвращаться из теста: ошибки и закладки живут в профиле, сборники и свой тест - в Мини-НЦНЭ. */
+export function testHome(): ScreenId {
+  if (state.testMode === 'exam') return 'exam';
+  return state.testMode === 'mistakes' && state.listSource !== 'custom' ? 'profile' : 'collections';
+}
+
 /** Приглашение, с которым пришёл гость: после входа возвращаем на него. */
 export const INVITE_KEY = 'medaccred_invite';
 

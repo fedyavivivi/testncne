@@ -15,6 +15,19 @@ import {
   shuffleQuestionOrder,
 } from '../../shared/examRules.js';
 import { track } from '../../app/track.js';
+import { contentsAction, contentsHtml } from './contents.js';
+import { startCustomTest, toggleAllSubjects } from './custom.js';
+
+/** Кнопки нового экрана (data-action="mini-…"). */
+export function handleMiniAction(action: string, el: HTMLElement): void {
+  if (action === 'mini-custom-start') void startCustomTest();
+  else if (action === 'mini-custom-all') toggleAllSubjects();
+  else if (contentsAction(action, el)) {
+    renderCollectionsScreen();
+    if (action === 'mini-tab') document.querySelector<HTMLElement>('#miniRoot [aria-selected="true"]')?.focus({ preventScroll: true });
+    else window.scrollTo({ top: 0 });
+  }
+}
 
 export function selectSpecialtyTab(specialtyId: string): void {
   state.activeSpecialtyId = specialtyId;
@@ -153,6 +166,17 @@ export function renderCollectionsScreen(): void {
     grid.innerHTML = `<div class="classic-box-alt col-span-full text-center text-xs text-[color:var(--text-muted)]">${escapeHtml(t('loading'))}</div>`;
     return;
   }
+  // Предметы загружены в базу - новый экран; нет - старые карточки сборников
+  const root = document.getElementById('miniRoot');
+  const bySubject = state.miniSets.some((s) => s.subject);
+  root?.classList.toggle('hidden', !bySubject);
+  grid.classList.toggle('hidden', bySubject);
+  if (bySubject && root) {
+    grid.innerHTML = '';
+    root.innerHTML = contentsHtml();
+    loadAttemptsOnce();
+    return;
+  }
   const specCollections = getSpecialtyCollections(state.activeSpecialtyId);
   if (specCollections.length === 0) {
     grid.innerHTML = `<div class="classic-box-alt col-span-full text-center text-xs text-[color:var(--text-muted)]">${x('noQuestions')}</div>`;
@@ -160,13 +184,7 @@ export function renderCollectionsScreen(): void {
   }
   // Вошёл — на карточках его результаты. Попытки грузятся один раз за сеанс, потом перерисовываем.
   const attempts = cachedAttempts();
-  if (state.isAuthenticated && !attempts) {
-    loadMyAttempts()
-      .then(() => {
-        if (state.currentScreen === 'collections') renderCollectionsScreen();
-      })
-      .catch(() => {});
-  }
+  loadAttemptsOnce();
   grid.innerHTML = specCollections
     .map((col) => {
       const title = collectionTitle(col);
@@ -206,6 +224,16 @@ export function renderCollectionsScreen(): void {
       </div>`;
     })
     .join('') + comingSoonCard();
+}
+
+function loadAttemptsOnce(): void {
+  if (!state.isAuthenticated || cachedAttempts()) return;
+  loadMyAttempts()
+    .then(() => {
+      // форму своего теста не трогаем: человек её уже заполняет
+      if (state.currentScreen === 'collections' && !document.getElementById('customCount')) renderCollectionsScreen();
+    })
+    .catch(() => {});
 }
 
 /** Последняя карточка в сетке: «скоро новые сборники». Не кликается. */

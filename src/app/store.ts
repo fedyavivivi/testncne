@@ -55,6 +55,10 @@ export interface Collection {
   locked?: boolean;
   /** Скрыт админом: остальные пользователи его не видят (в каталоге он есть только у админов). */
   hidden?: boolean;
+  /** Предмет (ключ из src/shared/subjects.ts). Нет - старый сборник по 50: он нужен только симуляторам. */
+  subject?: string;
+  /** Скрытые админом сборники по 20 внутри предмета: номера первых вопросов (то, что в id после «~»). */
+  hiddenSets?: number[];
 }
 
 /** Кусок сборника из базы: count вопросов, начиная с from (по порядку), всего в сборнике total. */
@@ -63,11 +67,15 @@ export interface MiniPart {
   from: number;
   count: number;
   total: number;
+  /** Читать по номеру вопроса (сборники предметов), а не с ближнего края. */
+  byPosition?: boolean;
 }
 
-/** Сборник Мини-НЦНЭ на 20 вопросов (src/shared/miniSets.ts). */
+/** Сборник Мини-НЦНЭ на 20 вопросов (src/shared/subjectSets.ts, старые - miniSets.ts). subject 'all' - «Все темы». */
 export interface MiniSet extends Collection {
   parts: MiniPart[];
+  /** Номер внутри предмета. */
+  n?: number;
 }
 
 export interface Specialty {
@@ -105,6 +113,8 @@ export interface AppState {
   collections: Collection[];
   /** Сборники Мини-НЦНЭ (по 20), которые видит студент. */
   miniSets: MiniSet[];
+  /** Сборники, которые были до деления по предметам: нужны для названий старых попыток. */
+  oldSets: MiniSet[];
   questions: Question[];
   /** Вопросы открытого сборника Мини-НЦНЭ (отдельно от state.questions: там сборники базы целиком). */
   miniQuestions: Question[];
@@ -129,8 +139,8 @@ export interface AppState {
   examTimerId: ReturnType<typeof setInterval> | null;
   /** Вопросы текущего теста «Повторить мои ошибки» (отдельно от state.questions, чтобы не путать со сборниками). */
   mistakesQuestions: Question[];
-  /** Откуда вопросы теста-списка (testMode 'mistakes'): «Мои ошибки» или «Мои закладки». */
-  listSource: 'mistakes' | 'bookmarks';
+  /** Откуда вопросы теста-списка (testMode 'mistakes'): «Мои ошибки», «Мои закладки» или свой тест по предметам. */
+  listSource: 'mistakes' | 'bookmarks' | 'custom';
   /** Открыто приглашение в группу (/group/?id=…). Пусто — своя группа. */
   groupInvite: string;
 }
@@ -160,6 +170,7 @@ export const state: AppState = {
   examBundles: [],
   activeSpecialtyId: 'spec-general',
   miniSets: [],
+  oldSets: [],
   miniQuestions: [],
   activeCollectionId: null,
   activeExamBundleId: null,

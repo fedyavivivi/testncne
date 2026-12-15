@@ -5,7 +5,8 @@ import { saveAttempt, saveMistakesOutcome, type AnswerOutcome } from '../../app/
 import { mistakesButton } from '../mistakes/index.js';
 import { clearExamProgress } from '../../app/progress.js';
 import { navigateTo, stopExamTimer } from '../../app/router.js';
-import { currentAttemptKey } from '../../app/routes.js';
+import { currentAttemptKey, testHome } from '../../app/routes.js';
+import { customTargetId, hasSubject } from '../../shared/subjectSets.js';
 import { applyLocale } from '../../components/layout/shell.js';
 import { t, tf, x, qt } from '../../shared/i18n/index.js';
 import { escapeHtml, escapeAttr } from '../../shared/utils/escape.js';
@@ -50,23 +51,25 @@ export function renderResultScreen(): void {
   }
   const collectionQuestions = getActiveTestQuestions();
   if (collectionQuestions.length === 0) {
-    void navigateTo(state.testMode === 'exam' ? 'exam' : state.testMode === 'mistakes' ? 'profile' : 'collections', false);
+    void navigateTo(testHome(), false);
     return;
   }
   const isExam = state.testMode === 'exam';
   // симулятор завершён (досрочно, по таймеру или после перезагрузки) — продолжать больше нечего
   if (isExam) clearExamProgress();
-  const isMistakes = state.testMode === 'mistakes';
+  // Свой тест по предметам: результат идёт в попытки, как у сборника
+  const isCustom = state.testMode === 'mistakes' && state.listSource === 'custom';
+  const isMistakes = state.testMode === 'mistakes' && !isCustom;
   // Тест из закладок идёт тем же путём, что «Повторить мои ошибки», но без очереди ошибок.
   const isBookmarks = isMistakes && state.listSource === 'bookmarks';
   const subEl = document.getElementById('resultSubtext');
   if (subEl) {
     subEl.textContent = isExam
       ? tf('resultExamSub', { n: collectionQuestions.length, min: EXAM_DURATION_MINUTES })
-      : isBookmarks ? x('bookmarksResultSub') : isMistakes ? x('mistakesResultSub') : t('resultCollectionSub');
+      : isCustom ? x('miniCustomResultSub') : isBookmarks ? x('bookmarksResultSub') : isMistakes ? x('mistakesResultSub') : t('resultCollectionSub');
   }
   const retryBtn = document.getElementById('resultRetryBtn');
-  if (retryBtn) retryBtn.textContent = isExam ? t('resultRetryExam') : isBookmarks ? x('bookmarksRetry') : isMistakes ? x('mistakesRetry') : t('retry');
+  if (retryBtn) retryBtn.textContent = isExam ? t('resultRetryExam') : isCustom ? x('miniCustomRetry') : isBookmarks ? x('bookmarksRetry') : isMistakes ? x('mistakesRetry') : t('retry');
   const total = collectionQuestions.length;
   let correctCount = 0;
   collectionQuestions.forEach((q, idx) => {
@@ -78,7 +81,7 @@ export function renderResultScreen(): void {
     state.savedAttemptKey = attemptKey;
     // итог теста для аналитики: только вид, процент и порог (без ответов и личных данных)
     track('test_finish', {
-      mode: state.testMode,
+      mode: isCustom ? 'custom' : state.testMode,
       score_pct: total ? Math.round((correctCount / total) * 100) : 0,
       passed: isPassed(correctCount, total),
     });
@@ -93,7 +96,11 @@ export function renderResultScreen(): void {
     });
     // Тест из ошибок — не сборник: в попытки (и статистику сборников) не пишем, только список ошибок.
     if (isMistakes) saveMistakesOutcome(outcome);
-    else saveAttempt(isExam ? 'exam' : 'collection', (isExam ? state.activeExamBundleId : state.activeCollectionId) || '', correctCount, total, outcome);
+    else if (isCustom) {
+      // Один id на все свои тесты: в рейтинг группы за неделю идёт только первый, иначе очки можно набивать короткими тестами
+      const base = state.collections.find((c) => hasSubject(c) && !c.isFree) ?? state.collections.find(hasSubject);
+      if (base) saveAttempt('collection', customTargetId(base.id), correctCount, total, outcome);
+    } else saveAttempt(isExam ? 'exam' : 'collection', (isExam ? state.activeExamBundleId : state.activeCollectionId) || '', correctCount, total, outcome);
   }
   // «Повторить мои ошибки (N)» рядом с «Пройти ещё раз» (в самом тесте из ошибок эту роль играет «Пройти ещё раз»).
   const repeatWrap = document.getElementById('resultMistakesBtnWrap');

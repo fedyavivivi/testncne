@@ -79,8 +79,8 @@ async function openTestFromUrl(): Promise<void> {
     await navigateTo('exam', false, { history: 'none' });
     opened = await (await import('../features/exam/index.js')).reopenExam(examId);
   } else {
-    // «Мои ошибки» и закладки собираются заново из профиля
-    await navigateTo(q.get('list') ? 'profile' : 'collections', false, { history: 'replace' });
+    // «Мои ошибки» и закладки собираются заново из профиля, свой тест - на странице Мини-НЦНЭ
+    await navigateTo(q.get('list') && q.get('list') !== 'custom' ? 'profile' : 'collections', false, { history: 'replace' });
     return;
   }
   if (!opened) syncUrl();

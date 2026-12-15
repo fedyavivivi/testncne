@@ -24,7 +24,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         mistakes: 'Разбор ошибок',
         backHome: '← На главную',
         back: '← Назад',
-        chooseCollection: 'Выберите сборник',
+        chooseCollection: 'Мини-НЦНЭ',
         questionsCount: 'вопросов',
         availableBySub: 'Доступен по подписке',
         freeAccess: 'Бесплатный доступ',
@@ -35,7 +35,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Загрузка экрана...',
         loadingSub: 'Синхронизация данных Protocol75',
         heroTitleHtml: 'Подготовка студентов-медиков к НЦНЭ',
-        heroDesc: 'Вопросы в формате НЦНЭ для студентов-медиков 3 курса. Сборники по 20, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.',
+        heroDesc: 'Вопросы в формате НЦНЭ для студентов-медиков 3 курса. Сборники по 20 по каждому предмету, полный симулятор на 150 вопросов и разбор каждой ошибки. На казахском и русском.',
         adv1Title: 'Вопросы в формате НЦНЭ',
         adv1Desc: 'Каждый ответ мы сверили, у многих есть пояснение. Новые вопросы добавляем по мере проверки.',
         adv2Title: 'Симулятор экзамена',
@@ -111,7 +111,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         mistakes: 'Қателерді талдау',
         backHome: '← Басты бетке',
         back: '← Артқа',
-        chooseCollection: 'Жинақты таңдаңыз',
+        chooseCollection: 'Мини-НЦНЭ',
         questionsCount: 'сұрақ',
         availableBySub: 'Жазылым бойынша қолжетімді',
         freeAccess: 'Тегін қолжетімділік',
@@ -122,7 +122,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Экран жүктелуде...',
         loadingSub: 'Protocol75 деректерін синхрондау',
         heroTitleHtml: 'Медицина студенттерін НЦНЭ-ге дайындау',
-        heroDesc: '3 курс медицина студенттеріне арналған НЦНЭ форматындағы сұрақтар. 20 сұрақтық жинақтар, 150 сұрақтық толық симулятор және әр қатені талдау. Қазақ және орыс тілдерінде.',
+        heroDesc: '3 курс медицина студенттеріне арналған НЦНЭ форматындағы сұрақтар. Әр пән бойынша 20 сұрақтық жинақтар, 150 сұрақтық толық симулятор және әр қатені талдау. Қазақ және орыс тілдерінде.',
         adv1Title: 'НЦНЭ форматындағы сұрақтар',
         adv1Desc: 'Әр жауапты тексердік, көбінде түсіндірме бар. Жаңа сұрақтарды тексерілген сайын қосамыз.',
         adv2Title: 'Емтихан симуляторы',
@@ -198,7 +198,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         mistakes: 'Review Mistakes',
         backHome: '← Back to Home',
         back: '← Back',
-        chooseCollection: 'Choose a Collection',
+        chooseCollection: 'Mini-NCIE',
         questionsCount: 'questions',
         availableBySub: 'Available with subscription',
         freeAccess: 'Free access',
@@ -209,7 +209,7 @@ export const I18N: Record<Locale, Record<string, string>> = {
         loadingScreen: 'Loading screen...',
         loadingSub: 'Synchronizing Protocol75 data',
         heroTitleHtml: 'NCIE prep for medical students',
-        heroDesc: 'NCIE-format questions for 3rd-year medical students. 20-question collections, a full 150-question simulator and a review of every mistake. In Kazakh and Russian.',
+        heroDesc: 'NCIE-format questions for 3rd-year medical students. 20-question sets for each subject, a full 150-question simulator and a review of every mistake. In Kazakh and Russian.',
         adv1Title: 'NCIE-style questions',
         adv1Desc: 'We checked every answer; many come with an explanation. New questions are added once they are checked.',
         adv2Title: 'Exam simulator',
@@ -309,7 +309,7 @@ export const UI_EXTRA: Record<Locale, Record<string, string>> = {
 
 // Главная страница (дизайн 2026-11)
 Object.assign(UI_EXTRA.ru, {
-  heroEyebrow: 'НЦНЭ · медицина и педиатрия', heroExamBtn: 'Симулятор экзамена', heroNote: 'Пробники — бесплатно и без регистрации',
+  heroEyebrow: 'НЦНЭ · медицина и педиатрия', heroExamBtn: 'Симулятор экзамена', heroNote: 'Первый сборник бесплатно и без регистрации',
   stat1Label: 'вопросов и минут — как на экзамене', stat2Label: 'язык меняется прямо во время теста', stat3Label: 'пробники открыты всем',
   bugReport: 'Сообщить об ошибке',
   signupHintTitle: 'Впервые здесь?', signupHintCta: 'Создать аккаунт', signupHintLater: 'Позже',
@@ -325,7 +325,7 @@ Object.assign(UI_EXTRA.ru, {
   how3Title: 'Тренируйтесь', how3Desc: 'Сначала сборники по темам, ближе к экзамену — полный симулятор. Прогресс виден в профиле.',
 });
 Object.assign(UI_EXTRA.kk, {
-  heroEyebrow: 'НЦНЭ · медицина және педиатрия', heroExamBtn: 'Емтихан симуляторы', heroNote: 'Сынақ тесттер — тегін әрі тіркелусіз',
+  heroEyebrow: 'НЦНЭ · медицина және педиатрия', heroExamBtn: 'Емтихан симуляторы', heroNote: 'Алғашқы жинақ тегін, тіркелу қажет емес',
   stat1Label: 'сұрақ пен минут — емтихандағыдай', stat2Label: 'тіл тест кезінде ауысады', stat3Label: 'сынақ тесттер бәріне ашық',
   bugReport: 'Қате туралы хабарлау',
   signupHintTitle: 'Мұнда алғаш рет пе?', signupHintCta: 'Аккаунт ашу', signupHintLater: 'Кейін',
@@ -341,7 +341,7 @@ Object.assign(UI_EXTRA.kk, {
   how3Title: 'Жаттығыңыз', how3Desc: 'Алдымен тақырып бойынша жинақтар, емтиханға жақын — толық симулятор. Прогресс профильде көрінеді.',
 });
 Object.assign(UI_EXTRA.en, {
-  heroEyebrow: 'NCIE · medicine & pediatrics', heroExamBtn: 'Exam simulator', heroNote: 'Practice tests — free, no sign-up',
+  heroEyebrow: 'NCIE · medicine & pediatrics', heroExamBtn: 'Exam simulator', heroNote: 'The first set is free, no sign-up',
   stat1Label: 'questions and minutes — as on the exam', stat2Label: 'switch language right during the test', stat3Label: 'practice tests open to everyone',
   bugReport: 'Report a bug',
   signupHintTitle: 'New here?', signupHintCta: 'Create account', signupHintLater: 'Later',
@@ -1379,7 +1379,7 @@ Object.assign(UI_EXTRA.en, { pfOldSet: 'old, 50 questions' });
 // Заголовки вкладок браузера: по одному на страницу (src/shared/pages.ts)
 Object.assign(I18N.ru, {
   pageTitle_landing: 'Protocol75 — подготовка к НЦНЭ',
-  pageTitle_collections: 'Мини-НЦНЭ: сборники по 20 вопросов | Protocol75',
+  pageTitle_collections: 'Мини-НЦНЭ: вопросы по предметам | Protocol75',
   pageTitle_exam: 'Симулятор НЦНЭ на 150 вопросов | Protocol75',
   pageTitle_payment: 'Подписка | Protocol75',
   pageTitle_login: 'Вход | Protocol75',
@@ -1392,7 +1392,7 @@ Object.assign(I18N.ru, {
 });
 Object.assign(I18N.kk, {
   pageTitle_landing: 'Protocol75 — НЦНЭ-ге дайындық',
-  pageTitle_collections: 'Мини-НЦНЭ: 20 сұрақтан тұратын жинақтар | Protocol75',
+  pageTitle_collections: 'Мини-НЦНЭ: пәндер бойынша сұрақтар | Protocol75',
   pageTitle_exam: '150 сұрақтық НЦНЭ симуляторы | Protocol75',
   pageTitle_payment: 'Жазылым | Protocol75',
   pageTitle_login: 'Кіру | Protocol75',
@@ -1405,7 +1405,7 @@ Object.assign(I18N.kk, {
 });
 Object.assign(I18N.en, {
   pageTitle_landing: 'Protocol75 — NCIE preparation',
-  pageTitle_collections: 'Mini-NCIE: collections of 20 questions | Protocol75',
+  pageTitle_collections: 'Mini-NCIE: questions by subject | Protocol75',
   pageTitle_exam: 'NCIE simulator, 150 questions | Protocol75',
   pageTitle_payment: 'Subscription | Protocol75',
   pageTitle_login: 'Sign in | Protocol75',
@@ -1687,4 +1687,56 @@ Object.assign(UI_EXTRA.en, {
   grLeaveTitle: 'Leave the group?',
   grLeaveBody: 'Your row will disappear from the table. You can come back by the link.',
   grLeavePaid: 'Your row will disappear from the table. Your subscription stays until the end of its term, but the seat is not freed.',
+});
+// Мини-НЦНЭ по предметам (src/features/collections/contents.ts, custom.ts). Формы числа - через «|» (plural).
+Object.assign(UI_EXTRA.ru, {
+  miniQ: 'вопрос|вопроса|вопросов', miniS: 'сборник|сборника|сборников',
+  miniTabs: 'Как показать сборники', miniTabSubjects: 'По дисциплинам', miniTabAll: 'Все темы',
+  miniSubjectsSub: 'Нажмите на предмет, чтобы открыть его сборники.', miniAllSub: 'Вопросы всех предметов вперемешку, по 20 в сборнике.',
+  miniRange: 'Сборники {a}-{b}', miniPassedOf: 'Пройдено {n} из {total}', miniMine: 'Средний результат {p} % · попыток: {n}',
+  miniLocked: 'по подписке', miniFree: 'бесплатно', miniStart: 'начать', miniAgain: 'ещё раз', miniContinue: 'продолжить',
+  miniFreeHint: '«{title}» открыт всем, даже без регистрации. Остальное по подписке.', miniFreeStart: 'Пройти бесплатно',
+  miniCustomOpen: 'Собрать свой тест', miniCustomTitle: 'Свой тест', miniCustomBack: 'К предметам',
+  miniCustomSub: 'Выберите предметы и число вопросов. Вопросы каждый раз случайные, с каждого предмета поровну.',
+  miniCustomSubjects: 'Предметы', miniCustomAll: 'Выбрать все', miniCustomNone: 'Снять все', miniCustomCount: 'Сколько вопросов',
+  miniCustomPick: 'Выберите хотя бы один предмет', miniCustomStart: 'Начать', miniCustomNeedSub: 'Свой тест доступен по подписке.',
+  miniCustomFew: 'В выбранных предметах всего {n}.',
+  miniCustomExit: 'Выйти из своего теста? Ответы этого прохождения не сохранятся.',
+  miniCustomResultSub: 'Ваш тест по выбранным предметам. Неверные ответы добавлены в «Мои ошибки».', miniCustomRetry: 'Новый тест по тем же предметам',
+  pfSubjTable: 'По предметам', pfSubjTableSub: 'Одно деление - один сборник. Закрашены пройденные.',
+  pfSubjName: 'Предмет', pfSubjPassed: 'Пройдено', pfSubjPct: 'Средний', pfOldMini: 'старый сборник',
+});
+Object.assign(UI_EXTRA.kk, {
+  miniQ: 'сұрақ', miniS: 'жинақ',
+  miniTabs: 'Жинақтарды көрсету тәсілі', miniTabSubjects: 'Пәндер бойынша', miniTabAll: 'Барлық тақырып',
+  miniSubjectsSub: 'Жинақтарын ашу үшін пәнді басыңыз.', miniAllSub: 'Барлық пәннің сұрақтары аралас, бір жинақта 20 сұрақ.',
+  miniRange: '{a}-{b} жинақтар', miniPassedOf: '{total} жинақтан {n} өтілді', miniMine: 'Орташа нәтиже {p} % · әрекет: {n}',
+  miniLocked: 'жазылыммен', miniFree: 'тегін', miniStart: 'бастау', miniAgain: 'қайта өту', miniContinue: 'жалғастыру',
+  miniFreeHint: '«{title}» бәріне ашық, тіркелмей-ақ өтуге болады. Қалғаны жазылыммен.', miniFreeStart: 'Тегін өту',
+  miniCustomOpen: 'Өз тестіңізді құру', miniCustomTitle: 'Өз тестім', miniCustomBack: 'Пәндерге',
+  miniCustomSub: 'Пәндер мен сұрақ санын таңдаңыз. Сұрақтар әр жолы кездейсоқ, әр пәннен бірдей алынады.',
+  miniCustomSubjects: 'Пәндер', miniCustomAll: 'Барлығын таңдау', miniCustomNone: 'Барлығын алып тастау', miniCustomCount: 'Сұрақ саны',
+  miniCustomPick: 'Кемінде бір пәнді таңдаңыз', miniCustomStart: 'Бастау', miniCustomNeedSub: 'Өз тестіңізді құру жазылыммен қолжетімді.',
+  miniCustomFew: 'Таңдалған пәндерде барлығы {n} бар.',
+  miniCustomExit: 'Өз тестіңізден шығасыз ба? Бұл өтудің жауаптары сақталмайды.',
+  miniCustomResultSub: 'Таңдалған пәндер бойынша тестіңіз. Қате жауаптар «Менің қателерім» тізіміне қосылды.', miniCustomRetry: 'Сол пәндерден жаңа тест',
+  pfSubjTable: 'Пәндер бойынша', pfSubjTableSub: 'Бір бөлік - бір жинақ. Өтілгендері боялған.',
+  pfSubjName: 'Пән', pfSubjPassed: 'Өтілді', pfSubjPct: 'Орташа', pfOldMini: 'ескі жинақ',
+});
+Object.assign(UI_EXTRA.en, {
+  miniQ: 'question|questions', miniS: 'set|sets',
+  miniTabs: 'How to show the sets', miniTabSubjects: 'By subject', miniTabAll: 'All topics',
+  miniSubjectsSub: 'Tap a subject to open its sets.', miniAllSub: 'Questions from all subjects mixed, 20 per set.',
+  miniRange: 'Sets {a}-{b}', miniPassedOf: '{n} of {total} passed', miniMine: 'Average result {p} % · attempts: {n}',
+  miniLocked: 'subscription', miniFree: 'free', miniStart: 'start', miniAgain: 'try again', miniContinue: 'continue',
+  miniFreeHint: '"{title}" is open to everyone, no sign-up needed. The rest needs a subscription.', miniFreeStart: 'Take it for free',
+  miniCustomOpen: 'Build your own test', miniCustomTitle: 'Your own test', miniCustomBack: 'Back to subjects',
+  miniCustomSub: 'Choose subjects and the number of questions. Questions are random every time, taken evenly from each subject.',
+  miniCustomSubjects: 'Subjects', miniCustomAll: 'Select all', miniCustomNone: 'Clear all', miniCustomCount: 'Number of questions',
+  miniCustomPick: 'Choose at least one subject', miniCustomStart: 'Start', miniCustomNeedSub: 'Your own test needs a subscription.',
+  miniCustomFew: 'The chosen subjects have only {n}.',
+  miniCustomExit: 'Leave your test? Answers from this run will not be saved.',
+  miniCustomResultSub: 'Your test on the chosen subjects. Wrong answers were added to "My mistakes".', miniCustomRetry: 'New test on the same subjects',
+  pfSubjTable: 'By subject', pfSubjTableSub: 'One mark is one set. Passed sets are filled.',
+  pfSubjName: 'Subject', pfSubjPassed: 'Passed', pfSubjPct: 'Average', pfOldMini: 'old set',
 });

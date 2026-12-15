@@ -6,6 +6,7 @@ import { refreshCatalog } from '../../app/session.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { parseCsvText, CSV_TEMPLATE } from '../../shared/csv/parser.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS, MINI_TEST_SIZE } from '../../shared/config.js';
+import { buildSubjectSets } from '../../shared/subjectSets.js';
 import * as data from './data.js';
 import { perMember } from '../../shared/groups.js';
 import type { AdmUser, AdmCollection, AdmBundle, AdmQuestion, L, Tr } from './data.js';
@@ -23,6 +24,8 @@ const ui = {
   bundles: [] as AdmBundle[],
   openCollectionId: null as string | null,
   questions: [] as AdmQuestion[],
+  /** Предмет, у которого раскрыт список сборников по 20. */
+  setsOf: '',
   editQuestionId: null as string | null, // NEW_Q = новый
   importLang: 'kk' as L,
   importText: '',
@@ -186,15 +189,35 @@ function renderUsers(): string {
   </div>`;
 }
 
+/** Сборники по 20 внутри предмета: каждый можно скрыть и открыть отдельно. Номера те же, что видит студент. */
+function renderSets(c: AdmCollection): string {
+  const sets = buildSubjectSets(ui.collections.map((x) => ({ ...x, specialtyId: '', language: '' }))).filter((s) => s.parts[0]!.colId === c.id);
+  const off = c.hiddenSets.length;
+  return `<details class="classic-box-alt p-2.5 text-xs" ${ui.setsOf === c.id ? 'open' : ''}>
+      <summary class="cursor-pointer font-bold">Сборники по ${MINI_TEST_SIZE}: ${sets.length}${off ? ` · скрыто: ${off}` : ''}</summary>
+      ${c.hidden ? '<p class="mt-2 text-[12.5px] text-[color:var(--text-muted)]">Предмет скрыт целиком. Сначала покажите предмет, потом отдельные сборники.</p>' : ''}
+      <div class="grid sm:grid-cols-2 gap-2 mt-2">${sets.map((s) => {
+        const from = s.parts[0]!.from;
+        const hidden = c.hiddenSets.includes(from);
+        const title = typeof s.title === 'string' ? s.title : s.title.ru || '';
+        return `<div class="flex flex-wrap items-center justify-between gap-2">
+          <span>${escapeHtml(title)} <span class="text-[color:var(--text-muted)]">(${s.questionCount})</span> ${hidden ? pill('СКРЫТ', 'amber') : ''}</span>
+          ${hidden ? btn(`${ico('eye')}Показать`, 'hide-set', { col: c.id, from, hidden: 0 }) : btn(`${ico('eyeOff')}Скрыть`, 'hide-set', { col: c.id, from, hidden: 1 })}
+        </div>`;
+      }).join('')}</div>
+    </details>`;
+}
+
 function renderCollections(): string {
   const cards = ui.collections.map((c) => `<div class="classic-box p-2.5 space-y-2">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div class="min-w-0">
         <div class="font-bold text-sm text-[color:var(--text-primary)]">${escapeHtml(c.title.ru)}${c.title.kk && c.title.kk !== c.title.ru ? ` <span class="font-normal text-[color:var(--text-muted)]">/ ${escapeHtml(c.title.kk)}</span>` : ''}</div>
-        <div class="text-[12.5px] text-[color:var(--text-muted)]">${c.questionCount} / ${COLLECTION_SIZE} вопросов${c.needsReview ? ` · ${ico('alert', 'adm-ico-warn')}проверить: ${c.needsReview}` : ''}${c.usedInBundles.length ? ` · в симуляторе: ${escapeHtml(c.usedInBundles.join(', '))}` : ''}</div>
+        <div class="text-[12.5px] text-[color:var(--text-muted)]">${c.subject ? c.questionCount : `${c.questionCount} / ${COLLECTION_SIZE}`} вопросов${c.needsReview ? ` · ${ico('alert', 'adm-ico-warn')}проверить: ${c.needsReview}` : ''}${c.usedInBundles.length ? ` · в симуляторе: ${escapeHtml(c.usedInBundles.join(', '))}` : ''}</div>
       </div>
       <div class="flex flex-wrap gap-1">
         ${c.hidden ? pill('СКРЫТ · видят только админы', 'amber') : ''}
+        ${c.subject ? pill('ПРЕДМЕТ', 'gray') : ''}
         ${c.isFree ? pill('ПРОБНИК · бесплатно', 'blue') : pill('по подписке', 'green')}
       </div>
     </div>
@@ -205,6 +228,7 @@ function renderCollections(): string {
       ${c.isFree ? btn('Сделать платным', 'free-col', { col: c.id, free: 0 }) : btn('Сделать пробником', 'free-col', { col: c.id, free: 1 })}
       ${btn('Удалить', 'delete-col', { col: c.id }, 'danger')}
     </div>
+    ${c.subject ? renderSets(c) : ''}
   </div>`).join('');
   return `<div class="space-y-3">
     <form data-adm-form="create-col" class="classic-box space-y-2">
@@ -222,13 +246,13 @@ function renderCollections(): string {
     </form>
     ${cards ? `<form data-adm-form="import-collections" class="classic-box space-y-2">
       <div class="font-bold text-xs">Добавить сборники из файла</div>
-      <p class="text-[12.5px] text-[color:var(--text-muted)]">Файл .json с готовыми сборниками (вопросы на ҚАЗ и RU) — его готовит Claude из Word. Сборники добавятся после существующих платными, по ${COLLECTION_SIZE} вопросов; остальное в базе не меняется. Один и тот же файл второй раз не загрузится.</p>
+      <p class="text-[12.5px] text-[color:var(--text-muted)]">Файл с предметами для Мини-НЦНЭ (subjects-….json) или со сборниками по ${COLLECTION_SIZE} для симуляторов (collections-….json). То, что уже есть в базе, не меняется. Если загрузка предметов оборвалась, выберите тот же файл ещё раз: догрузится только недостающее.</p>
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <input type="file" name="file" accept=".json,application/json" required class="text-[12.5px]" />
         <button type="submit" class="btn-primary-classic px-3 py-1 text-xs">Добавить сборники</button>
       </div>
     </form>` : ''}
-    <p class="text-[12.5px] text-[color:var(--text-muted)]">Пробники всегда показываются первыми. В сборнике до ${COLLECTION_SIZE} вопросов. На странице Мини-НЦНЭ сайт сам делит их на сборники по ${MINI_TEST_SIZE}, а остатки складывает в новые; нумерация там своя. Сборник, который входит в симулятор, удалить нельзя — сначала удалите симулятор.</p>
+    <p class="text-[12.5px] text-[color:var(--text-muted)]">${ui.collections.some((c) => c.subject) ? `На странице Мини-НЦНЭ студенты видят только предметы, сайт сам делит их на сборники по ${MINI_TEST_SIZE}. Скрыть можно весь предмет или отдельный сборник внутри него: вопросы скрытого сборника не попадут и во «Все темы», и в свой тест. Остальные сборники (по ${COLLECTION_SIZE}) нужны симуляторам, «Моим ошибкам» и закладкам: не удаляйте их.` : `В сборнике до ${COLLECTION_SIZE} вопросов. На странице Мини-НЦНЭ сайт сам делит их на сборники по ${MINI_TEST_SIZE}.`} Сборник, который входит в симулятор, удалить нельзя — сначала удалите симулятор.</p>
     ${cards || `<div class="classic-box-alt text-xs text-center space-y-2">
       <p>База Firebase пока пустая. Ваши 585 вопросов (ҚАЗ + RU) лежат в файле проекта <b>src/data/seed/seed.json</b> —
       перенесите их сюда один раз: 12 сборников и 3 симулятора появятся сами, а этот блок исчезнет.</p>
@@ -285,10 +309,10 @@ function renderQuestions(): string {
       </div>
     </div>${ui.editQuestionId === q.id ? questionForm(q) : ''}`;
   }).join('');
-  const full = col.questionCount >= COLLECTION_SIZE;
+  const full = !col.subject && col.questionCount >= COLLECTION_SIZE;
   return `<div class="space-y-2">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div>${btn('← К сборникам', 'close-col')} <b class="text-sm ml-1">${escapeHtml(col.title.ru)}</b> <span class="text-[12.5px] text-[color:var(--text-muted)]">${col.questionCount} / ${COLLECTION_SIZE}</span></div>
+      <div>${btn('← К сборникам', 'close-col')} <b class="text-sm ml-1">${escapeHtml(col.title.ru)}</b> <span class="text-[12.5px] text-[color:var(--text-muted)]">${col.subject ? col.questionCount : `${col.questionCount} / ${COLLECTION_SIZE}`}</span></div>
       ${full || editing ? '' : btn('+ Добавить вопрос', 'new-q', {}, 'primary')}
     </div>
     ${ui.editQuestionId === NEW_Q ? questionForm(null) : ''}
@@ -306,7 +330,7 @@ function renderQuestions(): string {
 }
 
 function renderBundles(): string {
-  const colOpts = (sel = '') => ui.collections.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${escapeHtml(c.title.ru)} (${c.questionCount})${c.isFree ? ' · пробник' : ''}${c.hidden ? ' · скрыт' : ''}</option>`).join('');
+  const colOpts = (sel = '') => ui.collections.filter((c) => !c.subject).map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${escapeHtml(c.title.ru)} (${c.questionCount})${c.isFree ? ' · пробник' : ''}${c.hidden ? ' · скрыт' : ''}</option>`).join('');
   const title = (id: string) => ui.collections.find((c) => c.id === id)?.title.ru || id;
   const cards = ui.bundles.map((b) => `<div class="classic-box p-2.5 space-y-2">
     <div class="flex flex-wrap items-start justify-between gap-2">
@@ -524,7 +548,7 @@ async function onSubmit(form: HTMLFormElement): Promise<void> {
       ui.message = { kind: 'err', text: 'Выберите файл .json со сборниками' };
       return render();
     }
-    let parsed: data.CollectionsFile;
+    let parsed: data.CollectionsFile | data.SubjectsFile;
     try {
       parsed = JSON.parse(await file.text());
     } catch {
@@ -535,7 +559,12 @@ async function onSubmit(form: HTMLFormElement): Promise<void> {
     render();
     let res = { collections: 0, questions: 0 };
     return run(async () => {
-      res = await data.importCollectionsFile(parsed);
+      res = parsed.format === 'protocol75-subjects'
+        ? await data.importSubjectsFile(parsed, (done, all) => {
+            ui.message = { kind: 'ok', text: `Загружено вопросов: ${done} из ${all}. Не закрывайте страницу.` };
+            render();
+          })
+        : await data.importCollectionsFile(parsed);
     }, ['collections', 'stats'], 'Сборники добавлены').then(() => {
       if (res.collections && ui.message?.kind === 'ok') ui.message.text = `Добавлено сборников: ${res.collections}, вопросов: ${res.questions}.`;
       render();
@@ -722,6 +751,10 @@ async function onClick(b: HTMLElement): Promise<void> {
     }
     case 'hide-col':
       return run(() => data.updateCollection(String(d.col || ''), { hidden: d.hidden === '1' }), ['collections'],
+        d.hidden === '1' ? 'Сборник скрыт: теперь его видят только админы' : 'Сборник снова виден пользователям');
+    case 'hide-set':
+      ui.setsOf = String(d.col || '');
+      return run(() => data.setSubjectSetHidden(String(d.col || ''), Number(d.from), d.hidden === '1'), ['collections'],
         d.hidden === '1' ? 'Сборник скрыт: теперь его видят только админы' : 'Сборник снова виден пользователям');
     case 'free-col':
       return run(() => data.updateCollection(String(d.col || ''), { isFree: d.free === '1' }), ['collections'], d.free === '1' ? 'Теперь это пробник — открыт всем' : 'Теперь по подписке');

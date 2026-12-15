@@ -109,7 +109,8 @@ async function startListTest(source: 'mistakes' | 'bookmarks', noticeId?: string
   }
 }
 
-function beginTest(list: Question[], source: 'mistakes' | 'bookmarks'): void {
+/** Открыть тест из готового списка вопросов (ошибки, закладки, свой тест). */
+export function beginTest(list: Question[], source: typeof state.listSource): void {
   if (state.examTimerId) {
     clearInterval(state.examTimerId);
     state.examTimerId = null;

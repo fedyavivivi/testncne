@@ -1334,3 +1334,80 @@ html.dark .pf-danger-btn { color: #fca5a5; }
 @media (min-width: 641px) and (max-width: 860px) {
   .nav-link-btn { padding-left: 6px; padding-right: 6px; }
 }
+
+/* ===== Мини-НЦНЭ: оглавление по предметам ===== */
+#collectionsHeading { font-size: 28px; line-height: 1.2; }
+.mini-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.mini-tabs .classic-tab { min-height: 40px; }
+.mini-custom-btn { min-height: 48px; }
+.mini-free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 12px 16px; border-left: 4px solid var(--accent); background: var(--accent-soft); }
+.mini-free p { flex: 1 1 260px; margin: 0; font-size: 15px; line-height: 1.5; color: var(--text-primary); }
+.toc-lead { margin: 0; max-width: 65ch; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.toc-lead b { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.toc-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.toc-item { border-top: 1px solid var(--sub-border); }
+.toc-item:first-child { border-top: 0; }
+.toc-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 0; border: 0; background: none; font: inherit; text-align: left; color: var(--text-primary); cursor: pointer; }
+.toc-name { flex: 0 1 auto; min-width: 0; font-size: 17px; font-weight: 600; line-height: 1.3; }
+.toc-name small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.toc-row:hover .toc-name { color: var(--brand); }
+/* отточие, как в оглавлении книги */
+.toc-dots { flex: 1 1 16px; min-width: 16px; height: 2px; background: radial-gradient(circle, var(--panel-border) 1px, transparent 1.2px) left center / 8px 2px repeat-x; }
+.toc-count { flex: none; min-width: 40px; font-size: 15px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.toc-arrow { flex: none; width: 20px; height: 20px; color: var(--text-muted); transition: transform 0.15s ease-out; }
+.toc-row[aria-expanded='true'] .toc-arrow { transform: rotate(180deg); }
+/* корешок: одно деление - один сборник */
+.spine { display: inline-flex; flex: none; gap: 2px; height: 20px; }
+.spine i { width: 6px; border-radius: 1px; background: var(--panel-border); }
+.spine i.passed { background: var(--accent); }
+.spine i.started, .spine i.failed { background: linear-gradient(to top, var(--accent) 40%, var(--panel-border) 40%); }
+.pf-table .spine { display: flex; flex-wrap: wrap; height: auto; margin-top: 8px; }
+.pf-table .spine i { height: 8px; }
+.toc-sets { padding: 0 0 16px; animation: toc-in 0.15s ease-out; }
+.toc-sets[hidden] { display: none; }
+@keyframes toc-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .toc-sets { animation: none; } .toc-arrow { transition: none; } }
+.toc-mine { margin: 0 0 8px; font-size: 13px; color: var(--text-muted); }
+.toc-grid { display: grid; gap: 4px 24px; }
+@media (min-width: 720px) { .toc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.toc-set { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 6px; background: var(--panel-alt); font: inherit; font-size: 15px; text-align: left; color: var(--text-primary); cursor: pointer; }
+.toc-set:hover { background: var(--brand-soft); }
+.toc-set-name { min-width: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+.toc-free { margin-left: 4px; padding: 0 8px; border-radius: 4px; background: var(--accent-soft); font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.toc-state { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.toc-state.ok { color: var(--accent); }
+.toc-state.low { color: var(--low); }
+.toc-state.go, .toc-state .go { color: var(--brand); }
+.toc-lock { width: 14px; height: 14px; }
+:is(.toc-row, .toc-set, .custom-back):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+/* На телефоне корешок встаёт под названием */
+@media (max-width: 640px) {
+  .mini-tabs { width: 100%; }
+  .mini-tabs .classic-tab { flex: 1; padding: 8px; }
+  .mini-custom-btn { width: 100%; justify-content: center; }
+  .toc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; gap: 8px 12px; padding: 12px 0; }
+  .toc-name { grid-column: 1 / 2; }
+  .toc-count { grid-column: 2; grid-row: 1; }
+  .toc-arrow { grid-column: 3; grid-row: 1; }
+  .toc-row .spine { grid-column: 1 / -1; height: 8px; }
+  .toc-row .spine i { flex: 1 1 6px; max-width: 24px; }
+  .toc-dots { display: none; }
+}
+
+/* Свой тест */
+.custom { display: grid; gap: 16px; }
+.custom-back { justify-self: start; min-height: 32px; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--brand); cursor: pointer; }
+.custom-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--text-primary); }
+.custom-subjects { min-width: 0; margin: 0; padding: 0; border: 0; }
+.custom-subjects legend { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0 0 4px; font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.custom-subject { display: flex; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--sub-border); font-size: 15px; line-height: 1.3; cursor: pointer; }
+.custom-subject input { flex: none; }
+.custom-subject span { flex: 1; min-width: 0; padding: 8px 0; }
+.custom-subject small { flex: none; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+@media (min-width: 720px) { .custom-subjects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } }
+.custom-count { display: flex; align-items: baseline; justify-content: space-between; font-size: 15px; font-weight: 600; }
+.custom-count b { font-size: 28px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.custom-start { width: 100%; min-height: 48px; justify-content: center; }
+.custom-start:disabled { opacity: 1; background: var(--panel-alt); color: var(--text-muted); cursor: default; }
+/* На телефоне кнопка под рукой, пока листаешь предметы (64px - нижняя панель) */
+@media (max-width: 640px) { .custom-start { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 2; } }

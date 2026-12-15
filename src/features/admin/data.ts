@@ -1,12 +1,13 @@
 // Данные админ-панели в Firestore. Права проверяют правила firestore.rules: без прав админа эти запросы
 // отклоняются на стороне Google, даже если кто-то вызовет их вручную из консоли браузера.
 import {
-  collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, increment, getCountFromServer, serverTimestamp, deleteField, FieldPath,
+  collection, doc, getDoc, getDocs, query, where, orderBy, limit, writeBatch, increment, getCountFromServer, serverTimestamp, deleteField, FieldPath, arrayUnion, arrayRemove,
   type DocumentData, type WriteBatch,
 } from 'firebase/firestore';
 import { fb, toBackendError, toServerUser, isBootstrapAdmin, BackendError, diagnoseAdminDenied } from '../../app/backend.js';
 import { groupFromDoc, type Group } from '../../app/groups.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
+import { subjectByKey } from '../../shared/subjects.js';
 import { rankOf, weekRankFloor, type GroupRating } from '../../shared/groups.js';
 
 // Как было на сервере: только картинка в base64 (png/jpeg/gif/webp) или https-ссылка. SVG нельзя — в нём бывает код.
@@ -29,6 +30,10 @@ export interface AdmCollection {
   usedInBundles: string[]; needsReview: number;
   /** Скрыт от пользователей: виден и открывается только у админов. */
   hidden: boolean;
+  /** Предмет Мини-НЦНЭ (src/shared/subjects.ts). Пусто - сборник для симуляторов, до 50 вопросов. */
+  subject: string;
+  /** Скрытые сборники по 20 внутри предмета. */
+  hiddenSets: number[];
 }
 export interface AdmBundle { id: string; title: string; isFree: boolean; collectionIds: string[]; questionCount: number }
 export interface AdmQuestion {
@@ -450,6 +455,8 @@ export async function listCollectionsAndBundles(): Promise<{ collections: AdmCol
         usedInBundles: used[c.id] || [],
         needsReview: Number(c.needsReview) || 0,
         hidden: c.hidden === true,
+        subject: String(c.subject || ''),
+        hiddenSets: Array.isArray(c.hiddenSets) ? c.hiddenSets.map(Number) : [],
       }));
     const counts = Object.fromEntries(collections.map((c) => [c.id, c.questionCount]));
     const bundles = bundlesRaw.map((b) => ({
@@ -481,6 +488,7 @@ export async function createCollection(title: { ru: string; kk: string }, isFree
       const cs = await getDocs(query(collection(db(), 'collections'), where('isFree', '==', false)));
       const all: DocumentData[] = [];
       for (const c of cs.docs) {
+        if (c.data().subject) continue; // предметы в симуляторы не идут, и читать 1600 вопросов незачем
         const qs = await getDocs(collection(db(), 'collections', c.id, 'questions'));
         qs.docs.forEach((q) => {
           const d = q.data();
@@ -524,6 +532,15 @@ export async function updateCollection(id: string, patch: { title?: { ru: string
     if (typeof patch.hidden === 'boolean') upd.hidden = patch.hidden;
     const b = writeBatch(db());
     b.update(ref, upd);
+    await b.commit();
+  });
+}
+
+/** Скрыть или открыть один сборник по 20 внутри предмета (from - номер первого вопроса). */
+export async function setSubjectSetHidden(colId: string, from: number, hidden: boolean): Promise<void> {
+  return guard(async () => {
+    const b = writeBatch(db());
+    b.update(doc(db(), 'collections', colId), { hiddenSets: hidden ? arrayUnion(from) : arrayRemove(from) });
     await b.commit();
   });
 }
@@ -578,7 +595,8 @@ export async function addQuestions(colId: string, raw: QuestionInput[]): Promise
     const colRef = doc(db(), 'collections', colId);
     const existing = await getDocs(collection(db(), 'collections', colId, 'questions'));
     const have = existing.size;
-    if (have + cleaned.length > COLLECTION_SIZE) {
+    const isSubject = Boolean((await getDoc(colRef)).data()?.subject);
+    if (!isSubject && have + cleaned.length > COLLECTION_SIZE) {
       throw new BackendError('collection_full', `В сборнике максимум ${COLLECTION_SIZE} вопросов: сейчас ${have}, добавляете ${cleaned.length}. Создайте ещё один сборник.`);
     }
     const maxPos = existing.docs.reduce((m, d) => Math.max(m, Number(d.data().position) || 0), 0);
@@ -635,7 +653,11 @@ async function syncFreeBundleFlags(): Promise<void> {
 async function checkBundleCollections(ids: string[]): Promise<void> {
   if (ids.length !== EXAM_BUNDLE_PARTS) throw new BackendError('bad_bundle', `Выберите ${EXAM_BUNDLE_PARTS} сборника`);
   if (new Set(ids).size !== ids.length) throw new BackendError('bad_bundle', 'Сборники не должны повторяться');
-  for (const id of ids) if (!(await getDoc(doc(db(), 'collections', id))).exists()) throw new BackendError('bad_bundle', 'Сборник не найден');
+  for (const id of ids) {
+    const snap = await getDoc(doc(db(), 'collections', id));
+    if (!snap.exists()) throw new BackendError('bad_bundle', 'Сборник не найден');
+    if (snap.data().subject) throw new BackendError('bad_bundle', 'Симулятор собирается из сборников по 50, а не из предметов');
+  }
 }
 
 export async function createBundle(title: string, collectionIds: string[], isFree: boolean): Promise<void> {
@@ -761,7 +783,7 @@ export async function importCollectionsFile(file: CollectionsFile): Promise<{ co
       throw new BackendError('already_imported', 'Этот файл уже загружен — сборники из него есть в базе.');
     }
     let position = all.docs.reduce((m, d) => Math.max(m, Number(d.data().position) || 0), 0);
-    let number = all.docs.filter((d) => !d.data().isFree).length;
+    let number = all.docs.filter((d) => !d.data().isFree && !d.data().subject).length;
     const now = Date.now();
     let total = 0;
     // один сборник = один пакет (сборник + до 50 вопросов): при обрыве сети не останется сборника без вопросов
@@ -780,5 +802,62 @@ export async function importCollectionsFile(file: CollectionsFile): Promise<{ co
       total += qs.length;
     }
     return { collections: cleaned.length, questions: total };
+  });
+}
+
+/** Файл с вопросами по предметам (src/data/seed/subjects-*.json, в сборку сайта не входит). */
+export interface SubjectsFile {
+  format: 'protocol75-subjects';
+  importId: string;
+  /** subject - ключ из src/shared/subjects.ts. isFree - бесплатная часть предмета, отдельным сборником. */
+  subjects: { subject: string; isFree?: boolean; questions: QuestionInput[] }[];
+}
+
+/**
+ * Загрузить предметы Мини-НЦНЭ. Сам сборник пишется после всех своих вопросов, поэтому при обрыве сети недогруженный
+ * предмет студенты не увидят. Тот же файл можно выбрать ещё раз: готовые предметы пропускаются, остальные догружаются.
+ */
+export async function importSubjectsFile(file: SubjectsFile, onProgress: (done: number, all: number) => void = () => {}): Promise<{ collections: number; questions: number }> {
+  return guard(async () => {
+    if (file?.format !== 'protocol75-subjects' || !Array.isArray(file.subjects) || !file.subjects.length || !file.importId) {
+      throw new BackendError('bad_file', 'Это не файл с предметами (нужен subjects-….json).');
+    }
+    const list = file.subjects.map((s) => {
+      const subj = subjectByKey(s.subject);
+      if (!subj) throw new BackendError('bad_file', `Неизвестный предмет: ${s.subject}`);
+      if (!Array.isArray(s.questions) || !s.questions.length) throw new BackendError('bad_file', `«${subj.name.ru}»: нет вопросов`);
+      const questions = s.questions.map((q, i) => {
+        try {
+          return cleanQuestion(q);
+        } catch (e) {
+          throw new BackendError('bad_question', `«${subj.name.ru}», вопрос ${i + 1}: ${(e as Error).message}`);
+        }
+      });
+      return { subj, isFree: Boolean(s.isFree), id: `subj-${subj.key}${s.isFree ? '-free' : ''}`, questions };
+    });
+    if (new Set(list.map((s) => s.id)).size !== list.length) throw new BackendError('bad_file', 'Предмет в файле повторяется');
+    const all = await getDocs(collection(db(), 'collections'));
+    const have = new Map(all.docs.map((d) => [d.id, d.data()]));
+    const todo = list.filter((s) => !have.has(s.id));
+    if (!todo.length) throw new BackendError('already_imported', 'Все предметы из этого файла уже есть в базе.');
+    let position = all.docs.reduce((m, d) => Math.max(m, Number(d.data().position) || 0), 0);
+    const total = todo.reduce((a, s) => a + s.questions.length, 0);
+    const now = Date.now();
+    let done = 0;
+    for (const s of todo) {
+      const ref = doc(db(), 'collections', s.id);
+      const rows = s.questions.map((q, i) => ({ id: `q${String(i + 1).padStart(3, '0')}`, data: { ...q, position: i + 1, createdAt: now } }));
+      await inBatches(rows, 100, (b, r) => b.set(doc(ref, 'questions', r.id), r.data));
+      position += 1;
+      const b = writeBatch(db());
+      b.set(ref, {
+        subject: s.subj.key, title: s.subj.name, language: 'kk+ru', isFree: s.isFree, inFreeBundle: false, position, createdAt: now,
+        questionCount: rows.length, needsReview: s.questions.filter((q) => q.needsReview).length, importId: file.importId,
+      });
+      await b.commit();
+      done += rows.length;
+      onProgress(done, total);
+    }
+    return { collections: todo.length, questions: total };
   });
 }

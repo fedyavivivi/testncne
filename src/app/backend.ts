@@ -466,6 +466,8 @@ export async function fetchCatalog(vip: boolean, admin = false): Promise<{ colle
       questionCount: counts[c.id],
       locked: !c.isFree && !c.inFreeBundle && !vip,
       hidden: c.hidden === true,
+      subject: String(c.subject || ''),
+      hiddenSets: Array.isArray(c.hiddenSets) ? c.hiddenSets.map(Number) : [],
     }));
     const bundles = bs.docs
       .map((d) => ({ id: d.id, ...d.data() }))
@@ -521,12 +523,23 @@ async function readQuestions(colId: string, ...range: QueryConstraint[]): Promis
 /** Вопросы сборника Мини-НЦНЭ. Читаем сборник базы с того края, откуда ближе, а не целиком: 10-30 чтений вместо 50. */
 export async function fetchMiniQuestions(parts: readonly MiniPart[]): Promise<Question[]> {
   const lists = await Promise.all(
-    parts.map(async ({ colId, from, count, total }) => {
+    parts.map(async ({ colId, from, count, total, byPosition }) => {
+      if (byPosition) {
+        // position с единицы. Последний кусок без верхней границы: после удаления вопроса номера идут с пропуском
+        const end = from + count >= total ? [] : [where('position', '<=', from + count)];
+        return readQuestions(colId, where('position', '>', from), ...end);
+      }
       const fromEnd = total - from;
       if (from + count <= fromEnd) return (await readQuestions(colId, limit(from + count))).slice(from);
       return (await readQuestions(colId, limitToLast(fromEnd))).slice(0, count);
     }),
   );
+  return lists.flat();
+}
+
+/** Вопросы по номерам (свой тест): сборник → номера, до 30 на сборник. Чтений столько же, сколько вопросов. */
+export async function fetchQuestionsAt(places: ReadonlyMap<string, number[]>): Promise<Question[]> {
+  const lists = await Promise.all([...places].map(([colId, pos]) => readQuestions(colId, where('position', 'in', pos))));
   return lists.flat();
 }
 

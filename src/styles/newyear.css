@@ -130,6 +130,7 @@ html.new-year .pf-panel { border-radius: 10px; } /* гирлянда скруг�
 html.new-year :is(#collectionsGrid, #examBundlesGrid, .pf-tracks) { gap: 36px 24px; }
 html.new-year :is(#groupRoot, #profileRoot > div, #screen-exam, #screen-test) > * + :is(.classic-box, .pf-panel, .pf-tracks, .btn-primary-classic, #examBundlesGrid) { margin-top: 36px; }
 html.new-year :is(#groupRoot, #screen-test) > .classic-box + * { margin-top: 36px; }
+html.new-year #miniRoot > .pf-panel:not(:first-child) { margin-top: 36px; }
 
 /* Сосульки под карамельной полосой шапки */
 html.new-year body:not([data-screen='result'], [data-screen='admin']) .topbar::before { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 29px; /* на 1px меньше картинки: иначе при масштабе 125% снизу видна линия */ background: url('/ny/icicles-top.svg') left top / 480px 30px repeat-x; pointer-events: none; }
