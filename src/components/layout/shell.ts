@@ -463,7 +463,3 @@ export function applyLocale(): void {
       });
     }
 
-    
-export function triggerLoaderDemo(): void {
-  showLoader(t('loadingScreen'), 900);
-}

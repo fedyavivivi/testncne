@@ -29,7 +29,6 @@ export function isPassed(correct: number, total: number): boolean {
 
 // Подписка. ЦЕНА — ЗАГЛУШКА, поставьте свою.
 export const SUBSCRIPTION_PRICE_KZT = 4990;
-export const SUBSCRIPTION_DAYS = 30;
 
 // Группа: от 5 до 10 человек, старший платит сразу за всех. Чем больше людей, тем дешевле каждому:
 // 5 человек - по 4 000 ₸, каждый следующий снижает цену на 100 ₸, 10 человек - по 3 500 ₸.

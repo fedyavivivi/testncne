@@ -145,9 +145,6 @@ export interface AppState {
   groupInvite: string;
 }
 
-export const LOCALE_KEY = 'medaccred_locale';
-export const THEME_KEY = 'medaccred_theme';
-
 // Размеры сборников и время экзамена — в src/shared/config.ts.
 export { COLLECTION_SIZE, EXAM_BUNDLE_SIZE, EXAM_BUNDLE_PARTS, EXAM_DURATION_MINUTES } from '../shared/config.js';
 

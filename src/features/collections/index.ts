@@ -60,10 +60,6 @@ function shuffleOptionsFor(questions: Question[]): void {
   });
 }
 
-export function shuffleQuestionOptions(qList: Question[]): void {
-  shuffleOptionsFor(qList);
-}
-
 /**
  * Открыть сборник. autoResume — страницу теста обновили или открыли по адресу: сохранённая попытка
  * продолжается без вопроса. Возвращает true, если открывается тест.

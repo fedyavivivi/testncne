@@ -47,12 +47,6 @@ export function rememberAttempt(a: AttemptRecord): void {
   if (cache && cacheUid === uid()) cache.push(a);
 }
 
-export function resetStatsCache(): void {
-  cacheUid = null;
-  cache = null;
-  pending = null;
-}
-
 export interface CollectionStat {
   count: number;
   bestCorrect: number;

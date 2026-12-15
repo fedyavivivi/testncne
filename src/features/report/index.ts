@@ -19,11 +19,6 @@ let wired = false;
 
 const modal = () => document.getElementById('reportModal');
 
-export function isReportModalOpen(): boolean {
-  const m = modal();
-  return Boolean(m && !m.classList.contains('hidden'));
-}
-
 function setText(id: string, text: string): void {
   const el = document.getElementById(id);
   if (el) el.textContent = text;

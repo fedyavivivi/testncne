@@ -51,12 +51,6 @@ export function langBadgeText(langCode: string): string {
   return 'RU';
 }
 
-/** Язык, на котором записывать новый вопрос в сборник: для двуязычного — текущий язык интерфейса, если он есть в сборнике. */
-export function collectionWriteLang(colLang: string | undefined): Locale {
-  const langs = String(colLang || 'ru').split('+') as Locale[];
-  return langs.includes(state.locale) ? state.locale : langs[0];
-}
-
 export function qt(q: Question | null | undefined): { text: string; options: string[]; explanation: string } {
   if (!q || !q.translations) return { text: '', options: [], explanation: '' };
   const byLocale = q.translations[state.locale];
@@ -84,9 +78,4 @@ export function collectionTitle(col: { title?: string | Partial<Record<Locale, s
   if (!col) return '';
   if (typeof col.title === 'string') return col.title;
   return col.title?.[state.locale] || col.title?.ru || col.title?.kk || '';
-}
-
-export function getSpecialtyLabelById(specialtyId: string): string {
-  const spec = state.specialties.find((s) => s.id === specialtyId);
-  return spec ? specialtyName(spec) : specialtyId || '';
 }
