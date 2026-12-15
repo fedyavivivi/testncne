@@ -126,8 +126,16 @@ function renderPriceTiers(): void {
   document.querySelectorAll<HTMLElement>('.price-tiers').forEach((el) => { el.innerHTML = html; });
 }
 
+/** Окошко «Хотите получать уведомления?» для VIP. Модуль тянет Firebase, поэтому грузим его, только когда он нужен. */
+function updateReminderAsk(): void {
+  const box = document.getElementById('remindAsk');
+  if (state.currentUser?.role === 'student' && state.subscriptionActive) void import('../../features/profile/reminders.js').then((m) => m.updateReminderAsk()).catch(() => {});
+  else box?.classList.add('hidden');
+}
+
 export function renderLandingHeader(): void {
   updateVipBanner();
+  updateReminderAsk();
   renderPriceTiers();
   // Статус подписки показываем только вошедшим: гостю он ничего не говорит.
   let badgeClass = '';

@@ -280,6 +280,9 @@ export function bootstrap(): void {
         void import('../features/profile/index.js').then((m) => m.deleteAccount());
       } else if (action === 'reminder-email' || action === 'reminder-push') {
         void import('../features/profile/reminders.js').then((m) => m.toggleReminder(action === 'reminder-email' ? 'email' : 'push'));
+      } else if (action === 'remind-ask-yes' || action === 'remind-ask-no' || action === 'remind-ask-later') {
+        const answer = action === 'remind-ask-yes' ? 'yes' : action === 'remind-ask-no' ? 'no' : 'later';
+        void import('../features/profile/reminders.js').then((m) => m.answerReminderAsk(answer));
       } else if (action === 'reminder-offer') {
         void import('../features/profile/reminders.js').then((m) => m.acceptOffer());
       } else if (action === 'install-app') {

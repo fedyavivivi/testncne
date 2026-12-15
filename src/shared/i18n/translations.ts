@@ -1786,3 +1786,21 @@ Object.assign(UI_EXTRA.en, {
   remPushFailed: 'Could not turn notifications on. Reload the page and try again.',
   remOffer: 'Remind me if I disappear for 3 days', remOfferDone: 'Done, we will remind you. You can turn it off in "Progress".',
 });
+Object.assign(UI_EXTRA.ru, {
+  remAskTitle: 'Хотите получать уведомления на почту и на сайте?', remAskText: 'Напомним о тестах, если не занимались 3 дня. Другого присылать не будем.',
+  remAskYes: 'Да, включить', remAskNo: 'Нет, спасибо', remAskLater: 'Спросить позже', remAskOff: 'Хорошо, не будем. Включить можно в «Прогрессе».',
+  remAskDone: 'Готово: напомним письмом и уведомлением.', remAskDoneMail: 'Готово: напомним письмом. Уведомления этого браузера можно включить в «Прогрессе».',
+  remAskDoneIos: 'Готово: напомним письмом. Чтобы приходили и уведомления, добавьте сайт на экран «Домой» и включите их в «Прогрессе».',
+});
+Object.assign(UI_EXTRA.kk, {
+  remAskTitle: 'Поштаға және сайтта хабарландыру алғыңыз келе ме?', remAskText: '3 күн айналыспасаңыз, тесттерді еске саламыз. Басқа ештеңе жібермейміз.',
+  remAskYes: 'Иә, қосу', remAskNo: 'Жоқ, рақмет', remAskLater: 'Кейінірек сұрау', remAskOff: 'Жақсы, жібермейміз. «Прогресс» бөлімінде қосуға болады.',
+  remAskDone: 'Дайын: хатпен және хабарландырумен еске саламыз.', remAskDoneMail: 'Дайын: хатпен еске саламыз. Осы браузердің хабарландыруын «Прогресс» бөлімінде қосуға болады.',
+  remAskDoneIos: 'Дайын: хатпен еске саламыз. Хабарландыру да келуі үшін сайтты «Үй» экранына қосып, «Прогресс» бөлімінде іске қосыңыз.',
+});
+Object.assign(UI_EXTRA.en, {
+  remAskTitle: 'Would you like reminders by email and on the site?', remAskText: 'We will remind you about tests if you have not studied for 3 days. Nothing else.',
+  remAskYes: 'Yes, turn on', remAskNo: 'No, thanks', remAskLater: 'Ask me later', remAskOff: 'All right, we will not. You can turn them on in "Progress".',
+  remAskDone: 'Done: we will remind you by email and notification.', remAskDoneMail: 'Done: we will remind you by email. Browser notifications can be turned on in "Progress".',
+  remAskDoneIos: 'Done: we will remind you by email. To get notifications too, add the site to the Home Screen and turn them on in "Progress".',
+});

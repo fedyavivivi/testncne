@@ -5,7 +5,8 @@ import { state } from './store.js';
 import { BackendError, fb, toBackendError } from './backend.js';
 import { PUSH_PUBLIC_KEY } from '../shared/config.js';
 
-export interface ReminderPrefs { emailOff: boolean; pushEndpoint: string }
+/** answered - человек уже выбирал настройки (здесь или в окошке при входе). */
+export interface ReminderPrefs { emailOff: boolean; pushEndpoint: string; answered: boolean }
 
 let cached: { uid: string; prefs: ReminderPrefs } | null = null;
 const uidNow = (): string => fb().auth.currentUser?.uid || '';
@@ -19,7 +20,7 @@ export async function loadPrefs(): Promise<ReminderPrefs> {
   if (cached?.uid === uid) return cached.prefs;
   try {
     const d = (await getDoc(doc(fb().db, 'reminderPrefs', uid))).data();
-    cached = { uid, prefs: { emailOff: d?.emailOff === true, pushEndpoint: String(d?.push?.endpoint || '') } };
+    cached = { uid, prefs: { emailOff: d?.emailOff === true, pushEndpoint: String(d?.push?.endpoint || ''), answered: Boolean(d) } };
     return cached.prefs;
   } catch (e) {
     throw toBackendError(e);
@@ -35,7 +36,7 @@ async function save(prefs: ReminderPrefs, push?: PushSubscription | null): Promi
   } else if (push === null) patch.push = deleteField();
   try {
     await setDoc(doc(fb().db, 'reminderPrefs', uid), patch, { merge: true });
-    cached = { uid, prefs };
+    cached = { uid, prefs: { ...prefs, answered: true } };
   } catch (e) {
     throw toBackendError(e);
   }

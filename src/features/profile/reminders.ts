@@ -5,6 +5,7 @@ import { BackendError } from '../../app/backend.js';
 import { errorText } from '../../app/session.js';
 import { isIOS, isStandalone } from '../../app/pwa.js';
 import { x } from '../../shared/i18n/index.js';
+import { localDayKey } from '../../shared/vipBanner.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 
 let push: PushState | null = null;
@@ -70,6 +71,91 @@ export async function toggleReminder(kind: 'email' | 'push'): Promise<void> {
   busy = false;
   redraw();
   document.querySelector<HTMLElement>(`[data-action="reminder-${kind}"]`)?.focus({ preventScroll: true });
+}
+
+// ---------- окошко под шапкой при входе ----------
+// Показываем студенту с VIP, пока он не ответил. «Нет» выключает и письма. Крестик - спросить завтра.
+const ASK_KEY = (uid: string): string => `medaccred_remindask_${uid}`;
+const CROSS = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+/** 'done' - ответил, иначе день, когда закрыли крестиком. */
+function askMark(uid: string, value?: string): string | null {
+  try {
+    if (value) localStorage.setItem(ASK_KEY(uid), value);
+    return localStorage.getItem(ASK_KEY(uid));
+  } catch {
+    return null;
+  }
+}
+
+const askBox = (): HTMLElement | null => document.getElementById('remindAsk');
+const hideAsk = (): void => {
+  askBox()?.classList.add('hidden');
+};
+let askHiddenFor = '';
+
+/** Вызывается при входе, смене языка и подписки: рисует окошко или убирает его. */
+export async function updateReminderAsk(): Promise<void> {
+  const user = state.currentUser;
+  if (!user || !isStudent() || !state.subscriptionActive) return hideAsk();
+  const mark = askMark(user.id);
+  if (mark === 'done' || mark === localDayKey() || askHiddenFor === user.id) return hideAsk();
+  let answered: boolean;
+  try {
+    answered = (await loadPrefs()).answered;
+  } catch {
+    return; // нет связи - спросим в следующий раз
+  }
+  // пока читали, человек вышел или закрыл окошко
+  if (state.currentUser?.id !== user.id || askHiddenFor === user.id) return;
+  if (answered) {
+    askMark(user.id, 'done');
+    return hideAsk();
+  }
+  const box = askBox();
+  if (!box) return;
+  box.innerHTML = `<button type="button" data-action="remind-ask-later" class="remind-ask-x" aria-label="${escapeHtml(x('remAskLater'))}" title="${escapeHtml(x('remAskLater'))}">${CROSS}</button>
+    <p id="remindAskTitle" class="remind-ask-title">${escapeHtml(x('remAskTitle'))}</p>
+    <p class="remind-ask-text" role="status">${escapeHtml(x('remAskText'))}</p>
+    <div class="remind-ask-actions">
+      <button type="button" data-action="remind-ask-yes" class="btn-primary-classic">${escapeHtml(x('remAskYes'))}</button>
+      <button type="button" data-action="remind-ask-no" class="btn-classic">${escapeHtml(x('remAskNo'))}</button>
+    </div>`;
+  box.classList.remove('hidden');
+}
+
+/** Ответ в окошке. */
+export async function answerReminderAsk(answer: 'yes' | 'no' | 'later'): Promise<void> {
+  const uid = state.currentUser?.id;
+  if (!uid || busy) return;
+  if (answer === 'later') {
+    askHiddenFor = uid;
+    askMark(uid, localDayKey());
+    return hideAsk();
+  }
+  busy = true;
+  const buttons = askBox()?.querySelectorAll<HTMLButtonElement>('.remind-ask-actions button');
+  buttons?.forEach((b) => { b.disabled = true; });
+  let text = x('remAskOff');
+  try {
+    if (answer === 'yes') {
+      // Сначала вопрос браузера: он показывается только сразу после нажатия. Не вышло - остаются письма
+      push = await enablePush().catch((): PushState => 'off');
+      if (push !== 'on') await setEmailReminders(true);
+      text = x(push === 'on' ? 'remAskDone' : isIOS() && !isStandalone() ? 'remAskDoneIos' : 'remAskDoneMail');
+    } else await setEmailReminders(false);
+    askMark(uid, 'done');
+    askHiddenFor = uid;
+    askBox()?.querySelector('.remind-ask-actions')?.remove();
+    window.setTimeout(hideAsk, 6000);
+  } catch (e) {
+    text = errorText(e);
+    buttons?.forEach((b) => { b.disabled = false; });
+  }
+  busy = false;
+  const p = askBox()?.querySelector('.remind-ask-text');
+  if (p) p.textContent = text;
+  redraw();
 }
 
 /** После теста: предложить уведомление тем, у кого есть подписка и кого браузер ещё не спрашивал. */
