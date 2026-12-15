@@ -1,28 +1,19 @@
-// Снег поверх новогоднего оформления - как погода в Майнкрафте: квадратные хлопья из «пикселей»
-// падают не спеша, плавным зигзагом. Ближние крупнее и быстрее, дальние мельче и бледнее.
-// Нажатиям не мешает. На тесте снег идёт только за карточками, чтобы не закрывал вопрос; в разборе и в админке его нет.
+// Снег за стеклянными панелями: мягкие круглые хлопья падают не спеша, плавным зигзагом.
+// Ближние крупнее, быстрее и размытее, дальние мельче и бледнее.
+// Нажатиям не мешает. Текст не закрывает: снег всегда за панелями. В разборе и в админке его нет.
 // Не идёт в скрытой вкладке и у тех, кто в системе отключил анимацию.
 
 import { isLite, onLite, watchFrame } from './lite.js';
 
-/** Рисунки хлопьев, # - закрашенный «пиксель». Ровно четыре вида, как в игре: квадрат, плюс, крестик, ромбик. */
-const SHAPES = [
-  ['#'],
-  ['.#.', '###', '.#.'],
-  ['#.#', '.#.', '#.#'],
-  ['.#.', '#.#', '.#.'],
-];
 const QUIET_SCREENS = ['result', 'admin'];
 /** До 60 кадров в секунду: на 30 зигзаг шёл рывками. На экранах 120 Гц лишние кадры пропускаем. */
 const FRAME_MS = 1000 / 60;
-/** Облегчённый режим: 20 кадров и пятая часть хлопьев, только дальний слой. */
+/** Облегчённый режим: 20 кадров и пятая часть хлопьев. */
 const LITE_FRAME_MS = 1000 / 20;
 const LITE_SHARE = 1 / 5;
-/** Два слоя: основной снег идёт по небу за карточками, а редкий и бледный - перед страницей, чтобы не закрывать буквы. */
-const LAYERS = [
-  { className: 'ny-snow ny-snow-back', back: true, areaPerFlake: 4200, max: 340, fade: 1 },
-  { className: 'ny-snow ny-snow-front', back: false, areaPerFlake: 24000, max: 45, fade: 0.6 },
-];
+/** Одна снежинка на столько квадратных пикселей экрана, но не больше MAX_FLAKES. */
+const AREA_PER_FLAKE = 4200;
+const MAX_FLAKES = 340;
 
 interface Flake {
   x: number;
@@ -36,43 +27,41 @@ interface Flake {
   alpha: number;
 }
 
-/** Готовые картинки хлопьев: рисуем одну картинку вместо девяти квадратиков. */
-const sprites = new Map<string, HTMLCanvasElement>();
-function sprite(shape: string[], px: number): HTMLCanvasElement {
-  const key = `${shape.join('/')}:${px}`;
-  let c = sprites.get(key);
+/** Готовые картинки хлопьев: мягкий круг рисуем один раз на размер, дальше только копируем. */
+const sprites = new Map<number, HTMLCanvasElement>();
+function sprite(size: number): HTMLCanvasElement {
+  let c = sprites.get(size);
   if (!c) {
     c = document.createElement('canvas');
-    c.width = shape[0]!.length * px;
-    c.height = shape.length * px;
+    c.width = c.height = size;
     const ctx = c.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = '#fff';
-      shape.forEach((row, r) => {
-        for (let i = 0; i < row.length; i++) if (row[i] === '#') ctx.fillRect(i * px, r * px, px, px);
-      });
+      const r = size / 2;
+      const soft = ctx.createRadialGradient(r, r, 0, r, r, r);
+      soft.addColorStop(0, '#fff');
+      soft.addColorStop(0.45, 'rgba(255, 255, 255, 0.85)');
+      soft.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = soft;
+      ctx.fillRect(0, 0, size, size);
     }
-    sprites.set(key, c);
+    sprites.set(size, c);
   }
   return c;
 }
 
-/** Размер «пикселя»: дальние 2, ближе 3, а в небе за карточками изредка попадаются крупные - 4 и 6. */
-function pixelSize(near: number, back: boolean): number {
-  if (back && near > 0.97) return 6;
-  if (back && near > 0.88) return 4;
-  return near > 0.6 ? 3 : 2;
+/** Диаметр хлопка вместе с мягким краем: дальние 4, ближе 6-8, изредка крупные - 12 и 18. */
+function flakeSize(near: number): number {
+  if (near > 0.98) return 18;
+  if (near > 0.9) return 12;
+  return near > 0.6 ? 8 : near > 0.3 ? 6 : 4;
 }
 
-/** n - номер хлопка: виды идут по очереди, поэтому падают все четыре, даже когда снега мало. */
-function makeFlake(w: number, h: number, n: number, back: boolean): Flake {
+function makeFlake(w: number, h: number): Flake {
   const near = Math.random(); // 0 - далеко, 1 - близко
-  const shape = SHAPES[n % SHAPES.length]!;
-  const px = pixelSize(near, back);
   return {
     x: Math.random() * w,
     y: Math.random() * h,
-    image: sprite(shape, shape.length === 1 ? px + 1 : px),
+    image: sprite(flakeSize(near)),
     speed: 32 + near * 46,
     sway: 14 + near * 14 + Math.random() * 10,
     turn: 1.1 + Math.random() * 0.7,
@@ -87,15 +76,11 @@ function zigzag(a: number): number {
 }
 
 export function startSnow(): void {
-  for (const layer of LAYERS) startLayer(layer);
-}
-
-function startLayer(layer: (typeof LAYERS)[number]): void {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  canvas.className = layer.className;
+  canvas.className = 'ny-snow';
   canvas.setAttribute('aria-hidden', 'true');
   document.body.appendChild(canvas);
 
@@ -104,21 +89,20 @@ function startLayer(layer: (typeof LAYERS)[number]): void {
   let last = 0;
 
   const resize = (): void => {
-    const off = isLite() && !layer.back; // этот слой больше не нужен: холст 0 x 0 не занимает память
-    const w = off ? 0 : window.innerWidth;
-    const h = off ? 0 : window.innerHeight;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
     // На телефоне панель адреса прячется при прокрутке и меняет высоту: хлопья при этом не пересоздаём
     canvas.width = w;
     canvas.height = h;
-    const full = Math.min(layer.max, Math.round((w * h) / layer.areaPerFlake));
+    const full = Math.min(MAX_FLAKES, Math.round((w * h) / AREA_PER_FLAKE));
     const need = isLite() ? Math.round(full * LITE_SHARE) : full;
-    while (flakes.length < need) flakes.push(makeFlake(w, h, flakes.length, layer.back));
+    while (flakes.length < need) flakes.push(makeFlake(w, h));
     flakes = flakes.slice(0, need);
   };
 
   const frame = (now: number): void => {
     raf = requestAnimationFrame(frame);
-    if (layer.back) watchFrame(now);
+    watchFrame(now);
     const passed = now - last;
     if (passed < (isLite() ? LITE_FRAME_MS : FRAME_MS) - 2) return;
     last = now;
@@ -132,14 +116,14 @@ function startLayer(layer: (typeof LAYERS)[number]): void {
         f.x = Math.random() * w;
       }
       // дробные координаты: с целыми медленный хлопок заметно прыгает с точки на точку
-      ctx.globalAlpha = f.alpha * layer.fade;
+      ctx.globalAlpha = f.alpha;
       ctx.drawImage(f.image, f.x + zigzag((now / 1000) * f.turn + f.phase) * f.sway, f.y);
     }
   };
 
   const update = (): void => {
     const screen = document.body.dataset.screen || '';
-    const on = (layer.back || (!isLite() && screen !== 'test')) && !document.hidden && !calm.matches && !QUIET_SCREENS.includes(screen);
+    const on = !document.hidden && !calm.matches && !QUIET_SCREENS.includes(screen);
     canvas.hidden = !on;
     if (on && !raf) raf = requestAnimationFrame(frame);
     else if (!on && raf) {

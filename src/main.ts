@@ -8,7 +8,7 @@ import { bootstrap } from './app/bootstrap.js';
 // До первой отрисовки, чтобы страница не мигнула обычными цветами
 if (isNewYear()) {
   document.documentElement.classList.add('new-year');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#fff3dc');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#10182c');
   document.querySelector('link[rel="icon"]')?.setAttribute('href', '/favicon-ny.png');
 }
 
