@@ -112,8 +112,23 @@ export function dismissVipBanner(): void {
   document.getElementById('vipBanner')?.classList.add('hidden');
 }
 
+// Иконка Lucide «users», та же, что у «Группы» в меню
+const GROUP_ICON = '<svg class="ui-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>';
+
+/** Групповые тарифы: один блок в карточке «Тариф» и на «Подписке». На телефоне это вход в раздел «Группа». */
+function renderPriceTiers(): void {
+  const mine = Boolean(state.currentUser?.groupId);
+  const rows = [GROUP_MIN, GROUP_MAX].map((size) => `<div class="price-tier"><dt>${escapeHtml(x('groupRow').replace('{n}', String(size)))}</dt><span class="price-tier-dots" aria-hidden="true"></span><dd><b>${escapeHtml(formatPriceKzt(groupPrice(size)))}</b> <span>${escapeHtml(x('groupEach'))}</span></dd></div>`).join('');
+  const html = `<div class="price-tiers-title">${escapeHtml(x('groupTitle'))}</div>
+    <dl>${rows}</dl>
+    <p class="price-tiers-note">${escapeHtml(x(mine ? 'groupNoteMine' : 'groupNote'))}</p>
+    <a href="/group/" data-navigate="group" class="price-tiers-cta">${GROUP_ICON}<span>${escapeHtml(x(mine ? 'grTitle' : 'groupCta'))}</span><span aria-hidden="true">→</span></a>`;
+  document.querySelectorAll<HTMLElement>('.price-tiers').forEach((el) => { el.innerHTML = html; });
+}
+
 export function renderLandingHeader(): void {
   updateVipBanner();
+  renderPriceTiers();
   // Статус подписки показываем только вошедшим: гостю он ничего не говорит.
   let badgeClass = '';
   let badgeHtml = '';
@@ -410,12 +425,6 @@ export function applyLocale(): void {
       document.querySelectorAll<HTMLElement>('[data-x]').forEach((el) => {
         el.textContent = x(el.dataset.x || '');
       });
-
-      // Групповые тарифы: одна и та же таблица в карточке «Тариф» и на экране оплаты
-      const groupHtml = `<div class="price-tiers-title">${escapeHtml(x('groupTitle'))}</div>
-        <dl>${[GROUP_MIN, GROUP_MAX].map((size) => `<div class="price-tier"><dt>${escapeHtml(x('groupRow').replace('{n}', String(size)))}</dt><span class="price-tier-dots" aria-hidden="true"></span><dd><b>${escapeHtml(formatPriceKzt(groupPrice(size)))}</b> <span>${escapeHtml(x('groupEach'))}</span></dd></div>`).join('')}</dl>
-        <p class="price-tiers-note">${escapeHtml(x('groupNote'))} <a href="/group/" data-navigate="group">${escapeHtml(x('groupCta'))}</a></p>`;
-      document.querySelectorAll<HTMLElement>('.price-tiers').forEach((el) => { el.innerHTML = groupHtml; });
 
       renderLocaleSwitcher();
       renderLandingHeader();

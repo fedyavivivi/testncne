@@ -2,8 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import type { Collection, MiniSet } from '../src/app/store.js';
 import { SUBJECTS } from '../src/shared/subjects.js';
-import { baseCollectionId } from '../src/shared/miniSets.js';
-import { ALL_TOPICS, buildMixedSets, buildSubjectSets, customTargetId, cut, isCustomTarget, pickPlaces, spread } from '../src/shared/subjectSets.js';
+import { baseCollectionId, buildMiniSets } from '../src/shared/miniSets.js';
+import { ALL_TOPICS, buildMixedSets, buildSubjectSets, customTargetId, cut, isCustomTarget, pickPlaces, spread, TRIAL, trialSets } from '../src/shared/subjectSets.js';
 
 const col = (subject: string, questionCount: number, extra: Partial<Collection> = {}): Collection => ({
   id: `subj-${subject}`, subject, questionCount, specialtyId: 's', language: 'kk+ru', title: { ru: subject }, isFree: false, locked: true, ...extra,
@@ -11,6 +11,17 @@ const col = (subject: string, questionCount: number, extra: Partial<Collection> 
 const free = col('internal-propedeutics', 20, { id: 'free', isFree: true, locked: false });
 const cols = [free, col('internal-propedeutics', 197), col('pharmacology', 157), col('genetics', 130), col('evidence', 3), col('pediatrics', 247), { ...col('', 50), id: 'old' }];
 const places = (sets: MiniSet[]) => sets.flatMap((s) => s.parts.flatMap((p) => Array.from({ length: p.count }, (_, i) => `${p.colId}/${p.from + i}`)));
+
+describe('пробники', () => {
+  it('ровно два по 20 и бесплатные, остаток и платные не попадают', () => {
+    const old = buildMiniSets([col('', 50, { id: 'trial', isFree: true, locked: false }), col('', 50, { id: 'old' })]);
+    const sets = trialSets(old);
+    expect(sets.map((s) => [s.id, s.questionCount, s.isFree, s.subject])).toEqual([['trial~0', 20, true, TRIAL], ['trial~20', 20, true, TRIAL]]);
+  });
+  it('пробник скрыт админом - студентам не показываем', () => {
+    expect(trialSets(buildMiniSets([col('', 50, { id: 'trial', isFree: true, hidden: true })]))).toEqual([]);
+  });
+});
 
 describe('деление предмета', () => {
   it('короткий остаток уходит в последний сборник, длинный - отдельный', () => {

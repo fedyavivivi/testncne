@@ -40,6 +40,9 @@ export const GROUP_MAX = 10;
 export function groupPrice(size: number): number {
   return 4000 - (size - GROUP_MIN) * 100;
 }
+// Редакция оферты и политики (дата в их заголовке). Меняете тексты - меняйте и здесь: при следующем входе
+// в профиль запишется согласие с новой редакцией.
+export const CONSENT_VERSION = '2026-12-15';
 export const TELEGRAM_CONTACT = 'protocol_75';
 
 // Оплата по Kaspi QR (картинка — public/pay/kaspi-qr.png). Покупатель сам вводит сумму, а комментарий

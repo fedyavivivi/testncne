@@ -6,6 +6,10 @@ import { SUBJECTS, subjectByKey } from './subjects.js';
 
 /** Ключ «Все темы» в MiniSet.subject. */
 export const ALL_TOPICS = 'all';
+/** Ключ бесплатных пробников в MiniSet.subject. */
+export const TRIAL = 'trial';
+/** Сколько пробников открыто. Столько же написано в оферте (п. 3.4). */
+const TRIAL_SETS = 2;
 /** Номера после «~» с этого числа - «Все темы» (у сборников предмета там номер первого вопроса). */
 const MIXED_FROM = 100_000;
 /** Свой тест: «сборник~900000». Такого номера первого вопроса не бывает. */
@@ -68,6 +72,10 @@ export function buildSubjectSets(collections: readonly Collection[]): MiniSet[] 
     });
   });
 }
+
+/** Пробники: первые бесплатные сборники из старого «Пробного варианта» (oldSets собирает buildMiniSets). */
+export const trialSets = (oldSets: readonly MiniSet[]): MiniSet[] =>
+  oldSets.filter((s) => s.isFree && !s.hidden).slice(0, TRIAL_SETS).map((s) => ({ ...s, subject: TRIAL }));
 
 /** «Все темы»: каждый сборник из кусков разных предметов. Состав одинаков у всех, пока в предметах те же вопросы. */
 export function buildMixedSets(collections: readonly Collection[], size = MINI_TEST_SIZE): MiniSet[] {

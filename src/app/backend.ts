@@ -24,6 +24,7 @@ import {
 import { firebaseConfig, BOOTSTRAP_ADMINS } from '../firebase.config.js';
 import type { Collection, ExamBundle, MiniPart, Question } from './store.js';
 import { baseCollectionId } from '../shared/miniSets.js';
+import { CONSENT_VERSION } from '../shared/config.js';
 import { parseNotes } from '../shared/bookmarks.js';
 
 export class BackendError extends Error {
@@ -247,6 +248,16 @@ async function createProfile(user: User, authTime: number, name?: string): Promi
   });
 }
 
+/** Когда и с какой редакцией оферты и политики человек согласился (галочка при регистрации, строка при входе). */
+async function recordConsent(uid: string, known?: unknown): Promise<void> {
+  if (known === CONSENT_VERSION) return;
+  try {
+    await updateDoc(doc(fb().db, 'users', uid), { consentVersion: CONSENT_VERSION, consentAt: serverTimestamp() });
+  } catch {
+    /* не записалось (нет сети, старые правила) - вход не срываем, запишем при следующем */
+  }
+}
+
 /** Записать «это устройство — текущее» и вернуть профиль. Создаёт профиль, если его нет (админ из консоли). */
 async function claimSession(user: User, name?: string): Promise<ServerUser> {
   const { db } = fb();
@@ -262,6 +273,7 @@ async function claimSession(user: User, name?: string): Promise<ServerUser> {
   } else {
     await createProfile(user, myAuthTime, name);
   }
+  await recordConsent(user.uid, snap.data()?.consentVersion);
   const fresh = await getDoc(ref);
   watchProfile(user.uid);
   return toServerUser(user.uid, fresh.data() || {});
@@ -369,6 +381,7 @@ export async function register(name: string, email: string, password: string): P
   try {
     const cred = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
     await createProfile(cred.user, await authTimeOf(cred.user), name);
+    await recordConsent(cred.user.uid);
     await sendVerification(cred.user);
     await signOut(auth);
     return String(cred.user.email || email);
@@ -775,9 +788,20 @@ export async function deleteMyAccount(password: string): Promise<void> {
       attempts.docs.slice(i, i + 400).forEach((d) => b.delete(d.ref));
       await b.commit();
     }
+    // Жалобы и отклонённая заявка - в одном пакете с профилем: правила разрешают удалить их только так.
+    // Остальные заявки остаются: это сведения об оплатах (политика, п. 7.2).
+    const reports = await getDocs(query(collection(db, 'questionReports'), where('uid', '==', user.uid)));
+    const request = await getDoc(doc(db, 'paymentRequests', user.uid));
     const b = writeBatch(db);
     b.delete(doc(db, 'users', user.uid));
+    if (request.data()?.status === 'rejected') b.delete(request.ref);
+    reports.docs.slice(0, 400).forEach((d) => b.delete(d.ref));
     await b.commit();
+    for (let i = 400; i < reports.docs.length; i += 400) {
+      const more = writeBatch(db);
+      reports.docs.slice(i, i + 400).forEach((d) => more.delete(d.ref));
+      await more.commit();
+    }
     await deleteUser(user);
   } catch (e) {
     throw toBackendError(e);

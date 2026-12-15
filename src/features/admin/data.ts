@@ -410,7 +410,7 @@ export async function setBan(userId: string, banned: boolean, admin: { id: strin
 }
 
 /**
- * Удалить пользователя: профиль и его результаты тестов. Журнал vipLog остаётся.
+ * Удалить пользователя: профиль, результаты, жалобы и отклонённую заявку. Журнал vipLog и заявки об оплате остаются.
  * Аккаунт входа (Firebase Authentication) из браузера удалить нельзя — только в консоли Firebase.
  * Если человек войдёт снова, у него создастся пустой профиль без VIP.
  */
@@ -425,8 +425,12 @@ export async function deleteUser(userId: string): Promise<void> {
     }
     const attempts = await getDocs(query(collection(db(), 'attempts'), where('userId', '==', userId)));
     await inBatches(attempts.docs, 400, (b, d) => b.delete(d.ref));
+    const reports = await getDocs(query(collection(db(), 'questionReports'), where('uid', '==', userId)));
+    await inBatches(reports.docs, 400, (b, d) => b.delete(d.ref));
+    const request = await getDoc(doc(db(), 'paymentRequests', userId));
     const b = writeBatch(db());
     b.delete(ref);
+    if (request.data()?.status === 'rejected') b.delete(request.ref);
     // строка в таблице группы
     const groupId = String(snap.data().groupId || '');
     const stats = groupId ? await getDoc(doc(db(), 'groupStats', groupId)) : null;

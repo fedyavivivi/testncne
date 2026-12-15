@@ -3,7 +3,7 @@
 import { state, type MiniSet } from '../../app/store.js';
 import { cachedAttempts, collectionStat, setsStat, type AttemptRecord } from '../../app/stats.js';
 import { savedProgressSummary } from '../../app/progress.js';
-import { ALL_TOPICS } from '../../shared/subjectSets.js';
+import { ALL_TOPICS, TRIAL } from '../../shared/subjectSets.js';
 import { SUBJECTS } from '../../shared/subjects.js';
 import { collectionTitle, plural, x, xf } from '../../shared/i18n/index.js';
 import { escapeAttr, escapeHtml } from '../../shared/utils/escape.js';
@@ -12,7 +12,7 @@ import { customFormHtml } from './custom.js';
 type Tab = 'subjects' | 'all';
 const GROUP = 10;
 
-const ui = { tab: 'subjects' as Tab, custom: false, open: new Set<string>([`${ALL_TOPICS}-0`]) };
+const ui = { tab: 'subjects' as Tab, custom: false, open: new Set<string>([`${ALL_TOPICS}-0`, TRIAL]) };
 
 /** Строка оглавления: предмет или десяток сборников «Все темы». */
 interface Chapter { key: string; title: string; sets: MiniSet[] }
@@ -83,7 +83,9 @@ export function contentsHtml(): string {
   const attempts = state.isAuthenticated ? cachedAttempts() : null;
   const subjects = subjectChapters();
   const own = subjects.flatMap((c) => c.sets);
-  const chapters = ui.tab === 'all' ? mixedChapters() : subjects;
+  const trial = state.miniSets.filter((m) => m.subject === TRIAL);
+  const trialChapter: Chapter[] = trial.length ? [{ key: TRIAL, title: x('miniTrials'), sets: trial }] : [];
+  const chapters = ui.tab === 'all' ? mixedChapters() : [...trialChapter, ...subjects];
   const free = state.subscriptionActive ? undefined : own.find((s) => s.isFree && !s.locked);
   const tab = (id: Tab, label: string): string =>
     `<button type="button" role="tab" aria-selected="${ui.tab === id}" data-action="mini-tab" data-tab="${id}" class="classic-tab ${ui.tab === id ? 'active' : ''}">${escapeHtml(label)}</button>`;
@@ -96,7 +98,7 @@ export function contentsHtml(): string {
       <div class="tab-group mini-tabs" role="tablist" aria-label="${escapeAttr(x('miniTabs'))}">${tab('subjects', x('miniTabSubjects'))}${tab('all', x('miniTabAll'))}</div>
       <button type="button" data-action="mini-custom" class="btn-classic mini-custom-btn"><span aria-hidden="true">+</span> ${escapeHtml(x('miniCustomOpen'))}</button>
     </div>
-    ${free ? `<div class="mini-free"><p>${escapeHtml(xf('miniFreeHint', { title: collectionTitle(free) }))}</p><button type="button" data-action="open-collection" data-collection="${escapeAttr(free.id)}" class="btn-primary-classic">${escapeHtml(x('miniFreeStart'))}</button></div>` : ''}
+    ${free ? `<div class="mini-free"><p>${escapeHtml(xf(trial.length ? 'miniTrialHint' : 'miniFreeHint', { title: collectionTitle(free) }))}</p><button type="button" data-action="open-collection" data-collection="${escapeAttr((trial[0] ?? free).id)}" class="btn-primary-classic">${escapeHtml(x('miniFreeStart'))}</button></div>` : ''}
     <section class="pf-panel toc">
       <p class="toc-lead">${escapeHtml(ui.tab === 'all' ? x('miniAllSub') : x('miniSubjectsSub'))} <b>${escapeHtml(lead)}</b></p>
       <ol class="toc-list">${chapters.map((c) => chapterHtml(c, attempts)).join('')}</ol>

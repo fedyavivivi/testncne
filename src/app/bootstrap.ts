@@ -7,6 +7,7 @@ import { state, dropLegacyBrowserData } from './store.js';
 import type { ServerUser, SignOutReason } from './backend.js';
 import { navigateTo, initHistory, openPage, trackPage } from './router.js';
 import { pageByPath, pageForScreen, type Page } from '../shared/pages.js';
+import { TELEGRAM_CONTACT } from '../shared/config.js';
 import { initProgressAutosave } from './progress.js';
 import { initPwa } from './pwa.js';
 import { initScrollReveal } from '../components/landing/reveal.js';
@@ -244,7 +245,7 @@ export function bootstrap(): void {
         const tt = document.getElementById('infoModalTitle');
         if (tt) tt.textContent = t('contacts');
         const bb = document.getElementById('infoModalBody');
-        if (bb) bb.textContent = t('contacts');
+        if (bb) bb.innerHTML = `Telegram: <a href="https://t.me/${TELEGRAM_CONTACT}" target="_blank" rel="noopener noreferrer" class="font-bold underline text-[color:var(--brand)]">@${TELEGRAM_CONTACT}</a>`;
       } else if (action === 'select-specialty') {
         void import('../features/collections/index.js').then((m) => m.selectSpecialtyTab(actionEl.dataset.specialty || ''));
       } else if (action === 'open-collection') {

@@ -233,6 +233,37 @@ describe('свой профиль: роль и VIP себе не поменят�
     await assertFails(deleteDoc(userDoc(as(ADMIN), ADMIN.uid)));
   });
 
+  it('согласие: пишется с временем сервера, чужое и с выдуманной датой - нет', async () => {
+    await assertSucceeds(updateDoc(userDoc(as(STUDENT), STUDENT.uid), { consentVersion: '2026-12-15', consentAt: serverTimestamp() }));
+    await assertFails(updateDoc(userDoc(as(STUDENT), STUDENT.uid), { consentVersion: '2027-01-01', consentAt: Timestamp.fromMillis(1) }));
+    await assertFails(updateDoc(userDoc(as(OTHER), STUDENT.uid), { consentVersion: '2026-12-15', consentAt: serverTimestamp() }));
+    // обычные записи профиля после этого работают
+    await assertSucceeds(updateDoc(userDoc(as(STUDENT), STUDENT.uid), { bookmarks: ['free/q1'] }));
+  });
+
+  it('вместе с профилем удаляются свои жалобы и отклонённая заявка; одобренная и чужое остаются', async () => {
+    const put = (status: string) => env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      await setDoc(doc(db, 'questionReports', 'r1'), { uid: STUDENT.uid });
+      await setDoc(doc(db, 'questionReports', 'r2'), { uid: OTHER.uid });
+      await setDoc(doc(db, 'paymentRequests', STUDENT.uid), { uid: STUDENT.uid, status });
+    });
+    const remove = (...paths: [string, string][]) => {
+      const db = as(STUDENT);
+      const b = writeBatch(db);
+      b.delete(userDoc(db, STUDENT.uid));
+      paths.forEach(([c, id]) => b.delete(doc(db, c, id)));
+      return b.commit();
+    };
+    await put('approved');
+    await assertFails(remove(['paymentRequests', STUDENT.uid]));
+    await assertFails(remove(['questionReports', 'r2']));
+    await put('rejected');
+    await assertFails(deleteDoc(doc(as(STUDENT), 'paymentRequests', STUDENT.uid)));
+    await assertFails(deleteDoc(doc(as(STUDENT), 'questionReports', 'r1')));
+    await assertSucceeds(remove(['paymentRequests', STUDENT.uid], ['questionReports', 'r1']));
+  });
+
   it('свои результаты можно удалить, чужие — нельзя', async () => {
     let mine = '';
     let theirs = '';
