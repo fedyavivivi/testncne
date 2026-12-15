@@ -86,7 +86,7 @@ export function contentsHtml(): string {
   const trial = state.miniSets.filter((m) => m.subject === TRIAL);
   const trialChapter: Chapter[] = trial.length ? [{ key: TRIAL, title: x('miniTrials'), sets: trial }] : [];
   const chapters = ui.tab === 'all' ? mixedChapters() : [...trialChapter, ...subjects];
-  const free = state.subscriptionActive ? undefined : own.find((s) => s.isFree && !s.locked);
+  const free = state.subscriptionActive ? undefined : trial[0] ?? own.find((s) => s.isFree && !s.locked);
   const tab = (id: Tab, label: string): string =>
     `<button type="button" role="tab" aria-selected="${ui.tab === id}" data-action="mini-tab" data-tab="${id}" class="classic-tab ${ui.tab === id ? 'active' : ''}">${escapeHtml(label)}</button>`;
   const shown = ui.tab === 'all' ? mixedSets() : own;
@@ -98,7 +98,7 @@ export function contentsHtml(): string {
       <div class="tab-group mini-tabs" role="tablist" aria-label="${escapeAttr(x('miniTabs'))}">${tab('subjects', x('miniTabSubjects'))}${tab('all', x('miniTabAll'))}</div>
       <button type="button" data-action="mini-custom" class="btn-classic mini-custom-btn"><span aria-hidden="true">+</span> ${escapeHtml(x('miniCustomOpen'))}</button>
     </div>
-    ${free ? `<div class="mini-free"><p>${escapeHtml(xf(trial.length ? 'miniTrialHint' : 'miniFreeHint', { title: collectionTitle(free) }))}</p><button type="button" data-action="open-collection" data-collection="${escapeAttr((trial[0] ?? free).id)}" class="btn-primary-classic">${escapeHtml(x('miniFreeStart'))}</button></div>` : ''}
+    ${free ? `<div class="mini-free"><p>${escapeHtml(xf(trial.length ? 'miniTrialHint' : 'miniFreeHint', { title: collectionTitle(free) }))}</p><button type="button" data-action="open-collection" data-collection="${escapeAttr(free.id)}" class="btn-primary-classic">${escapeHtml(x('miniFreeStart'))}</button></div>` : ''}
     <section class="pf-panel toc">
       <p class="toc-lead">${escapeHtml(ui.tab === 'all' ? x('miniAllSub') : x('miniSubjectsSub'))} <b>${escapeHtml(lead)}</b></p>
       <ol class="toc-list">${chapters.map((c) => chapterHtml(c, attempts)).join('')}</ol>

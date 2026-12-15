@@ -561,7 +561,7 @@ Object.assign(I18N.ru, {
 3.1. Доступ к материалам для самостоятельной подготовки к оценке знаний НЦНЭ: сборники вопросов, симулятор экзамена, разбор ошибок, статистика.
 3.2. Вопросы составлены и перефразированы командой Protocol75 по темам экзамена. Сайт не связан с НЦНЭ (РОО «Национальный центр независимой экзаменации»), не является официальным источником и не содержит официальных экзаменационных материалов.
 3.3. Мы не гарантируем, что такие же вопросы будут на вашем экзамене, и не отвечаем за результат экзамена.
-3.4. Бесплатно и без регистрации открыты два пробника Мини-НЦНЭ («Пробный вариант 1» и «Пробный вариант 2», по 20 вопросов) и сборник «Пропедевтика 1». Остальные сборники, свой тест и симуляторы экзамена доступны по подписке.
+3.4. Бесплатно и без регистрации открыты два пробника Мини-НЦНЭ («Пробный вариант 1» и «Пробный вариант 2», по 20 вопросов). Остальные сборники, свой тест и симуляторы экзамена доступны по подписке.
 3.5. Сайт работает круглосуточно, кроме времени технических работ и сбоев.
 
 4. Подписка и цена
@@ -685,7 +685,7 @@ Object.assign(I18N.kk, {
 3.1. НЦНЭ білімді бағалауына өз бетінше дайындалуға арналған материалдарға қолжетімділік: сұрақтар жинақтары, емтихан симуляторы, қателерді талдау, статистика.
 3.2. Сұрақтарды Protocol75 командасы емтихан тақырыптары бойынша құрастырып, қайта тұжырымдаған. Сайт НЦНЭ-мен (РҚБ «Ұлттық тәуелсіз емтихан орталығы») байланысты емес, ресми дереккөз болып табылмайды және ресми емтихан материалдарын қамтымайды.
 3.3. Дәл осындай сұрақтардың емтиханыңызда болатынына кепілдік бермейміз және емтихан нәтижесіне жауап бермейміз.
-3.4. Мини-НЦНЭ-нің екі сынақ нұсқасы («Сынақ нұсқасы 1» және «Сынақ нұсқасы 2», әрқайсысында 20 сұрақ) және «Пропедевтика 1» жинағы тегін, тіркелусіз ашық. Қалған жинақтар, өз тестіңіз және емтихан симуляторлары жазылыммен қолжетімді.
+3.4. Мини-НЦНЭ-нің екі сынақ нұсқасы («Сынақ нұсқасы 1» және «Сынақ нұсқасы 2», әрқайсысында 20 сұрақ) тегін, тіркелусіз ашық. Қалған жинақтар, өз тестіңіз және емтихан симуляторлары жазылыммен қолжетімді.
 3.5. Сайт техникалық жұмыстар мен ақаулар уақытын қоспағанда, тәулік бойы жұмыс істейді.
 
 4. Жазылым және баға
@@ -809,7 +809,7 @@ Site: protocol-75.surge.sh. Contact: Telegram @protocol_75, email akkty80@gmail.
 3.1. Access to materials for preparing on your own for the NCIE knowledge assessment: question sets, an exam simulator, mistake review and statistics.
 3.2. The questions were written and paraphrased by the Protocol75 team based on exam topics. The site is not affiliated with the NCIE (National Center for Independent Examination), is not an official source and contains no official exam materials.
 3.3. We do not guarantee that the same questions will appear on your exam and are not responsible for your exam result.
-3.4. Two Mini-NCIE practice tests ("Trial test 1" and "Trial test 2", 20 questions each) and the "Propedeutics 1" set are free and need no registration. The other sets, your own test and the exam simulators need a subscription.
+3.4. Two Mini-NCIE practice tests ("Trial test 1" and "Trial test 2", 20 questions each) are free and need no registration. The other sets, your own test and the exam simulators need a subscription.
 3.5. The site works around the clock, except during maintenance and outages.
 
 4. Subscription and price
@@ -1711,7 +1711,7 @@ Object.assign(UI_EXTRA.ru, {
   miniRange: 'Сборники {a}-{b}', miniPassedOf: 'Пройдено {n} из {total}', miniMine: 'Средний результат {p} % · попыток: {n}',
   miniLocked: 'по подписке', miniFree: 'бесплатно', miniStart: 'начать', miniAgain: 'ещё раз', miniContinue: 'продолжить',
   miniFreeHint: '«{title}» открыт всем, даже без регистрации. Остальное по подписке.', miniTrials: 'Пробники',
-  miniTrialHint: 'Два пробника и «{title}» открыты всем, даже без регистрации. Остальное по подписке.', miniFreeStart: 'Пройти бесплатно',
+  miniTrialHint: 'Два пробника открыты всем, даже без регистрации. Остальное по подписке.', miniFreeStart: 'Пройти бесплатно',
   miniCustomOpen: 'Собрать свой тест', miniCustomTitle: 'Свой тест', miniCustomBack: 'К предметам',
   miniCustomSub: 'Выберите предметы и число вопросов. Вопросы каждый раз случайные, с каждого предмета поровну.',
   miniCustomSubjects: 'Предметы', miniCustomAll: 'Выбрать все', miniCustomNone: 'Снять все', miniCustomCount: 'Сколько вопросов',
@@ -1729,7 +1729,7 @@ Object.assign(UI_EXTRA.kk, {
   miniRange: '{a}-{b} жинақтар', miniPassedOf: '{total} жинақтан {n} өтілді', miniMine: 'Орташа нәтиже {p} % · әрекет: {n}',
   miniLocked: 'жазылыммен', miniFree: 'тегін', miniStart: 'бастау', miniAgain: 'қайта өту', miniContinue: 'жалғастыру',
   miniFreeHint: '«{title}» бәріне ашық, тіркелмей-ақ өтуге болады. Қалғаны жазылыммен.', miniTrials: 'Сынақ нұсқалары',
-  miniTrialHint: 'Екі сынақ нұсқасы мен «{title}» бәріне ашық, тіркелмей-ақ өтуге болады. Қалғаны жазылыммен.', miniFreeStart: 'Тегін өту',
+  miniTrialHint: 'Екі сынақ нұсқасы бәріне ашық, тіркелмей-ақ өтуге болады. Қалғаны жазылыммен.', miniFreeStart: 'Тегін өту',
   miniCustomOpen: 'Өз тестіңізді құру', miniCustomTitle: 'Өз тестім', miniCustomBack: 'Пәндерге',
   miniCustomSub: 'Пәндер мен сұрақ санын таңдаңыз. Сұрақтар әр жолы кездейсоқ, әр пәннен бірдей алынады.',
   miniCustomSubjects: 'Пәндер', miniCustomAll: 'Барлығын таңдау', miniCustomNone: 'Барлығын алып тастау', miniCustomCount: 'Сұрақ саны',
@@ -1747,7 +1747,7 @@ Object.assign(UI_EXTRA.en, {
   miniRange: 'Sets {a}-{b}', miniPassedOf: '{n} of {total} passed', miniMine: 'Average result {p} % · attempts: {n}',
   miniLocked: 'subscription', miniFree: 'free', miniStart: 'start', miniAgain: 'try again', miniContinue: 'continue',
   miniFreeHint: '"{title}" is open to everyone, no sign-up needed. The rest needs a subscription.', miniTrials: 'Trial tests',
-  miniTrialHint: 'Two trial tests and "{title}" are open to everyone, no sign-up needed. The rest needs a subscription.', miniFreeStart: 'Take it for free',
+  miniTrialHint: 'Two trial tests are open to everyone, no sign-up needed. The rest needs a subscription.', miniFreeStart: 'Take it for free',
   miniCustomOpen: 'Build your own test', miniCustomTitle: 'Your own test', miniCustomBack: 'Back to subjects',
   miniCustomSub: 'Choose subjects and the number of questions. Questions are random every time, taken evenly from each subject.',
   miniCustomSubjects: 'Subjects', miniCustomAll: 'Select all', miniCustomNone: 'Clear all', miniCustomCount: 'Number of questions',
