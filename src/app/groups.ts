@@ -4,18 +4,20 @@
 //                      у кого есть ссылка (id длинный и случайный) — чтобы увидеть, куда его зовут.
 //   groupStats/{gid}   таблица недели: members.{uid} — карточка участника. Видят только участники и админ.
 //                      Одна запись на группу: открыть таблицу — одно чтение.
+//   groupRating/{gid}  строка общего рейтинга: название, очки, число участников. Видят все вошедшие, имён там нет.
+//                      Правила сверяют очки с таблицей группы, поэтому приписать их нельзя.
 //   users/{uid}.groupId — в какой группе человек (приходит вместе с профилем, без лишнего чтения).
 //
 // Пока группа оплачена, состав заморожен: выйти и освободить место нельзя, иначе на одно место можно было бы
 // по очереди выдать VIP многим. Вступивший после оплаты получает VIP сам — до конца срока группы (см. правила).
 import {
-  doc, getDoc, collection, writeBatch, updateDoc, serverTimestamp, arrayUnion, arrayRemove, deleteField, FieldPath,
+  doc, getDoc, getDocs, getCountFromServer, runTransaction, query, where, orderBy, limit, collection, writeBatch, updateDoc, serverTimestamp, arrayUnion, arrayRemove, deleteField, FieldPath,
   type DocumentData,
 } from 'firebase/firestore';
 import { fb, toBackendError, BackendError } from './backend.js';
 import { state } from './store.js';
 import { loadMyAttempts } from './stats.js';
-import { buildCard, groupAmount, GROUP_NAME_MAX, type MemberCard } from '../shared/groups.js';
+import { buildCard, buildRating, groupAmount, weekRankFloor, GROUP_NAME_MAX, type GroupRating, type MemberCard } from '../shared/groups.js';
 
 export type GroupPayStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
@@ -53,6 +55,7 @@ function cardFromDoc(d: DocumentData): MemberCard {
 
 const groupRef = (id: string) => doc(fb().db, 'groups', id);
 const statsRef = (id: string) => doc(fb().db, 'groupStats', id);
+const ratingRef = (id: string) => doc(fb().db, 'groupRating', id);
 const userRef = (uid: string) => doc(fb().db, 'users', uid);
 const memberField = (uid: string) => new FieldPath('members', uid);
 
@@ -179,4 +182,70 @@ export async function publishMyCard(hidden?: boolean): Promise<void> {
   if (hidden === undefined && !prev) return;
   const card = buildCard(u.name, await loadMyAttempts(), hidden ?? prev?.hidden ?? false);
   await guard(() => updateDoc(statsRef(id), memberField(u.id), card));
+  forgetRating();
+  // Строка сохранена в любом случае: общий рейтинг догонит при следующем тесте или открытии рейтинга.
+  await syncRating(id).catch(() => null);
+}
+
+// ---------- рейтинг групп ----------
+/** Сколько групп показываем. Одно открытие рейтинга - столько же чтений, поэтому держим в памяти. */
+export const RATING_TOP = 10;
+const RATING_TTL = 5 * 60_000;
+
+export interface RatedGroup extends GroupRating {
+  id: string;
+  place: number;
+}
+export interface RatingView {
+  top: RatedGroup[];
+  /** Своя группа. null - нет группы или она ещё не набрала очков на этой неделе. */
+  mine: RatedGroup | null;
+}
+
+/**
+ * Пересчитать строку своей группы по её таблице. Транзакция: если кто-то из группы сохранит результат в ту же секунду,
+ * всё перечитается и очки сойдутся. Запись только когда что-то изменилось.
+ */
+function syncRating(id: string): Promise<GroupRating> {
+  return runTransaction(fb().db, async (tx) => {
+    const [group, stats, old] = await Promise.all([tx.get(groupRef(id)), tx.get(statsRef(id)), tx.get(ratingRef(id))]);
+    const members = (stats.data()?.members || {}) as Record<string, DocumentData>;
+    const next = buildRating(
+      String(group.data()?.name || ''),
+      Object.fromEntries(Object.entries(members).map(([uid, d]) => [uid, cardFromDoc(d)])),
+    );
+    const prev = old.data();
+    const same = prev && (Object.keys(next) as (keyof GroupRating)[]).every((k) => prev[k] === next[k]);
+    if (!same && (prev || next.points > 0)) tx.set(ratingRef(id), next);
+    return next;
+  });
+}
+
+let ratingCache: { key: string; at: number; view: RatingView } | null = null;
+
+/** Лучшие группы недели и место своей. */
+export function fetchRating(force = false): Promise<RatingView> {
+  return guard(async () => {
+    const gid = state.currentUser?.groupId || '';
+    const floor = weekRankFloor();
+    const key = `${state.currentUser?.id}/${gid}/${floor}`;
+    if (!force && ratingCache?.key === key && Date.now() - ratingCache.at < RATING_TTL) return ratingCache.view;
+    const own = gid ? await syncRating(gid).catch(() => null) : null;
+    const table = collection(fb().db, 'groupRating');
+    const snap = await getDocs(query(table, where('rank', '>', floor), orderBy('rank', 'desc'), limit(RATING_TOP)));
+    const rows = snap.docs.map((d) => ({ ...(d.data() as GroupRating), id: d.id }));
+    const top = rows.map((r) => ({ ...r, place: 1 + rows.filter((o) => o.rank > r.rank).length }));
+    let mine = top.find((r) => r.id === gid) ?? null;
+    if (!mine && own && own.rank > floor) {
+      const above = await getCountFromServer(query(table, where('rank', '>', own.rank)));
+      mine = { ...own, id: gid, place: above.data().count + 1 };
+    }
+    ratingCache = { key, at: Date.now(), view: { top, mine } };
+    return ratingCache.view;
+  });
+}
+
+/** После теста, вступления или выхода рейтинг в памяти устарел. */
+export function forgetRating(): void {
+  ratingCache = null;
 }

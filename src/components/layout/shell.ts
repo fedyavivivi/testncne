@@ -150,9 +150,6 @@ export function renderLandingHeader(): void {
     }
   }
   updateSignupHint();
-  // «Группа» в меню — только тем, кто в группе. Остальные попадают на страницу из блока «Группой дешевле».
-  const groupBtn = document.getElementById('navBtnGroup');
-  if (groupBtn) groupBtn.style.display = state.currentUser?.groupId ? '' : 'none';
   const showAdmin = isAdminUser();
   document.querySelectorAll<HTMLElement>('#navBtnAdmin, #footerAdminBtn').forEach((el) => {
     el.style.display = showAdmin ? '' : 'none';

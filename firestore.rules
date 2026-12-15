@@ -372,6 +372,45 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Рейтинг групп: одна строка на группу, без имён участников. Читает любой вошедший.
+    // Пишет участник группы, но очки должны сойтись с таблицей группы (groupStats): приписать их нельзя.
+    // Расчёт тот же, что в buildRating (src/shared/groups.ts).
+    match /groupRating/{gid} {
+      function group() {
+        return get(/databases/$(database)/documents/groups/$(gid)).data;
+      }
+      // Неделя с понедельника по Казахстану (UTC+5), как weekId() в src/shared/groups.ts.
+      function week() {
+        return math.floor((request.time.toMillis() + 277200000) / 604800000);
+      }
+      function pts(cards, i) {
+        return cards.size() > i && cards[i].week == week() ? cards[i].points : 0;
+      }
+      function total(c) {
+        return pts(c, 0) + pts(c, 1) + pts(c, 2) + pts(c, 3) + pts(c, 4)
+          + pts(c, 5) + pts(c, 6) + pts(c, 7) + pts(c, 8) + pts(c, 9);
+      }
+      // Очки на человека × 10: делим на число участников, но не меньше чем на 5.
+      function perMember(points, members) {
+        return math.floor(points * 10 / (members > 5 ? members : 5));
+      }
+      function validRow(d) {
+        let cards = get(/databases/$(database)/documents/groupStats/$(gid)).data.members.values();
+        return d.keys().hasOnly(['name', 'week', 'points', 'members', 'pct', 'rank'])
+          && d.name == group().name
+          && d.week == week()
+          && d.members == cards.size()
+          && d.points is int && d.points == total(cards)
+          && d.rank is int && d.rank == week() * 10000000 + perMember(d.points, d.members)
+          && (d.pct == null || (d.pct is int && d.pct >= 0 && d.pct <= 100));
+      }
+      allow read: if activeSession();
+      allow create, update: if activeSession()
+        && request.auth.uid in group().memberIds
+        && validRow(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
     match /vipLog/{id} {
       allow read, create: if isAdmin();
     }

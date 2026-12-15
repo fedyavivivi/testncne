@@ -1,18 +1,20 @@
 // Страница «Моя группа» (/group/): общая цель и рейтинг недели, приглашение по ссылке (/group/?id=…),
 // создание группы и оплата старшим сразу за всех. Данные — src/app/groups.ts, расчёты — src/shared/groups.ts.
-// Открытие страницы — два чтения Firestore (группа и таблица недели).
+// Открытие страницы — два чтения Firestore (группа и таблица недели). Вторая вкладка, «Рейтинг групп», читает
+// до 10 строк и только когда её открыли.
 import { state } from '../../app/store.js';
 import { navigateTo, syncUrl } from '../../app/router.js';
 import { INVITE_KEY } from '../../app/routes.js';
 import { BackendError } from '../../app/backend.js';
 import {
-  fetchGroup, fetchGroupCards, createGroup, joinGroup, leaveGroup, removeMember, requestGroupPayment, publishMyCard, type Group,
+  fetchGroup, fetchGroupCards, createGroup, joinGroup, leaveGroup, removeMember, requestGroupPayment, publishMyCard,
+  fetchRating, forgetRating, type Group, type RatedGroup, type RatingView,
 } from '../../app/groups.js';
 import { applyLocale, askConfirm, renderLandingHeader } from '../../components/layout/shell.js';
 import { t, x, fmtDate } from '../../shared/i18n/index.js';
 import { escapeHtml, escapeAttr } from '../../shared/utils/escape.js';
 import { GROUP_MAX, GROUP_MIN, KASPI_QR_SRC, groupPrice, formatPriceKzt } from '../../shared/config.js';
-import { GROUP_NAME_MAX, groupGoal, rankMembers, weekEndsAt, type MemberCard, type RankedMember } from '../../shared/groups.js';
+import { GROUP_NAME_MAX, groupGoal, perMember, rankMembers, weekEndsAt, type MemberCard, type RankedMember } from '../../shared/groups.js';
 import { track } from '../../app/track.js';
 
 const DAY = 86_400_000;
@@ -24,6 +26,9 @@ const ui = {
   group: null as Group | null,
   cards: {} as Record<string, MemberCard>,
   showAll: false,
+  tab: 'mine' as 'mine' | 'all',
+  rating: null as RatingView | null,
+  ratingError: '',
   /** Введённое в форме создания: переживает перерисовку (смена языка, ошибка сети). */
   name: '',
   size: GROUP_MIN,
@@ -61,6 +66,7 @@ async function load(): Promise<void> {
   if (!state.isAuthenticated || !id) {
     ui.status = 'ready';
     drawGroup();
+    if (ui.tab === 'all') void loadRating();
     return;
   }
   ui.status = 'loading';
@@ -82,6 +88,23 @@ async function load(): Promise<void> {
     }
   }
   drawGroup();
+  if (ui.tab === 'all') void loadRating();
+}
+
+async function loadRating(force = false): Promise<void> {
+  if (!state.isAuthenticated || isInvite()) return;
+  const token = loadToken;
+  ui.ratingError = '';
+  try {
+    const view = await fetchRating(force);
+    if (token !== loadToken) return;
+    ui.rating = view;
+  } catch (e) {
+    if (token !== loadToken) return;
+    ui.rating = null;
+    ui.ratingError = errText(e);
+  }
+  drawGroup();
 }
 
 /** Перерисовать без чтений (смена языка, «Показать всех»). */
@@ -95,8 +118,10 @@ export function drawGroup(): void {
   else if (ui.status === 'error') {
     el.innerHTML = `${heading(x('grTitle'))}<div class="classic-box space-y-3">${errorLine()}<button type="button" data-action="group-reload" class="btn-classic">${escapeHtml(x('errorRetry'))}</button></div>`;
   } else if (isInvite()) el.innerHTML = renderInvite();
-  else if (ui.group && ui.cards[myId()]) el.innerHTML = renderMine(ui.group);
-  else el.innerHTML = renderCreate();
+  else {
+    const g = ui.group && ui.cards[myId()] ? ui.group : null;
+    el.innerHTML = renderTabs(Boolean(g)) + (ui.tab === 'all' ? renderRating(Boolean(g)) : g ? renderMine(g) : renderCreate());
+  }
 }
 
 // ---------- части страницы ----------
@@ -112,6 +137,7 @@ function visibleToGroup(): string {
       <h2 class="font-bold text-base">${escapeHtml(x('grSeesTitle'))}</h2>
       <ul class="tariff-list"><li>${escapeHtml(x('grSees1'))}</li><li>${escapeHtml(x('grSees2'))}</li><li>${escapeHtml(x('grSees3'))}</li></ul>
       <p class="text-sm text-[color:var(--text-muted)] mt-2">${escapeHtml(x('grSeesNot'))}</p>
+      <p class="text-sm text-[color:var(--text-muted)] mt-2">${escapeHtml(x('grSeesAll'))}</p>
     </div>`;
 }
 
@@ -197,6 +223,61 @@ function renderInvite(): string {
       ${errorLine()}
       <button type="button" data-action="group-join" class="btn-primary-classic w-full"${busyAttr()}>${escapeHtml(x('grJoinBtn'))}</button>
     </div>`;
+}
+
+// ---------- рейтинг групп ----------
+function renderTabs(hasGroup: boolean): string {
+  const tab = (id: 'mine' | 'all', label: string) =>
+    `<button type="button" data-action="group-tab" data-tab="${id}" class="classic-tab flex-1${ui.tab === id ? ' active' : ''}" aria-pressed="${ui.tab === id}">${escapeHtml(label)}</button>`;
+  return `<div class="tab-group">${tab('mine', x(hasGroup ? 'grTitle' : 'grCreateTitle'))}${tab('all', x('grAllTitle'))}</div>`;
+}
+
+const score = (r: RatedGroup): string => perMember(r).toLocaleString(state.locale === 'en' ? 'en-US' : 'ru-RU', { maximumFractionDigits: 1 });
+
+/** Строка над таблицей: где своя группа и сколько не хватает до места выше. */
+function myPlace(view: RatingView, hasGroup: boolean): string {
+  if (!hasGroup) {
+    return `<p>${escapeHtml(x('grAllNoGroup'))}</p><button type="button" data-action="group-tab" data-tab="mine" class="btn-primary-classic">${escapeHtml(x('grCreateBtn'))}</button>`;
+  }
+  const m = view.mine;
+  if (!m) return `<p>${escapeHtml(x('grAllZero'))}</p><a href="/collections/" data-navigate="collections" class="btn-primary-classic">${escapeHtml(x('grSolve'))}</a>`;
+  const above = view.top.filter((r) => r.rank > m.rank).pop();
+  const gap = above ? { ...above, rank: above.rank - m.rank } : null;
+  return `<b class="group-place">${m.place}</b><div><p class="font-bold">${escapeHtml(x('grAllMine'))}</p>
+      <p class="text-sm text-[color:var(--text-muted)]">${escapeHtml(above && gap ? xf('grAllNext', { p: above.place, n: score(gap) }) : x('grAllFirst'))}</p></div>`;
+}
+
+function ratingRow(r: RatedGroup, mineId: string, best: number): string {
+  const mine = r.id === mineId;
+  const meta = [xf('grPeople', { n: r.members }), ...(r.pct === null ? [] : [xf('grAllPct', { n: r.pct })]), ...(mine ? [x('grAllYours')] : [])].join(' · ');
+  return `<li class="${r.place === 1 ? 'first' : ''}${mine ? ' me' : ''}">
+      <span class="place">${r.place}</span>
+      <div class="name"><b>${escapeHtml(r.name)}</b><span>${escapeHtml(meta)}</span></div>
+      <span class="score">${score(r)}</span>
+      <i aria-hidden="true" style="--w:${(perMember(r) / best).toFixed(3)}"></i></li>`;
+}
+
+function renderRating(hasGroup: boolean): string {
+  const days = Math.max(1, Math.ceil((weekEndsAt(Date.now()) - Date.now()) / DAY));
+  const head = heading(x('grAllTitle'), xf('grDaysLeft', { n: days }));
+  if (ui.ratingError) {
+    return `${head}<div class="classic-box space-y-3"><p class="text-sm text-red-700 dark:text-red-300" role="alert">${escapeHtml(ui.ratingError)}</p>
+      <button type="button" data-action="group-rating-reload" class="btn-classic">${escapeHtml(x('errorRetry'))}</button></div>`;
+  }
+  const view = ui.rating;
+  if (!view) return `${head}<p class="text-[15px] text-[color:var(--text-muted)]">${escapeHtml(x('pfLoading'))}</p>`;
+  const { top, mine } = view;
+  const mineId = mine?.id || '';
+  const best = Math.max(...top.map(perMember), 0.1);
+  const outside = mine && !top.some((r) => r.id === mineId);
+  const list = top.length
+    ? `<section class="classic-box space-y-3">
+        <div class="flex justify-between gap-3 text-[13px] text-[color:var(--text-muted)]"><span>${escapeHtml(x('grAllColName'))}</span><span>${escapeHtml(x('grAllColScore'))}</span></div>
+        <ol class="group-rating">${top.map((r) => ratingRow(r, mineId, best)).join('')}${outside ? `<li class="gap" aria-hidden="true">· · ·</li>${ratingRow(mine, mineId, best)}` : ''}</ol>
+        <p class="text-[13px] text-[color:var(--text-muted)]">${escapeHtml(x('grAllRules'))}</p>
+      </section>`
+    : `<div class="classic-box"><p class="text-base">${escapeHtml(x('grAllEmpty'))}</p></div>`;
+  return `${head}<div class="classic-box group-mine-place">${myPlace(view, hasGroup)}</div>${list}`;
 }
 
 function renderGoal(ranked: RankedMember[]): string {
@@ -312,6 +393,9 @@ async function run(fn: () => Promise<unknown>): Promise<boolean> {
   try {
     await fn();
     ui.busy = false;
+    // состав или название изменились: рейтинг прочитаем заново
+    forgetRating();
+    ui.rating = null;
     renderLandingHeader();
     await load();
     return true;
@@ -344,6 +428,12 @@ export async function submitCreateGroup(): Promise<void> {
 export async function handleGroupAction(action: string, el: HTMLElement): Promise<void> {
   const g = ui.group;
   if (action === 'group-reload') void load();
+  else if (action === 'group-tab') {
+    ui.tab = el.dataset.tab === 'all' ? 'all' : 'mine';
+    drawGroup();
+    root()?.querySelector<HTMLElement>(`.tab-group [data-tab="${ui.tab}"]`)?.focus({ preventScroll: true });
+    if (ui.tab === 'all') void loadRating();
+  } else if (action === 'group-rating-reload') void loadRating(true);
   else if (action === 'group-toggle') {
     ui.showAll = !ui.showAll;
     drawGroup();

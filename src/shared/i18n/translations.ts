@@ -611,7 +611,7 @@ Object.assign(I18N.ru, {
 10. Споры
 10.1. Споры решаем перепиской: напишите нам, ответим в течение 3 рабочих дней. Если договориться не удалось, спор рассматривается в суде по законодательству Республики Казахстан.`,
   privacyText: `Политика конфиденциальности Protocol75
-Редакция от 13.12.2026
+Редакция от 15.12.2026
 
 1. Кто обрабатывает данные
 Оператор персональных данных - Варшавский Даниил Андреевич, ИИН 061021551114 (самозанятый). Связь: Telegram @protocol_75, email akkty80@gmail.com.
@@ -648,7 +648,7 @@ Object.assign(I18N.ru, {
 6.1. Администраторы Protocol75 - в объёме, нужном для работы сайта.
 6.2. Google - как поставщик хранения данных (Firebase) и статистики посещений (Google Analytics), по своим правилам защиты данных.
 6.3. Государственные органы - только в случаях, предусмотренных законом.
-6.4. Участники вашей группы - если вы сами создали группу или вступили в неё: имя, очки за неделю, а также процент верных ответов и лучший результат симулятора (проценты можно скрыть). Ответы и ошибки группа не видит. Открывший ссылку-приглашение видит название группы, число занятых мест и срок подписки.
+6.4. Участники вашей группы - если вы сами создали группу или вступили в неё: имя, очки за неделю, а также процент верных ответов и лучший результат симулятора (проценты можно скрыть). Ответы и ошибки группа не видит. Открывший ссылку-приглашение видит название группы, число занятых мест и срок подписки. В рейтинге групп все вошедшие пользователи видят название группы, число участников, её общие очки за неделю и средний процент верных ответов, без имён.
 Мы не продаём данные и не передаём их другим лицам.
 
 7. Как долго храним
@@ -729,7 +729,7 @@ Object.assign(I18N.kk, {
 10. Даулар
 10.1. Дауларды хат алмасу арқылы шешеміз: бізге жазыңыз, 3 жұмыс күні ішінде жауап береміз. Келісу мүмкін болмаса, дау Қазақстан Республикасының заңнамасы бойынша сотта қаралады.`,
   privacyText: `Protocol75 құпиялылық саясаты
-13.12.2026 жылғы редакция
+15.12.2026 жылғы редакция
 
 1. Деректерді кім өңдейді
 Дербес деректердің операторы - Варшавский Даниил Андреевич, ЖСН 061021551114 (өзін-өзі жұмыспен қамтыған). Байланыс: Telegram @protocol_75, email akkty80@gmail.com.
@@ -766,7 +766,7 @@ Object.assign(I18N.kk, {
 6.1. Protocol75 әкімшілері - сайттың жұмысына қажетті көлемде.
 6.2. Google - деректерді сақтау (Firebase) және келу статистикасы (Google Analytics) қызметтерін жеткізуші ретінде, өзінің деректерді қорғау ережелері бойынша.
 6.3. Мемлекеттік органдар - тек заңда көзделген жағдайларда.
-6.4. Топ мүшелері - егер топты өзіңіз құрсаңыз немесе оған қосылсаңыз: атыңыз, апталық ұпайыңыз, сондай-ақ дұрыс жауап пайызы мен симулятордағы үздік нәтиже (пайыздарды жасыруға болады). Топ жауаптар мен қателерді көрмейді. Шақыру сілтемесін ашқан адам топтың атауын, бос емес орын санын және жазылым мерзімін көреді.
+6.4. Топ мүшелері - егер топты өзіңіз құрсаңыз немесе оған қосылсаңыз: атыңыз, апталық ұпайыңыз, сондай-ақ дұрыс жауап пайызы мен симулятордағы үздік нәтиже (пайыздарды жасыруға болады). Топ жауаптар мен қателерді көрмейді. Шақыру сілтемесін ашқан адам топтың атауын, бос емес орын санын және жазылым мерзімін көреді. Топтар рейтингінде барлық кірген пайдаланушы топтың атауын, мүшелер санын, апталық жалпы ұпайын және дұрыс жауаптардың орташа пайызын есімдерсіз көреді.
 Біз деректерді сатпаймыз және басқа тұлғаларға бермейміз.
 
 7. Қанша уақыт сақтаймыз
@@ -847,7 +847,7 @@ Site: protocol-75.surge.sh. Contact: Telegram @protocol_75, email akkty80@gmail.
 10. Disputes
 10.1. We resolve disputes by correspondence: write to us and we will reply within 3 business days. If we cannot agree, the dispute is heard in court under the law of the Republic of Kazakhstan.`,
   privacyText: `Protocol75 privacy policy
-Version of 13.12.2026
+Version of 15.12.2026
 
 1. Who processes the data
 The personal data operator is Daniil Andreyevich Varshavsky, IIN 061021551114 (self-employed). Contact: Telegram @protocol_75, email akkty80@gmail.com.
@@ -884,7 +884,7 @@ The consent you give when registering (the "I accept…" box) or signing in with
 6.1. Protocol75 administrators - to the extent needed for the site to work.
 6.2. Google - as the provider of data storage (Firebase) and visit statistics (Google Analytics), under its own data protection rules.
 6.3. Government authorities - only where required by law.
-6.4. Members of your group - if you created a group or joined one: your name, weekly points, percentage of correct answers and best simulator result (percentages can be hidden). The group does not see your answers or mistakes. Anyone who opens the invitation link sees the group name, the number of seats taken and the subscription period.
+6.4. Members of your group - if you created a group or joined one: your name, weekly points, percentage of correct answers and best simulator result (percentages can be hidden). The group does not see your answers or mistakes. Anyone who opens the invitation link sees the group name, the number of seats taken and the subscription period. In the group ranking all signed-in users see the group name, number of members, its total weekly points and average percentage of correct answers, without names.
 We do not sell data or share it with anyone else.
 
 7. How long we keep it
@@ -1420,6 +1420,20 @@ Object.assign(I18N.en, {
 // Страница «Моя группа» (src/features/group)
 Object.assign(UI_EXTRA.ru, {
   grNav: 'Группа',
+  grAllTitle: 'Рейтинг групп',
+  grAllColName: 'Группа',
+  grAllColScore: 'Очки на человека',
+  grPeople: '{n} чел.',
+  grAllPct: 'верно {n}%',
+  grAllYours: 'ваша группа',
+  grAllMine: 'Место вашей группы',
+  grAllNext: 'До {p} места не хватает очков на человека: {n}',
+  grAllFirst: 'Впереди никого нет',
+  grAllZero: 'Вашей группы пока нет в рейтинге. Пройдите любой тест, и она появится здесь.',
+  grAllNoGroup: 'Соберите свою группу, чтобы попасть в рейтинг.',
+  grAllEmpty: 'На этой неделе ещё ни одна группа не решала тесты. Первое место свободно.',
+  grAllRules: 'Все очки группы за неделю делятся на число участников, минимум на 5. Поэтому маленькая группа может обогнать большую. С понедельника счёт с нуля.',
+  grSeesAll: 'В рейтинге групп все пользователи видят название группы, число участников, общие очки и средний процент. Имён там нет.',
   grTitle: 'Моя группа',
   groupCta: 'Создать группу',
   grAbout: 'Соберите от 5 до 10 человек: чем больше группа, тем дешевле каждому, а вместе видно прогресс друг друга, общую цель и рейтинг недели.',
@@ -1495,6 +1509,20 @@ Object.assign(UI_EXTRA.ru, {
 });
 Object.assign(UI_EXTRA.kk, {
   grNav: 'Топ',
+  grAllTitle: 'Топтар рейтингі',
+  grAllColName: 'Топ',
+  grAllColScore: 'Бір адамға ұпай',
+  grPeople: '{n} адам',
+  grAllPct: 'дұрыс {n}%',
+  grAllYours: 'сіздің топ',
+  grAllMine: 'Тобыңыздың орны',
+  grAllNext: '{p}-орынға дейін бір адамға жетпейтін ұпай: {n}',
+  grAllFirst: 'Алда ешкім жоқ',
+  grAllZero: 'Тобыңыз әзірге рейтингте жоқ. Кез келген тестті тапсырыңыз, сонда ол осында шығады.',
+  grAllNoGroup: 'Рейтингке кіру үшін өз тобыңызды жинаңыз.',
+  grAllEmpty: 'Бұл аптада әлі бірде-бір топ тест шешкен жоқ. Бірінші орын бос.',
+  grAllRules: 'Топтың апталық ұпайы мүшелер санына бөлінеді, кемінде 5-ке. Сондықтан шағын топ үлкенінен оза алады. Дүйсенбіден бастап есеп нөлден.',
+  grSeesAll: 'Топтар рейтингінде барлық пайдаланушы топтың атауын, мүшелер санын, жалпы ұпайын және орташа пайызын көреді. Онда есімдер жоқ.',
   grTitle: 'Менің тобым',
   groupCta: 'Топ құру',
   grAbout: '5-тен 10-ға дейін адам жинаңыз: топ үлкен болған сайын әр адамға арзанырақ, бірге бір-біріңіздің нәтижеңізді, ортақ мақсатты және апта рейтингін көресіздер.',
@@ -1570,6 +1598,20 @@ Object.assign(UI_EXTRA.kk, {
 });
 Object.assign(UI_EXTRA.en, {
   grNav: 'Group',
+  grAllTitle: 'Group ranking',
+  grAllColName: 'Group',
+  grAllColScore: 'Points per person',
+  grPeople: '{n} people',
+  grAllPct: '{n}% correct',
+  grAllYours: 'your group',
+  grAllMine: 'Your group\'s place',
+  grAllNext: 'Points per person to place {p}: {n}',
+  grAllFirst: 'Nobody is ahead of you',
+  grAllZero: 'Your group is not in the ranking yet. Take any test and it will appear here.',
+  grAllNoGroup: 'Gather your own group to get into the ranking.',
+  grAllEmpty: 'No group has taken a test this week yet. First place is free.',
+  grAllRules: 'The group\'s weekly points are divided by the number of members, by at least 5. So a small group can beat a big one. The count restarts on Monday.',
+  grSeesAll: 'In the group ranking all users see the group name, number of members, total points and average percentage. No names are shown.',
   grTitle: 'My group',
   groupCta: 'Create a group',
   grAbout: 'Gather 5 to 10 people: the bigger the group, the less each person pays, and you see each other\'s progress, a shared goal and a weekly ranking.',

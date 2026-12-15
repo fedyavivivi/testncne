@@ -8,7 +8,7 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, getDocs, query, where, setDoc, updateDoc, deleteDoc, addDoc, collection, increment, setLogLevel, serverTimestamp, Timestamp, writeBatch, deleteField,
+  doc, getDoc, getDocs, query, where, setDoc, updateDoc, deleteDoc, addDoc, collection, orderBy, limit, increment, setLogLevel, serverTimestamp, Timestamp, writeBatch, deleteField,
   type Firestore,
 } from 'firebase/firestore';
 
@@ -731,6 +731,46 @@ describe('группы', () => {
     await assertFails(mine(card(OTHER, { extra: 1 })));
     await assertFails(updateDoc(sdoc(as(OTHER)), { [`members.${STUDENT.uid}`]: card(STUDENT, { points: 0 }) }));
     await assertFails(updateDoc(sdoc(as(VIP)), { [`members.${VIP.uid}`]: card(VIP) }));
+  });
+
+  it('рейтинг групп: видят вошедшие, пишет участник, очки должны сойтись с таблицей группы', async () => {
+    const week = Math.floor((Date.now() + 8 * 3_600_000 + 69 * 3_600_000) / (7 * DAY));
+    const rdoc = (w: Who) => doc(as(w), 'groupRating', GID);
+    const row = (extra: Record<string, unknown> = {}) => ({
+      name: '305 группа', week, points: 90, members: 2, pct: 80, rank: week * 10_000_000 + 180, ...extra,
+    });
+    await put({ memberIds: [STUDENT.uid, OTHER.uid] }, { [STUDENT.uid]: card(STUDENT, { week }), [OTHER.uid]: card(OTHER, { week, points: 50 }) });
+    await assertFails(setDoc(rdoc(VIP), row()));
+    await assertFails(setDoc(rdoc(STUDENT), row({ points: 900, rank: week * 10_000_000 + 1800 })));
+    await assertFails(setDoc(rdoc(STUDENT), row({ rank: week * 10_000_000 + 9999 })));
+    await assertFails(setDoc(rdoc(STUDENT), row({ week: week + 1, rank: (week + 1) * 10_000_000 + 180 })));
+    await assertFails(setDoc(rdoc(STUDENT), row({ name: 'Другая' })));
+    await assertFails(setDoc(rdoc(STUDENT), row({ members: 1 })));
+    await assertFails(setDoc(rdoc(STUDENT), row({ pct: 101 })));
+    await assertFails(setDoc(rdoc(STUDENT), row({ extra: 1 })));
+    await assertSucceeds(setDoc(rdoc(STUDENT), row()));
+    await assertSucceeds(setDoc(rdoc(OTHER), row({ pct: null })));
+    const top = (db: Firestore) => getDocs(query(collection(db, 'groupRating'), where('rank', '>', week * 10_000_000), orderBy('rank', 'desc'), limit(10)));
+    await assertSucceeds(top(as(VIP)));
+    await assertFails(top(guest()));
+    await assertFails(deleteDoc(rdoc(STUDENT)));
+    await assertSucceeds(deleteDoc(rdoc(ADMIN)));
+
+    // прошлая неделя в очки не входит
+    await put({ memberIds: [STUDENT.uid, OTHER.uid] }, { [STUDENT.uid]: card(STUDENT, { week, points: 33 }), [OTHER.uid]: card(OTHER, { week: week - 1 }) });
+    await assertFails(setDoc(rdoc(STUDENT), row()));
+    await assertSucceeds(setDoc(rdoc(STUDENT), row({ points: 33, rank: week * 10_000_000 + 66 })));
+
+    // 92 очка на семерых: 13,14 округляется вниз до 13,1
+    const seven = [STUDENT.uid, ...Array.from({ length: 6 }, (_, i) => `m${i}`)];
+    await put({ size: 7, memberIds: seven }, Object.fromEntries(seven.map((id, i) => [id, card(STUDENT, { week, points: i ? 13 : 14 })])));
+    await assertFails(setDoc(rdoc(STUDENT), row({ points: 92, members: 7, rank: week * 10_000_000 + 132 })));
+    await assertSucceeds(setDoc(rdoc(STUDENT), row({ points: 92, members: 7, rank: week * 10_000_000 + 131 })));
+
+    // полная группа из 10: правила укладываются в лимит вычислений
+    const ids = [STUDENT.uid, ...Array.from({ length: 9 }, (_, i) => `m${i}`)];
+    await put({ size: 10, memberIds: ids }, Object.fromEntries(ids.map((id, i) => [id, card(STUDENT, { week, points: 10 + i })])));
+    await assertSucceeds(setDoc(rdoc(STUDENT), row({ points: 145, members: 10, rank: week * 10_000_000 + 145 })));
   });
 
   it('оплата группы из 10 человек проходит одним пакетом; себе админ VIP не пишет, даже если сам в группе', async () => {

@@ -94,6 +94,46 @@ export function groupGoal(ranked: readonly RankedMember[]): { done: number; goal
   return { done: ranked.reduce((s, m) => s + m.points, 0), goal: ranked.length * GROUP_GOAL_PER_MEMBER };
 }
 
+// ---------- рейтинг групп ----------
+/** Строка общего рейтинга (groupRating/{gid}). Имён участников в ней нет. */
+export interface GroupRating {
+  name: string;
+  week: number;
+  /** Очки всех участников за неделю. */
+  points: number;
+  members: number;
+  /** Средний процент верных среди тех, кто его не скрыл. */
+  pct: number | null;
+  /** Неделя и очки на человека одним числом: рейтинг - это сортировка по одному полю, без составного индекса. */
+  rank: number;
+}
+
+/** Больше любых возможных очков на человека (20 000 очков × 10). То же число - в firestore.rules. */
+const RANK_WEEK = 10_000_000;
+
+/**
+ * Итог группы за неделю. Место - по очкам на человека, иначе группа из десяти всегда обгоняла бы группу из пяти.
+ * Делим минимум на GROUP_MIN: один сильный участник без группы не займёт первое место.
+ */
+export function buildRating(name: string, cards: Record<string, MemberCard>, now = Date.now()): GroupRating {
+  const week = weekId(now);
+  const all = Object.values(cards);
+  const active = all.filter((c) => c.week === week);
+  const points = active.reduce((s, c) => s + c.points, 0);
+  const pcts = active.flatMap((c) => (c.pct === null ? [] : [c.pct]));
+  return {
+    name, week, points, members: all.length,
+    pct: pcts.length ? Math.round(pcts.reduce((s, p) => s + p, 0) / pcts.length) : null,
+    rank: week * RANK_WEEK + Math.floor((points * 10) / Math.max(all.length, GROUP_MIN)),
+  };
+}
+
+/** Очки на человека с одним знаком после запятой. */
+export const perMember = (r: Pick<GroupRating, 'rank'>): number => (r.rank % RANK_WEEK) / 10;
+
+/** Начало недели в поле rank: всё, что не больше, - прошлые недели или ноль очков. */
+export const weekRankFloor = (now = Date.now()): number => weekId(now) * RANK_WEEK;
+
 /**
  * Сумма, которую старший платит сразу за всех: мест × цена, минус 1…99 ₸ (своя у каждой группы) —
  * по ней админ находит платёж в Kaspi. Те же пределы записаны в firestore.rules.

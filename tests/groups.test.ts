@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCard, groupAmount, groupGoal, rankMembers, weekEndsAt, weekId, type GroupAttempt, type MemberCard } from '../src/shared/groups.js';
+import { buildCard, buildRating, perMember, weekRankFloor, groupAmount, groupGoal, rankMembers, weekEndsAt, weekId, type GroupAttempt, type MemberCard } from '../src/shared/groups.js';
 import { GROUP_MAX, GROUP_MIN, groupPrice } from '../src/shared/config.js';
 
 // Среда, 16 декабря 2026, 12:00 в Казахстане (UTC+5)
@@ -45,6 +45,34 @@ describe('рейтинг и цель', () => {
     const r = rankMembers({ a: m('А', 50), b: m('Б', 80), c: m('В', 50), d: m('Г', 10), e: m('Д', 200, weekId(NOW) - 1) }, NOW);
     expect(r.map((x) => [x.uid, x.place])).toEqual([['b', 1], ['a', 2], ['c', 2], ['d', 4], ['e', 0]]);
     expect(groupGoal(r)).toEqual({ done: 190, goal: 500 });
+  });
+});
+
+describe('рейтинг групп', () => {
+  const m = (points: number, pct: number | null = 50, week = weekId(NOW)): MemberCard => ({ name: 'x', points, week, pct, examPct: null, hidden: pct === null, lastAt: 0 });
+  const group = (n: number, points: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`u${i}`, m(points)]));
+
+  it('место по очкам на человека: маленькая сильная группа выше большой', () => {
+    const small = buildRating('А', group(5, 60), NOW);
+    const big = buildRating('Б', group(10, 40), NOW);
+    expect(big.points).toBeGreaterThan(small.points);
+    expect(small.rank).toBeGreaterThan(big.rank);
+    expect([perMember(small), perMember(big)]).toEqual([60, 40]);
+  });
+
+  it('группа меньше пяти делится на пять, поэтому одиночка не на первом месте', () => {
+    expect(perMember(buildRating('А', group(1, 100), NOW))).toBe(20);
+  });
+
+  it('прошлая неделя не в счёт, скрытые проценты не попадают в средний', () => {
+    const r = buildRating('А', { a: m(30, 80), b: m(20, null), c: m(500, 100, weekId(NOW) - 1) }, NOW);
+    expect(r).toMatchObject({ points: 50, members: 3, pct: 80 });
+  });
+
+  it('любая группа этой недели выше любой прошлой, ноль очков в рейтинг не входит', () => {
+    const last = buildRating('А', { a: m(20000, 100, weekId(NOW) - 1) }, NOW - 7 * DAY);
+    expect(last.rank).toBeLessThan(weekRankFloor(NOW));
+    expect(buildRating('Б', group(5, 0), NOW).rank).toBe(weekRankFloor(NOW));
   });
 });
 
