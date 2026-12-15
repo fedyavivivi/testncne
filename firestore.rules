@@ -210,7 +210,10 @@ service cloud.firestore {
         && (request.resource.data.kind == 'collection'
               ? request.resource.data.targetId.matches('^[^~]+(~[0-9]+)?$')
                 && exists(/databases/$(database)/documents/collections/$(request.resource.data.targetId.split('~')[0]))
-              : exists(/databases/$(database)/documents/bundles/$(request.resource.data.targetId)))
+              // Симулятор из предметов: «сборник~номер» (src/shared/examSets.ts), созданный вручную - id из bundles
+              : (request.resource.data.targetId.matches('^[^~]+~2[0-9]{5}$')
+                  ? exists(/databases/$(database)/documents/collections/$(request.resource.data.targetId.split('~')[0]))
+                  : exists(/databases/$(database)/documents/bundles/$(request.resource.data.targetId))))
         && request.resource.data.total is int && request.resource.data.total > 0 && request.resource.data.total <= 200
         && request.resource.data.correct is int && request.resource.data.correct >= 0
         && request.resource.data.correct <= request.resource.data.total

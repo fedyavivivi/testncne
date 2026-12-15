@@ -14,6 +14,7 @@ import {
   EXAM_BUNDLE_SIZE,
   EXAM_DURATION_MINUTES,
   getQuestionsByCollection,
+  findExamBundle,
   getBundleQuestionCount,
 } from '../../shared/examRules.js';
 import { formatExamTime, shuffleQuestionOrder } from '../../shared/examRules.js';
@@ -25,12 +26,12 @@ export function selectExamSpecialtyTab(specialtyId: string): void {
 }
 
 export async function openExamBundle(bundleId: string): Promise<void> {
-  const bundle = state.examBundles.find((b) => b.id === bundleId);
+  const bundle = findExamBundle(bundleId);
   if (!bundle) return;
   // Есть незаконченный симулятор (таймер ещё идёт) — сначала спрашиваем: продолжить его или начать заново.
   const saved = readExamProgress();
   if (saved) {
-    const savedBundle = state.examBundles.find((b) => b.id === saved.bundleId);
+    const savedBundle = findExamBundle(saved.bundleId);
     if (!savedBundle) {
       clearExamProgress();
     } else if (examTimeLeft(saved) <= 0) {
@@ -136,7 +137,7 @@ async function resumeExam(bundle: ExamBundle, saved: SavedExam): Promise<boolean
 /** Страницу симулятора обновили: продолжаем без вопроса. false — продолжать нечего, остаёмся на списке. */
 export async function reopenExam(bundleId: string): Promise<boolean> {
   const saved = readExamProgress();
-  const bundle = state.examBundles.find((b) => b.id === bundleId);
+  const bundle = findExamBundle(bundleId);
   if (!bundle || saved?.bundleId !== bundleId) return false;
   return resumeExam(bundle, saved);
 }
@@ -148,7 +149,7 @@ export async function reopenExam(bundleId: string): Promise<boolean> {
 export async function resumeSavedExamOnStart(): Promise<void> {
   const saved = readExamProgress();
   if (!saved) return;
-  const bundle = state.examBundles.find((b) => b.id === saved.bundleId);
+  const bundle = findExamBundle(saved.bundleId);
   if (!bundle) {
     clearExamProgress();
     return;
@@ -227,7 +228,7 @@ export function renderExamScreen(): void {
         .map((cid) => {
           const c = state.collections.find((x) => x.id === cid);
           const cc = c ? (c.questionCount ?? getQuestionsByCollection(cid).length) : 0;
-          return `<li class="flex justify-between gap-2"><span>${escapeHtml(c ? collectionTitle(c) : cid)}</span><b>${cc} / ${COLLECTION_SIZE}</b></li>`;
+          return `<li class="flex justify-between gap-2"><span>${escapeHtml(c ? collectionTitle(c) : cid)}</span><b>${b.places ? b.places.get(cid)!.length : `${cc} / ${COLLECTION_SIZE}`}</b></li>`;
         })
         .join('');
       return `<div class="classic-box flex flex-col justify-between gap-3">

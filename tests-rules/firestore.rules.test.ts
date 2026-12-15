@@ -359,6 +359,14 @@ describe('попытки в сборниках по 20 («сборник~ном�
   const save = (targetId: string, kind = 'collection') =>
     addDoc(collection(as(STUDENT), 'attempts'), { userId: STUDENT.uid, kind, targetId, correct: 12, total: 20, createdAt: Date.now() });
 
+  it('симулятор из предметов: сборник должен быть в базе, номер обязателен', async () => {
+    await assertSucceeds(save('paid~200001', 'exam'));
+    await assertSucceeds(save('b1', 'exam'));
+    await assertFails(save('nope~200001', 'exam'));
+    await assertFails(save('paid', 'exam'));
+    await assertFails(save('paid~x', 'exam'));
+  });
+
   it('принимаются, если сборник в базе есть', async () => {
     await assertSucceeds(save('free~0'));
     await assertSucceeds(save('free~40'));

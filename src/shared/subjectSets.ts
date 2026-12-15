@@ -53,12 +53,12 @@ export function cut(total: number, size = MINI_TEST_SIZE): [number, number][] {
 const isSetHidden = (c: Collection, from: number): boolean => (c.hiddenSets ?? []).includes(from);
 
 /** Куски предмета, которые видят студенты: без скрытых сборников. */
-const openParts = (c: Collection): [number, number][] => (c.hidden ? [] : cut(c.questionCount ?? 0).filter(([from]) => !isSetHidden(c, from)));
+export const openParts = (c: Collection): [number, number][] => (c.hidden ? [] : cut(c.questionCount ?? 0).filter(([from]) => !isSetHidden(c, from)));
 
 /** Сколько вопросов предмета открыто студентам. */
 export const openCount = (c: Collection): number => openParts(c).reduce((a, [, n]) => a + n, 0);
 
-const withQuestions = (list: readonly Collection[]): Collection[] => list.filter((c) => hasSubject(c) && (c.questionCount ?? 0) > 0);
+export const withQuestions = (list: readonly Collection[]): Collection[] => list.filter((c) => hasSubject(c) && (c.questionCount ?? 0) > 0);
 
 /** Сборники всех предметов по порядку. Скрытые (видит только админ) - в конце предмета. */
 export function buildSubjectSets(collections: readonly Collection[]): MiniSet[] {

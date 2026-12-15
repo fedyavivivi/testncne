@@ -6,7 +6,7 @@
 //   users/{uid}                         имя, email, роль, vipUntil, sessionAuthTime («одно устройство»), счётчики
 //   collections/{id}                    сборник: названия, isFree, inFreeBundle, questionCount, needsReview, position
 //   collections/{id}/questions/{qid}    вопросы сборника (платные читает только VIP — см. правила)
-//   bundles/{id}                        симуляторы НЦНЭ: 3 сборника
+//   bundles/{id}                        симуляторы НЦНЭ, созданные вручную: 3 сборника (остальные собирает src/shared/examSets.ts)
 //   attempts/{id}                       результаты тестов
 //   vipLog/{id}                         кто кому выдал VIP
 //   groups/{id}, groupStats/{id}        группы и таблица недели (src/app/groups.ts)
@@ -583,9 +583,11 @@ export async function fetchMiniQuestions(parts: readonly MiniPart[]): Promise<Qu
   return lists.flat();
 }
 
-/** Вопросы по номерам (свой тест): сборник → номера, до 30 на сборник. Чтений столько же, сколько вопросов. */
+/** Вопросы по номерам (свой тест, симулятор): сборник → номера. Чтений столько же, сколько вопросов. */
 export async function fetchQuestionsAt(places: ReadonlyMap<string, number[]>): Promise<Question[]> {
-  const lists = await Promise.all([...places].map(([colId, pos]) => readQuestions(colId, where('position', 'in', pos))));
+  // В одном запросе Firestore не больше 30 значений
+  const asks = [...places].flatMap(([colId, pos]) => Array.from({ length: Math.ceil(pos.length / 30) }, (_, i) => ({ colId, pos: pos.slice(i * 30, (i + 1) * 30) })));
+  const lists = await Promise.all(asks.map(({ colId, pos }) => readQuestions(colId, where('position', 'in', pos))));
   return lists.flat();
 }
 

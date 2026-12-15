@@ -3,13 +3,14 @@ import { state, type ExamBundle, type MiniSet, type Question } from './store.js'
 import { t } from '../shared/i18n/index.js';
 import { updateWatermark } from '../components/layout/watermark.js';
 import {
-  BackendError, fetchCatalog, fetchMiniQuestions, fetchBundleQuestions, saveAttempt as saveAttemptRemote,
+  BackendError, fetchCatalog, fetchMiniQuestions, fetchBundleQuestions, fetchQuestionsAt, saveAttempt as saveAttemptRemote,
   saveMistakes as saveMistakesRemote,
   type ServerUser,
 } from './backend.js';
 import { rememberAttempt } from './stats.js';
 import { buildMiniSets } from '../shared/miniSets.js';
 import { buildMixedSets, buildSubjectSets, givenSets, hasSubject, trialSets } from '../shared/subjectSets.js';
+import { buildExamSets, isSeedExam } from '../shared/examSets.js';
 import { isLimitedTeacher } from '../shared/teachers.js';
 import { mergeMistakes } from '../shared/mistakes.js';
 import { publishMyCard } from './groups.js';
@@ -38,7 +39,10 @@ export async function refreshCatalog(): Promise<void> {
   if (isLimitedTeacher(state.currentUser)) {
     state.miniSets = [...trialSets(state.oldSets), ...bySubject.filter((s) => !s.locked), ...givenSets(data.collections)];
   }
-  state.examBundles = data.bundles;
+  // Симуляторы собираются сами из предметов. Созданные админом вручную остаются рядом
+  const exams = buildExamSets(data.collections);
+  state.examBundles = exams.length ? [...exams, ...data.bundles.filter((b) => !isSeedExam(b.id))] : data.bundles;
+  state.oldBundles = exams.length ? data.bundles.filter((b) => isSeedExam(b.id)) : [];
   // вопросы удалённых сборников больше не нужны
   const ids = new Set(data.collections.map((c) => c.id));
   state.questions = state.questions.filter((q) => q.collectionIds.some((id) => ids.has(id)));
@@ -55,6 +59,10 @@ export async function loadMiniQuestions(set: MiniSet): Promise<Question[]> {
 }
 
 export async function loadBundleQuestions(bundle: ExamBundle): Promise<Question[]> {
+  if (bundle.places) {
+    state.examQuestions = await fetchQuestionsAt(bundle.places);
+    return state.examQuestions;
+  }
   const list = await fetchBundleQuestions(bundle);
   mergeQuestions(list, bundle.collectionIds);
   return list;

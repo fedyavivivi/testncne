@@ -6,7 +6,8 @@ import { refreshCatalog } from '../../app/session.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { parseCsvText, CSV_TEMPLATE } from '../../shared/csv/parser.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS, MINI_TEST_SIZE } from '../../shared/config.js';
-import { buildSubjectSets, cut } from '../../shared/subjectSets.js';
+import { buildExamSets, isSeedExam } from '../../shared/examSets.js';
+import { buildSubjectSets, cut, openCount } from '../../shared/subjectSets.js';
 import * as data from './data.js';
 import { btn, ico, pill } from './parts.js';
 import { renderUsers, usersView } from './users.js';
@@ -314,7 +315,11 @@ function renderQuestions(): string {
 function renderBundles(): string {
   const colOpts = (sel = '') => ui.collections.filter((c) => !c.subject).map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${escapeHtml(c.title.ru)} (${c.questionCount})${c.isFree ? ' · пробник' : ''}${c.hidden ? ' · скрыт' : ''}</option>`).join('');
   const title = (id: string) => ui.collections.find((c) => c.id === id)?.title.ru || id;
-  const cards = ui.bundles.map((b) => `<div class="classic-box p-2.5 space-y-2">
+  const auto = buildExamSets(state.collections);
+  const open = state.collections.filter((c) => c.subject).reduce((a, c) => a + openCount(c), 0);
+  const size = COLLECTION_SIZE * EXAM_BUNDLE_PARTS;
+  // Симуляторы из старого файла банка студенты больше не видят: вместо них автоматические
+  const cards = ui.bundles.filter((b) => !auto.length || !isSeedExam(b.id)).map((b) => `<div class="classic-box p-2.5 space-y-2">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div>
         <div class="font-bold text-sm">${escapeHtml(b.title)}</div>
@@ -329,6 +334,11 @@ function renderBundles(): string {
     </div>
   </div>`).join('');
   return `<div class="space-y-3">
+    <div class="classic-box space-y-1">
+      <div class="font-bold text-sm">Симуляторы собираются сами: ${auto.length}</div>
+      <p class="text-[12.5px] text-[color:var(--text-muted)]">В дисциплинах открыто ${open} вопросов, на один симулятор нужно ${size}. Вопросы в симуляторах не повторяются. ${open - auto.length * size} остались вне симуляторов, они есть в Мини-НЦНЭ. До следующего симулятора добавьте ещё ${size - (open % size)}. Когда вопросов станет больше или вы скроете предмет, состав симуляторов обновится сам.</p>
+    </div>
+    <details ${cards ? 'open' : ''}><summary class="cursor-pointer font-bold text-xs">Свои симуляторы вручную</summary><div class="space-y-3 mt-2">
     <form data-adm-form="create-bundle" class="classic-box space-y-2">
       <div class="font-bold text-xs">Новый симулятор: ${EXAM_BUNDLE_PARTS} части, всего ${COLLECTION_SIZE * EXAM_BUNDLE_PARTS} вопросов, 180 минут</div>
       <input name="title" required maxlength="120" placeholder="Название, например «Симулятор НЦНЭ 4»" class="classic-input w-full" />
@@ -336,7 +346,8 @@ function renderBundles(): string {
       <label class="flex items-center gap-1.5 text-xs"><input type="checkbox" name="isFree" /> Бесплатный пробный экзамен для всех</label>
       <button type="submit" class="btn-primary-classic px-3 py-1.5 text-xs">Создать симулятор</button>
     </form>
-    ${cards || '<div class="classic-box-alt text-xs text-center">Симуляторов пока нет</div>'}
+    ${cards || '<div class="classic-box-alt text-xs text-center">Своих симуляторов нет</div>'}
+    </div></details>
   </div>`;
 }
 

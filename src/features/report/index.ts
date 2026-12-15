@@ -10,7 +10,7 @@ import type { ReportKind } from '../../app/backend.js';
 import { track } from '../../app/track.js';
 
 const findQuestion = (qid: string): Question | undefined =>
-  [...state.miniQuestions, ...state.questions, ...state.mistakesQuestions].find((item) => String(item.id) === qid);
+  [...state.miniQuestions, ...state.examQuestions, ...state.questions, ...state.mistakesQuestions].find((item) => String(item.id) === qid);
 
 const COMMENT_MAX = 300;
 let currentQid = '';

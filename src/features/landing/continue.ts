@@ -5,6 +5,7 @@ import { state } from '../../app/store.js';
 import { navigateTo } from '../../app/router.js';
 import { x, collectionTitle } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
+import { findExamBundle } from '../../shared/examRules.js';
 import { daysUntilExam } from '../../shared/config.js';
 import { savedProgressSummary, readExamProgress, examTimeLeft, examAnsweredCount } from '../../app/progress.js';
 import { mistakesButton, bookmarksButton } from '../mistakes/index.js';
@@ -26,7 +27,7 @@ export function renderContinueBox(): void {
   // Незаконченный симулятор (таймер ещё идёт)
   const exam = readExamProgress();
   if (exam && examTimeLeft(exam) > 0) {
-    const bundle = state.examBundles.find((b) => b.id === exam.bundleId);
+    const bundle = findExamBundle(exam.bundleId);
     if (bundle) {
       items.push(`<button type="button" data-action="continue-exam" class="continue-item">
         <span class="continue-item-title">${escapeHtml(x('continueExam'))}</span>

@@ -222,6 +222,7 @@ export function resetLocalSession(): void {
   state.answers = {};
   state.questionOrder = [];
   state.miniQuestions = [];
+  state.examQuestions = [];
   state.questions = state.questions.filter((q) => state.collections.some((c) => c.isFree && q.collectionIds.includes(c.id)));
   renderLandingHeader();
 }

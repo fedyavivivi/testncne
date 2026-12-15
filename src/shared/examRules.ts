@@ -15,8 +15,13 @@ export function getSpecialtyCollections(specialtyId: string): MiniSet[] {
   return state.miniSets.filter((c) => c.specialtyId === specialtyId);
 }
 
+/** Симулятор по id, в том числе прежний: его могли не закончить до обновления. */
+export const findExamBundle = (id: string | null | undefined): ExamBundle | undefined =>
+  state.examBundles.find((b) => b.id === id) ?? state.oldBundles.find((b) => b.id === id);
+
 export function getQuestionsByBundle(bundleId: string): Question[] {
-  const bundle = state.examBundles.find((b) => b.id === bundleId);
+  const bundle = findExamBundle(bundleId);
+  if (bundle?.places) return state.examQuestions;
   if (!bundle || !Array.isArray(bundle.collectionIds)) return [];
   const seen = new Set<string>();
   const out: Question[] = [];
@@ -60,14 +65,16 @@ function shuffled<T>(arr: T[]): T[] {
 
 /**
  * Новый случайный порядок вопросов для каждой попытки.
- * Перемешиваем только внутри сборника: в симуляторе вопросы одного сборника
- * не перескакивают в другой, сборники идут друг за другом.
+ * Симулятор из предметов перемешиваем целиком. В симуляторе из сборников - только внутри сборника:
+ * вопросы одного не перескакивают в другой, сборники идут друг за другом.
  */
 export function shuffleQuestionOrder(): void {
   state.questionOrder = [];
   const groups: Question[][] = [];
-  const bundle = state.testMode === 'exam' ? state.examBundles.find((b) => b.id === state.activeExamBundleId) : null;
-  if (bundle) {
+  const bundle = state.testMode === 'exam' ? findExamBundle(state.activeExamBundleId) : null;
+  if (bundle?.places) {
+    groups.push(state.examQuestions);
+  } else if (bundle) {
     const seen = new Set<string>();
     (bundle.collectionIds || []).forEach((cid) => {
       groups.push(getQuestionsByCollection(cid).filter((q) => !seen.has(q.id) && seen.add(q.id)));

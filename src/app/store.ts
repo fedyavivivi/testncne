@@ -92,6 +92,8 @@ export interface ExamBundle {
   collectionIds: string[];
   questionCount?: number;
   locked?: boolean;
+  /** Симулятор собран из предметов (src/shared/examSets.ts): сборник → номера вопросов. Нет - сборники целиком. */
+  places?: ReadonlyMap<string, number[]>;
 }
 
 export interface AppState {
@@ -119,6 +121,10 @@ export interface AppState {
   /** Вопросы открытого сборника Мини-НЦНЭ (отдельно от state.questions: там сборники базы целиком). */
   miniQuestions: Question[];
   examBundles: ExamBundle[];
+  /** Симуляторы, которые были до автоматических: для незаконченных попыток и названий в истории. */
+  oldBundles: ExamBundle[];
+  /** Вопросы открытого симулятора, собранного из предметов. */
+  examQuestions: Question[];
   activeSpecialtyId: string;
   /** Открытый сборник Мини-НЦНЭ (id из miniSets). */
   activeCollectionId: string | null;
@@ -165,6 +171,8 @@ export const state: AppState = {
   collections: [],
   questions: [],
   examBundles: [],
+  oldBundles: [],
+  examQuestions: [],
   activeSpecialtyId: 'spec-general',
   miniSets: [],
   oldSets: [],

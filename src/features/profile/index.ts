@@ -6,7 +6,7 @@ import { applyLocale } from '../../components/layout/shell.js';
 import { t, x, fmtDate, collectionTitle } from '../../shared/i18n/index.js';
 import { escapeHtml } from '../../shared/utils/escape.js';
 import { MINI_TEST_SIZE, EXAM_BUNDLE_SIZE, passScore, isPassed } from '../../shared/config.js';
-import { getSpecialtyCollections } from '../../shared/examRules.js';
+import { findExamBundle, getSpecialtyCollections } from '../../shared/examRules.js';
 import {
   loadMyAttempts, cachedAttempts, collectionStat, setsStat, ratio, trackSummary, PASS_RATIO, type AttemptRecord, type CollectionStat,
 } from '../../app/stats.js';
@@ -175,7 +175,7 @@ function draw(attempts: AttemptRecord[]): void {
 
 function targetTitle(a: AttemptRecord): string {
   if (a.kind === 'exam') {
-    const b = state.examBundles.find((e) => e.id === a.targetId);
+    const b = findExamBundle(a.targetId);
     return b ? b.title : x('pfKindExam');
   }
   if (isCustomTarget(a.targetId)) return x('miniCustomTitle');
