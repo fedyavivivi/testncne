@@ -9,7 +9,7 @@ import { groupFromDoc, type Group } from '../../app/groups.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
 import { cut } from '../../shared/subjectSets.js';
 import { BOOTSTRAP_ADMINS } from '../../firebase.config.js';
-import { questionPatch, sameQuestion, type PatchQuestion } from '../../shared/bankPatch.js';
+import { matchIds, questionPatch, sameQuestion, type PatchQuestion } from '../../shared/bankPatch.js';
 import { subjectByKey } from '../../shared/subjects.js';
 import { LOGIN_RE, TEACHER_COLS_MAX, teacherEmail } from '../../shared/teachers.js';
 import { rankOf, weekRankFloor, type GroupRating } from '../../shared/groups.js';
@@ -1114,10 +1114,11 @@ export async function updateBank(
       const docs = (await getDocs(collection(db(), 'collections', c.id, 'questions'))).docs;
       old.set(c.id, docs);
       const byId = new Map(docs.map((d) => [d.id, d.data() as PatchQuestion]));
+      const ids = matchIds(c.questions.map((_, n) => questionId(c.importId || file.importId, n)), c.questions, docs.map((d) => ({ id: d.id, data: d.data() as PatchQuestion })));
       c.questions.forEach((q, n) => {
-        const qid = questionId(c.importId || file.importId, n);
-        const was = byId.get(qid);
-        if (!was) {
+        const qid = ids[n];
+        const was = qid ? byId.get(qid) : undefined;
+        if (!qid || !was) {
           plan.missing += 1;
           return;
         }

@@ -1,6 +1,6 @@
 // Обновление вопросов на месте по файлу банка (Админка → Сборники → «Обновить тексты и пояснения»).
 import { describe, it, expect } from 'vitest';
-import { questionPatch, sameQuestion, type PatchQuestion } from '../src/shared/bankPatch.js';
+import { matchIds, questionPatch, sameQuestion, type PatchQuestion } from '../src/shared/bankPatch.js';
 
 const q = (over: Partial<PatchQuestion> = {}): PatchQuestion => ({
   translations: {
@@ -36,6 +36,17 @@ describe('questionPatch', () => {
   });
   it('снимается пометка «проверить»', () => {
     expect(questionPatch(q({ needsReview: true }), q())?.data.needsReview).toBe(false);
+  });
+});
+
+describe('matchIds', () => {
+  const other: PatchQuestion = { correct: 0, translations: { ru: { text: 'Где всасывается железо?', options: ['Желудок', 'Печень'] } } };
+  it('по номеру, а добавленный позже со случайным номером по месту', () => {
+    const site = [{ id: 'b-001', data: { ...other, position: 1 } }, { id: 'xYz', data: { ...q(), position: 2 } }];
+    expect(matchIds(['b-001', 'b-002'], [other, q()], site)).toEqual(['b-001', 'xYz']);
+  });
+  it('на том же месте другой вопрос: не трогаем', () => {
+    expect(matchIds(['b-001'], [q()], [{ id: 'xYz', data: { ...other, position: 1 } }])).toEqual([null]);
   });
 });
 

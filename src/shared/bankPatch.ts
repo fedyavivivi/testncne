@@ -15,6 +15,21 @@ export function sameQuestion(a: PatchQuestion, b: PatchQuestion): boolean {
   return common >= 0.4 * Math.max(1, Math.min(A.size, B.size));
 }
 
+/**
+ * Номера вопросов на сайте для вопросов файла, по порядку (null - такого нет). Сначала по номеру из файла. Вопросы, которые
+ * добавили позже дополнением (append-….json), получили случайные номера: их находим по месту в сборнике, если текст тот же.
+ */
+export function matchIds(ids: string[], questions: PatchQuestion[], site: { id: string; data: PatchQuestion & { position?: number } }[]): (string | null)[] {
+  const wanted = new Set(ids);
+  const have = new Set(site.map((d) => d.id));
+  const byPlace = new Map(site.filter((d) => !wanted.has(d.id)).map((d) => [Number(d.data.position), d]));
+  return ids.map((id, i) => {
+    if (have.has(id)) return id;
+    const d = byPlace.get(i + 1);
+    return d && sameQuestion(d.data, questions[i]!) ? d.id : null;
+  });
+}
+
 const correctText = (q: PatchQuestion): string => {
   const t = q.translations.ru || q.translations.kk;
   return (t?.options[q.correct] || '').trim().toLowerCase();
