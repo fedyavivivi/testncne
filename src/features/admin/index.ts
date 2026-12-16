@@ -41,7 +41,7 @@ const ui = {
   importText: '',
   message: null as null | { kind: 'ok' | 'err'; text: string },
   /** Вопрос перед заменой банка. Кнопки на странице, а не window.confirm: окно браузер глушит, если вкладка не на виду. */
-  bankAsk: null as null | { text: string; answer: (yes: boolean) => void },
+  bankAsk: null as null | { text: string; yes: string; answer: (yes: boolean) => void },
   loading: false,
   paymentRequests: [] as data.AdmPaymentRequest[],
   /** Заявки не загрузились (обычно — в Firebase опубликованы старые firestore.rules): текст ошибки, иначе ''. */
@@ -131,7 +131,7 @@ function render(): void {
     ${ui.message ? `<div id="adminMessage" class="p-2.5 border text-xs ${ui.message.kind === 'ok' ? 'border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200' : 'border-red-600 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200'}">${escapeHtml(ui.message.text)}</div>` : ''}
     ${ui.bankAsk ? `<div class="classic-box flex flex-wrap items-center gap-2 text-xs">
       <span class="w-full">${escapeHtml(ui.bankAsk.text)}</span>
-      ${btn('Удалить старые и поставить новые', 'bank-yes', {}, 'primary')}${btn('Отмена', 'bank-no')}
+      ${btn(ui.bankAsk.yes, 'bank-yes', {}, 'primary')}${btn('Отмена', 'bank-no')}
     </div>` : ''}
     ${ui.tab === 'users' ? renderUsers(ui.users, s?.users ?? 0) : ui.tab === 'teachers' ? renderTeachers(ui.teachers, ui.collections) : ui.tab === 'collections' ? (ui.openCollectionId ? renderQuestions() : renderCollections()) : ui.tab === 'bundles' ? renderBundles() : ui.tab === 'reports' ? renderReports() : ui.tab === 'payment' ? renderPayment() : ui.tab === 'rating' ? renderRating() : renderPassword()}
   `;
@@ -220,9 +220,17 @@ function renderCollections(): string {
         <button type="submit" class="btn-primary-classic px-3 py-1 text-xs">Добавить сборники</button>
       </div>
     </form>
+    <form data-adm-form="update-bank" class="classic-box space-y-2">
+      <div class="font-bold text-xs">Обновить тексты и пояснения</div>
+      <p class="text-[12.5px] text-[color:var(--text-muted)]">Файл bank-….json: в вопросах, которые уже есть на сайте, поменяются текст, варианты, верный ответ и пояснения. Ошибки, закладки и заметки студентов останутся, картинки тоже. Сначала скачается копия, потом сайт покажет, сколько вопросов изменится, и спросит ещё раз. Правки, которые вы внесли в эти вопросы руками, заменятся текстом из файла.</p>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <input type="file" name="file" accept=".json,application/json" required class="text-[12.5px]" />
+        <button type="submit" class="btn-primary-classic px-3 py-1 text-xs">Обновить вопросы</button>
+      </div>
+    </form>
     <form data-adm-form="replace-bank" class="classic-box space-y-2">
       <div class="font-bold text-xs">Заменить все вопросы</div>
-      <p class="text-[12.5px] text-[color:var(--text-muted)]">Файл bank-….json: удалит все сборники, вопросы и симуляторы и поставит новые. Сначала скачается копия старых вопросов, потом сайт спросит ещё раз. Если загрузка оборвалась, выберите тот же файл снова.</p>
+      <p class="text-[12.5px] text-[color:var(--text-muted)]">Файл bank-….json: удалит все сборники, вопросы и симуляторы и поставит новые. Ошибки, закладки и заметки студентов по старым вопросам пропадут. Сначала скачается копия старых вопросов, потом сайт спросит ещё раз. Если загрузка оборвалась, выберите тот же файл снова.</p>
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <input type="file" name="file" accept=".json,application/json" required class="text-[12.5px]" />
         <button type="submit" class="btn-primary-classic px-3 py-1 text-xs">Заменить все вопросы</button>
@@ -583,7 +591,7 @@ async function onSubmit(form: HTMLFormElement): Promise<void> {
       render();
     });
   }
-  if (kind === 'replace-bank') {
+  if (kind === 'replace-bank' || kind === 'update-bank') {
     const file = fd.get('file');
     if (!(file instanceof File) || !file.size) {
       ui.message = { kind: 'err', text: 'Выберите файл bank-….json' };
@@ -600,26 +608,39 @@ async function onSubmit(form: HTMLFormElement): Promise<void> {
       ui.message = { kind: 'ok', text: `${text} Не закрывайте страницу.` };
       render();
     };
-    let res: Awaited<ReturnType<typeof data.replaceBank>> = null;
-    return run(async () => {
-      res = await data.replaceBank(bank, async (backup, count) => {
-        const name = `protocol75-backup-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json`;
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([backup], { type: 'application/json' }));
-        a.download = name;
-        a.click();
-        progress(`Копия старых вопросов: ${name}.`);
-        const yes = await new Promise<boolean>((answer) => {
-          ui.bankAsk = { text: `Проверьте, что этот файл есть в «Загрузках». Удалить с сайта старые вопросы (${count}) и поставить новые? Сборники, которые уже совпадают с файлом, не меняются.`, answer };
-          render();
-          document.getElementById('adminMessage')?.scrollIntoView({ block: 'center' });
-        });
-        ui.bankAsk = null;
+    /** Скачать копию и спросить ещё раз: ответ приходит с кнопок bank-yes и bank-no. */
+    const ask = async (backup: string, text: string, yes: string): Promise<boolean> => {
+      const name = `protocol75-backup-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.json`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([backup], { type: 'application/json' }));
+      a.download = name;
+      a.click();
+      progress(`Копия старых вопросов: ${name}.`);
+      const ok = await new Promise<boolean>((answer) => {
+        ui.bankAsk = { text: `Проверьте, что этот файл есть в «Загрузках». ${text}`, yes, answer };
         render();
-        return yes;
-      }, progress);
-    }, ['collections', 'bundles', 'stats'], 'Отменено, на сайте ничего не изменилось.').then(() => {
-      if (res && ui.message?.kind === 'ok') ui.message.text = `Готово. Сборников: ${res.collections}, новых вопросов: ${res.questions}, удалено старых: ${res.deleted}.`;
+        document.getElementById('adminMessage')?.scrollIntoView({ block: 'center' });
+      });
+      ui.bankAsk = null;
+      render();
+      return ok;
+    };
+    let done = '';
+    const work = kind === 'update-bank'
+      ? async (): Promise<void> => {
+          const res = await data.updateBank(bank, (backup, p) => ask(backup,
+            `Изменится вопросов: ${p.changed} (вместе с копиями в пробнике и симуляторах), из них с другим текстом верного ответа: ${p.answers}.${p.missing ? ` Нет на сайте и не добавятся: ${p.missing}.` : ''} Обновить?`,
+            'Обновить вопросы'), progress);
+          if (res) done = res.changed ? `Готово. Обновлено вопросов: ${res.changed}.` : 'Менять нечего: на сайте уже всё как в файле.';
+        }
+      : async (): Promise<void> => {
+          const res = await data.replaceBank(bank, (backup, count) => ask(backup,
+            `Удалить с сайта старые вопросы (${count}) и поставить новые? Сборники, которые уже совпадают с файлом, не меняются.`,
+            'Удалить старые и поставить новые'), progress);
+          if (res) done = `Готово. Сборников: ${res.collections}, новых вопросов: ${res.questions}, удалено старых: ${res.deleted}.`;
+        };
+    return run(work, ['collections', 'bundles', 'stats'], 'Отменено, на сайте ничего не изменилось.').then(() => {
+      if (done && ui.message?.kind === 'ok') ui.message.text = done;
       render();
     });
   }

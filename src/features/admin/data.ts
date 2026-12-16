@@ -9,6 +9,7 @@ import { groupFromDoc, type Group } from '../../app/groups.js';
 import { COLLECTION_SIZE, EXAM_BUNDLE_PARTS } from '../../shared/config.js';
 import { cut } from '../../shared/subjectSets.js';
 import { BOOTSTRAP_ADMINS } from '../../firebase.config.js';
+import { questionPatch, sameQuestion, type PatchQuestion } from '../../shared/bankPatch.js';
 import { subjectByKey } from '../../shared/subjects.js';
 import { LOGIN_RE, TEACHER_COLS_MAX, teacherEmail } from '../../shared/teachers.js';
 import { rankOf, weekRankFloor, type GroupRating } from '../../shared/groups.js';
@@ -997,6 +998,21 @@ function planBank(file: BankFile): { cols: BankCol[]; bundles: { id: string; dat
   return { cols, bundles };
 }
 
+type Docs = Awaited<ReturnType<typeof getDocs>>['docs'];
+
+/** Номер вопроса в базе: метка сборника и место в файле, «bank-2026-12-15-001». */
+const questionId = (tag: string, n: number): string => `${tag.replace(/[^\w-]/g, '')}-${String(n + 1).padStart(3, '0')}`;
+
+function backupJson(cols: Docs, bundles: Docs, questions: Map<string, Docs>): string {
+  return JSON.stringify({
+    format: 'protocol75-backup', createdAt: Date.now(),
+    bundles: bundles.map((d) => ({ id: d.id, data: d.data() })),
+    collections: [...questions].map(([id, list]) => ({
+      id, data: cols.find((d) => d.id === id)?.data() ?? null, questions: list.map((q) => ({ id: q.id, data: q.data() })),
+    })),
+  });
+}
+
 /**
  * Заменить все вопросы сайта вопросами из файла. confirmBackup получает копию всей старой базы вопросов:
  * пока он не вернёт true, ничего не пишем и не удаляем.
@@ -1011,7 +1027,7 @@ export async function replaceBank(
   return guard(async () => {
     const plan = planBank(file);
     const [cs, bs] = await Promise.all([getDocs(collection(db(), 'collections')), getDocs(collection(db(), 'bundles'))]);
-    const old = new Map<string, Awaited<ReturnType<typeof getDocs>>['docs']>();
+    const old = new Map<string, Docs>();
     for (const c of cs.docs) {
       onProgress(`Читаю старые вопросы: ${old.size + 1} из ${cs.size} сборников.`);
       old.set(c.id, (await getDocs(collection(db(), 'collections', c.id, 'questions'))).docs);
@@ -1022,14 +1038,7 @@ export async function replaceBank(
     const tags = new Map(plan.cols.map((c) => [c.id, tag(c)]));
     const ready = new Set(cs.docs.filter((d) => tags.has(d.id) && d.data().importId === tags.get(d.id)).map((d) => d.id));
     const count = [...old].reduce((a, [id, l]) => a + (ready.has(id) ? 0 : l.length), 0);
-    const backup = JSON.stringify({
-      format: 'protocol75-backup', createdAt: Date.now(),
-      bundles: bs.docs.map((d) => ({ id: d.id, data: d.data() })),
-      collections: [...old].map(([id, list]) => ({
-        id, data: cs.docs.find((d) => d.id === id)?.data() ?? null, questions: list.map((q) => ({ id: q.id, data: q.data() })),
-      })),
-    });
-    if (!(await confirmBackup(backup, count))) return null;
+    if (!(await confirmBackup(backupJson(cs.docs, bs.docs, old), count))) return null;
 
     const now = Date.now();
     const total = plan.cols.reduce((a, c) => a + c.questions.length, 0);
@@ -1038,8 +1047,7 @@ export async function replaceBank(
     for (const [i, c] of plan.cols.entries()) {
       if (!ready.has(c.id)) {
         const ref = doc(db(), 'collections', c.id);
-        const prefix = `${tag(c).replace(/[^\w-]/g, '')}-`;
-        const rows = c.questions.map((q, n) => ({ id: `${prefix}${String(n + 1).padStart(3, '0')}`, data: { ...q, position: n + 1, createdAt: now } }));
+        const rows = c.questions.map((q, n) => ({ id: questionId(tag(c), n), data: { ...q, position: n + 1, createdAt: now } }));
         await inBatches(rows, 100, (b, r) => b.set(doc(ref, 'questions', r.id), r.data));
         const ids = new Set(rows.map((r) => r.id));
         const gone = old.get(c.id)!.filter((q) => !ids.has(q.id));
@@ -1072,5 +1080,71 @@ export async function replaceBank(
       onProgress(`Новые вопросы загружены. Удаляю старые: ${deleted} из ${count}.`);
     }
     return { collections: plan.cols.length, questions: total, deleted };
+  });
+}
+
+export interface BankUpdatePlan { changed: number; answers: number; missing: number }
+
+/**
+ * Обновить вопросы на месте по тому же файлу банка: тексты, варианты, верный ответ и пояснения. Номера вопросов прежние,
+ * поэтому ошибки, закладки и заметки студентов остаются. Ничего не добавляет и не удаляет: вопросы из файла, которых нет
+ * на сайте, только считает (missing). При обрыве можно выбрать тот же файл снова: уже обновлённые пропускаются.
+ * confirmBackup получает копию и число изменений: пока он не вернёт true, ничего не пишем.
+ */
+export async function updateBank(
+  file: BankFile,
+  confirmBackup: (backup: string, plan: BankUpdatePlan) => boolean | Promise<boolean>,
+  onProgress: (text: string) => void = () => {},
+): Promise<BankUpdatePlan | null> {
+  return guard(async () => {
+    const { cols } = planBank(file);
+    const [cs, bs] = await Promise.all([getDocs(collection(db(), 'collections')), getDocs(collection(db(), 'bundles'))]);
+    const old = new Map<string, Docs>();
+    const todo: { col: string; qid: string; data: DocumentData }[] = [];
+    const review = new Map<string, number>();
+    const plan: BankUpdatePlan = { changed: 0, answers: 0, missing: 0 };
+    let found = 0;
+    let alien = 0;
+    for (const c of cols) {
+      if (!cs.docs.some((d) => d.id === c.id)) {
+        plan.missing += c.questions.length;
+        continue;
+      }
+      onProgress(`Сверяю вопросы: ${old.size + 1} из ${cols.length} сборников.`);
+      const docs = (await getDocs(collection(db(), 'collections', c.id, 'questions'))).docs;
+      old.set(c.id, docs);
+      const byId = new Map(docs.map((d) => [d.id, d.data() as PatchQuestion]));
+      c.questions.forEach((q, n) => {
+        const qid = questionId(c.importId || file.importId, n);
+        const was = byId.get(qid);
+        if (!was) {
+          plan.missing += 1;
+          return;
+        }
+        found += 1;
+        if (!sameQuestion(was, q)) alien += 1;
+        const p = questionPatch(was, q);
+        if (!p) return;
+        todo.push({ col: c.id, qid, data: p.data });
+        byId.set(qid, p.data);
+        plan.changed += 1;
+        if (p.answerChanged) plan.answers += 1;
+      });
+      review.set(c.id, [...byId.values()].filter((q) => q.needsReview).length);
+    }
+    if (!found) throw new BackendError('bad_file', 'Вопросов из этого файла на сайте нет, обновлять нечего.');
+    if (alien > found * 0.05) {
+      throw new BackendError('bad_file', `Файл не подходит: под теми же номерами на сайте другие вопросы (${alien} из ${found}). Ничего не изменено.`);
+    }
+    if (plan.changed && !(await confirmBackup(backupJson(cs.docs, bs.docs, old), plan))) return null;
+    for (let i = 0; i < todo.length; i += 100) {
+      const b = writeBatch(db());
+      todo.slice(i, i + 100).forEach((t) => b.update(doc(db(), 'collections', t.col, 'questions', t.qid), t.data));
+      await b.commit();
+      onProgress(`Обновлено вопросов: ${Math.min(i + 100, todo.length)} из ${todo.length}.`);
+    }
+    const stale = cs.docs.filter((d) => review.has(d.id) && d.data().needsReview !== review.get(d.id));
+    await inBatches(stale, 400, (b, d) => b.update(d.ref, { needsReview: review.get(d.id) }));
+    return plan;
   });
 }
