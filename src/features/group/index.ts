@@ -21,12 +21,15 @@ const DAY = 86_400_000;
 /** За сколько дней до конца срока старшему снова показываем оплату. */
 const RENEW_DAYS = 7;
 
+/** Своя группа, рейтинг всех групп, приглашение (пока есть места). */
+type GroupTab = 'mine' | 'all' | 'invite';
+
 const ui = {
   status: 'loading' as 'loading' | 'ready' | 'error',
   group: null as Group | null,
   cards: {} as Record<string, MemberCard>,
   showAll: false,
-  tab: 'mine' as 'mine' | 'all',
+  tab: 'mine' as GroupTab,
   rating: null as RatingView | null,
   ratingError: '',
   /** Введённое в форме создания: переживает перерисовку (смена языка, ошибка сети). */
@@ -52,6 +55,7 @@ function errText(e: unknown): string {
 }
 
 export function renderGroupScreen(): void {
+  ui.tab = 'mine'; // «Группа» в меню всегда открывает свою группу
   applyLocale();
   void load();
 }
@@ -122,7 +126,9 @@ export function drawGroup(): void {
   } else if (isInvite()) el.innerHTML = renderInvite();
   else {
     const g = ui.group && ui.cards[myId()] ? ui.group : null;
-    el.innerHTML = renderTabs(Boolean(g)) + (ui.tab === 'all' ? renderRating(Boolean(g)) : g ? renderMine(g) : renderCreate());
+    if (ui.tab === 'invite' && !(g && freeSeats(g))) ui.tab = 'mine';
+    const body = ui.tab === 'all' ? renderRating(Boolean(g)) : !g ? renderCreate() : ui.tab === 'invite' ? renderInviteLink(g) : renderMine(g);
+    el.innerHTML = renderTabs(g) + body;
   }
 }
 
@@ -228,10 +234,20 @@ function renderInvite(): string {
 }
 
 // ---------- рейтинг групп ----------
-function renderTabs(hasGroup: boolean): string {
-  const tab = (id: 'mine' | 'all', label: string) =>
-    `<button type="button" data-action="group-tab" data-tab="${id}" class="classic-tab flex-1${ui.tab === id ? ' active' : ''}" aria-pressed="${ui.tab === id}">${escapeHtml(label)}</button>`;
-  return `<div class="tab-group">${tab('mine', x(hasGroup ? 'grTitle' : 'grCreateTitle'))}${tab('all', x('grAllTitle'))}</div>`;
+// Иконки Lucide (ISC): users, trophy, user-plus
+const TAB_ICONS: Record<GroupTab, string> = {
+  mine: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  all: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  invite: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
+};
+
+const freeSeats = (g: Group): number => Math.max(0, g.size - g.memberIds.length);
+
+/** Кнопки вверху раздела. */
+function renderTabs(g: Group | null): string {
+  const tab = (id: GroupTab, label: string) =>
+    `<button type="button" data-action="group-tab" data-tab="${id}" class="group-tab" aria-pressed="${ui.tab === id}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${TAB_ICONS[id]}</svg><span>${escapeHtml(label)}</span></button>`;
+  return `<div class="group-tabs">${tab('mine', x(g ? 'grTitle' : 'grCreateTitle'))}${tab('all', x('grAllTitle'))}${g && freeSeats(g) ? tab('invite', x('grTabInvite')) : ''}</div>`;
 }
 
 const score = (r: RatedGroup): string => perMember(r).toLocaleString(state.locale === 'en' ? 'en-US' : 'ru-RU', { maximumFractionDigits: 1 });
@@ -328,14 +344,19 @@ function renderTable(g: Group, ranked: RankedMember[]): string {
     </section>`;
 }
 
+const groupLink = (g: Group): string => `${location.origin}/group/?id=${g.id}`;
+
 function renderInviteLink(g: Group): string {
-  const free = g.size - g.memberIds.length;
-  if (free <= 0) return '';
-  const link = `${location.origin}/group/?id=${g.id}`;
-  return `<section class="classic-box space-y-3">
-      <div><h2 class="font-bold text-base">${escapeHtml(x('grLinkTitle'))}</h2><p class="text-sm text-[color:var(--text-muted)]">${escapeHtml(xf('grLinkText', { n: free }))}</p></div>
+  const link = groupLink(g);
+  // места: занятые закрашены
+  const seats = Array.from({ length: g.size }, (_, i) => `<i${i < g.memberIds.length ? ' class="on"' : ''}></i>`).join('');
+  const share = typeof navigator.share === 'function' ? `<button type="button" class="btn-primary-classic w-full" data-action="group-share">${escapeHtml(x('grShare'))}</button>` : '';
+  return `${heading(x('grLinkTitle'), xf('grLinkText', { n: freeSeats(g) }))}
+    <section class="classic-box space-y-4">
+      <div><div class="group-seats" aria-hidden="true">${seats}</div><p class="text-sm text-[color:var(--text-muted)] mt-2">${escapeHtml(xf('grSeatsOf', { n: g.memberIds.length, total: g.size }))}</p></div>
+      ${share}
       <div class="flex flex-wrap items-center gap-2"><input type="text" id="groupLink" readonly class="classic-input group-link" value="${escapeAttr(link)}" aria-label="${escapeAttr(x('grLinkTitle'))}" />
-        <button type="button" class="btn-primary-classic" data-action="copy-payment" data-copy="${escapeAttr(link)}">${escapeHtml(x('payCopy'))}</button></div>
+        <button type="button" class="${share ? 'btn-classic' : 'btn-primary-classic'}" data-action="copy-payment" data-copy="${escapeAttr(link)}">${escapeHtml(x('payCopy'))}</button></div>
     </section>`;
 }
 
@@ -376,7 +397,6 @@ function renderMine(g: Group): string {
     ${renderGoal(ranked)}
     ${renderTable(g, ranked)}
     <a href="/collections/" data-navigate="collections" class="btn-primary-classic w-full">${escapeHtml(x('grSolve'))}</a>
-    ${renderInviteLink(g)}
     ${paid ? renderPay(g) : ''}
     <div class="flex flex-wrap items-center justify-between gap-3">
       ${check('groupHideMine', x('grHide'), ui.cards[myId()]?.hidden, 'group-hide')}
@@ -432,10 +452,13 @@ export async function handleGroupAction(action: string, el: HTMLElement): Promis
   const g = ui.group;
   if (action === 'group-reload') void load();
   else if (action === 'group-tab') {
-    ui.tab = el.dataset.tab === 'all' ? 'all' : 'mine';
+    ui.tab = el.dataset.tab === 'all' || el.dataset.tab === 'invite' ? el.dataset.tab : 'mine';
     drawGroup();
-    root()?.querySelector<HTMLElement>(`.tab-group [data-tab="${ui.tab}"]`)?.focus({ preventScroll: true });
+    root()?.querySelector<HTMLElement>(`.group-tabs [data-tab="${ui.tab}"]`)?.focus({ preventScroll: true });
     if (ui.tab === 'all') void loadRating();
+  } else if (action === 'group-share' && g) {
+    // окно «Поделиться» телефона; закрыли его - это не ошибка
+    await navigator.share({ title: g.name, text: xf('grShareText', { name: g.name }), url: groupLink(g) }).catch(() => {});
   } else if (action === 'group-rating-reload') void loadRating(true);
   else if (action === 'group-toggle') {
     ui.showAll = !ui.showAll;

@@ -1813,3 +1813,9 @@ Object.assign(UI_EXTRA.en, {
   remAskDone: 'Done: we will remind you by email and notification.', remAskDoneMail: 'Done: we will remind you by email. Browser notifications can be turned on in "Progress".',
   remAskDoneIos: 'Done: we will remind you by email. To get notifications too, add the site to the Home Screen and turn them on in "Progress".',
 });
+Object.assign(UI_EXTRA.ru, { miniView: 'Вид сборников', miniViewList: 'Список', miniViewGrid: 'Сетка' });
+Object.assign(UI_EXTRA.kk, { miniView: 'Жинақтар көрінісі', miniViewList: 'Тізім', miniViewGrid: 'Тор' });
+Object.assign(UI_EXTRA.en, { miniView: 'Sets layout', miniViewList: 'List', miniViewGrid: 'Grid' });
+Object.assign(UI_EXTRA.ru, { grTabInvite: 'Пригласить', grShare: 'Отправить ссылку', grShareText: 'Вступай в группу «{name}», готовимся к НЦНЭ вместе' });
+Object.assign(UI_EXTRA.kk, { grTabInvite: 'Шақыру', grShare: 'Сілтемені жіберу', grShareText: '«{name}» тобына қосыл, НЦНЭ-ге бірге дайындаламыз' });
+Object.assign(UI_EXTRA.en, { grTabInvite: 'Invite', grShare: 'Send the link', grShareText: 'Join the group "{name}", let us prepare for the NCIE together' });

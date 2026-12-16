@@ -1,23 +1,20 @@
-// Новогодние гирлянды: под шапкой (drape), вокруг главного блока (по всему кругу) и на окошках
-// (по верхнему краю, концы свисают по бокам). Провод вьётся волной, лампочки смотрят то наружу, то внутрь.
-// Рисуем только то, что рядом с экраном. В разборе и в админке гирлянд нет.
+// Новогодняя гирлянда по краю окошек: один замкнутый провод вокруг всей рамки, лампочки на равном
+// расстоянии, в том числе через углы. Цвета бегут по кругу; лампочек всегда кратно числу цветов,
+// поэтому круг сходится без шва. Рисуем только то, что рядом с экраном. В разборе и в админке гирлянд нет.
 //
 // Чтобы не нагружать слабые устройства:
 // - у рамки два слоя огоньков, виден один. Раз в STEP_MS невидимый перекрашиваем на следующий шаг и плавно
 //   меняем их местами через opacity. Между шагами гирлянда не тратит ничего;
 // - свечение - полупрозрачные круги, а не filter: blur и не box-shadow;
 // - в облегчённом режиме (lite.ts), при «уменьшить движение» и в скрытой вкладке цвета стоят на месте.
-import { drapeShape, garlandShape, GARLAND_COLORS, GARLAND_PAD, type GarlandShape } from '../../shared/garlandShape.js';
+import { garlandShape, GARLAND_COLORS, GARLAND_PAD } from '../../shared/garlandShape.js';
 import { isLite, onLite } from './lite.js';
 
-const FRAMES = '.classic-box, .pf-panel, .continue-box, .hero, .classic-box-alt, .about-card, .num-list.plain > li';
-const DRAPE_HEIGHT = 56;
-/** Гирлянда под шапкой не шире самой шапки. */
-const DRAPE_MAX = 1040;
+const FRAMES = '.classic-box, .pf-panel, .continue-box, .hero, .classic-box-alt';
 const QUIET_SCREENS = ['result', 'admin'];
-const STEP_MS = 1500;
+const STEP_MS = 2400;
 /** Яркость колец свечения, от широкого к узкому (garlandShape.ts). */
-const HALO_OPACITY = [0.06, 0.08, 0.12, 0.18];
+const HALO_OPACITY = [0.13, 0.2, 0.34];
 
 /** Номер шага: на сколько лампочек сдвинуты цвета. Общий на все рамки, поэтому они бегут вместе. */
 let step = 0;
@@ -30,41 +27,6 @@ const colorOf = (group: number): string => {
 const svg = (className: string, w: number, h: number, body: string): string =>
   `<svg class="${className}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none">${body}</svg>`;
 
-/** Провод и один или два слоя огоньков. Цвет задан один раз на группу: перекрасить слой - это поменять восемь атрибутов. */
-function layers(shape: GarlandShape, w: number, h: number): string {
-  const lights =
-    shape.lamps
-      .map((lamp, i) => {
-        const halo = shape.halos[i]!.map((d, k) => `<path d="${d}" fill-opacity="${HALO_OPACITY[k]}"/>`).join('');
-        return `<g fill="${colorOf(i)}">${halo}<path d="${lamp}"/></g>`;
-      })
-      .join('') + `<path d="${shape.glints}" fill="#fff" opacity=".85"/>`;
-  return (
-    svg('', w, h, `<path d="${shape.wire}" stroke="#3f7a4c" stroke-width="1.6"/><path d="${shape.sockets}" fill="#2c5a3a"/>`) +
-    svg('ny-lights is-on', w, h, lights) +
-    (canRun() ? svg('ny-lights', w, h, lights) : '')
-  );
-}
-
-/** Гирлянда под шапкой: одна на весь сайт, перерисовывается только при смене ширины. */
-function drawDrape(): HTMLElement | null {
-  const area = document.querySelector('.content-area');
-  if (!area) return null;
-  let el = area.querySelector<HTMLElement>(':scope > .ny-drape');
-  const w = Math.min(document.documentElement.clientWidth, DRAPE_MAX);
-  if (el?.dataset.size === String(w)) return el;
-  if (!el) {
-    el = document.createElement('div');
-    el.className = 'ny-drape';
-    el.setAttribute('aria-hidden', 'true');
-    area.appendChild(el);
-  }
-  el.dataset.size = String(w);
-  el.style.width = `${w}px`;
-  el.innerHTML = layers(drapeShape(w), w, DRAPE_HEIGHT);
-  return el;
-}
-
 function draw(box: HTMLElement): void {
   const w = box.offsetWidth;
   const h = box.offsetHeight;
@@ -74,14 +36,28 @@ function draw(box: HTMLElement): void {
   old?.remove();
   if (w < 48 || h < 48) return;
 
-  const shape = garlandShape(w, h, parseFloat(getComputedStyle(box).borderTopLeftRadius) || 0, box.classList.contains('hero'));
+  const shape = garlandShape(w, h, parseFloat(getComputedStyle(box).borderTopLeftRadius) || 0);
+  const W = w + GARLAND_PAD * 2;
+  const H = h + GARLAND_PAD * 2;
+  // Цвет задан один раз на группу: перекрасить слой - это поменять восемь атрибутов
+  const lights =
+    shape.lamps
+      .map((lamp, i) => {
+        const halo = shape.halos[i]!.map((d, k) => `<path d="${d}" fill-opacity="${HALO_OPACITY[k]}"/>`).join('');
+        return `<g fill="${colorOf(i)}">${halo}<path d="${lamp}"/></g>`;
+      })
+      .join('') + `<path d="${shape.glints}" fill="#fff" opacity=".85"/>`;
+
   const el = document.createElement('span');
   el.className = 'ny-garland';
   el.dataset.size = size;
   el.setAttribute('aria-hidden', 'true');
   el.style.left = `${-GARLAND_PAD - box.clientLeft}px`;
   el.style.top = `${-GARLAND_PAD - box.clientTop}px`;
-  el.innerHTML = layers(shape, w + GARLAND_PAD * 2, h + GARLAND_PAD * 2);
+  el.innerHTML =
+    svg('', W, H, `<path d="${shape.wire}" stroke="#2f7d58" stroke-width="1.4"/><path d="${shape.sockets}" fill="#22543e"/>`) +
+    svg('ny-lights is-on', W, H, lights) +
+    (canRun() ? svg('ny-lights', W, H, lights) : '');
   box.appendChild(el);
 }
 
@@ -102,10 +78,6 @@ const clear = (box: Element): void => box.querySelector(':scope > .ny-garland')?
 
 export function startGarlands(): void {
   if (!('IntersectionObserver' in window) || !('ResizeObserver' in window)) return;
-  let drape = drawDrape();
-  window.addEventListener('resize', () => {
-    drape = drawDrape();
-  });
   const near = new Set<Element>();
   const known = new Set<HTMLElement>();
 
@@ -143,8 +115,6 @@ export function startGarlands(): void {
         if (near.has(box)) draw(box); // содержимое рамки могли перерисовать вместе с гирляндой
         continue;
       }
-      // Над вопросом хватает одной гирлянды: полоску с номерами не украшаем
-      if (box.querySelector('#questionNumberGrid')) continue;
       // Рамка в рамке остаётся без гирлянды, прокручиваемое окошко её бы обрезало
       if (box.parentElement?.closest(FRAMES) || getComputedStyle(box).overflowY !== 'visible') continue;
       known.add(box);
@@ -165,9 +135,8 @@ export function startGarlands(): void {
   // Запасной слой больше не нужен: освобождаем память
   onLite(() => document.querySelectorAll('.ny-lights:not(.is-on)').forEach((el) => el.remove()));
   window.setInterval(() => {
-    if (document.hidden || isQuiet() || !canRun()) return;
+    if (document.hidden || !near.size || !canRun()) return;
     step += 1;
-    if (drape) advance(drape);
     for (const box of near) {
       const el = box.querySelector(':scope > .ny-garland');
       if (el) advance(el);

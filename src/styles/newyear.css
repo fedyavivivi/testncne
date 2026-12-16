@@ -1,240 +1,181 @@
-/* Новогоднее оформление «Ёлка у окна». Работает, только когда у <html> есть класс new-year (src/shared/newYear.ts:
-   1 декабря - 14 января). Картинки - public/ny/*, вне сезона браузер их не загружает.
-   Ветки, упряжка, иконки, снег на углах и поляна нарисованы в Gemini и вырезаны на прозрачный фон.
-   Светлая тема - день, тёмная - ночь. Снег рисует src/components/layout/snow.ts, гирлянды - garland.ts.
-   Свечение нарисовано в картинках и SVG (тень только у трёх плашек с фактами, она неподвижна): ни filter, ни
-   бесконечных анимаций здесь нет, чтобы не тормозили слабые телефоны. */
+/* Новогоднее оформление. Работает, только когда у <html> есть класс new-year (src/shared/newYear.ts:
+   1 декабря - 14 января). Картинки - public/ny/*.svg, вне сезона браузер их не загружает.
+   Светлая тема - день, тёмная - ночь. Снег рисует src/components/layout/snow.ts. */
 html.new-year {
-  --panel-bg: #ffffff;
-  --panel-alt: #f2f7fd;
-  --panel-border: #c3d6ea;
-  --sub-border: #dbe7f3;
-  --input-bg: #ffffff;
-  --topbar-bg: #ffffff;
-  --page-bg: #bfdff7;
-  --sky: linear-gradient(#a9d4f5 0%, #cfe7fa 55%, #e9f4fd 100%);
+  /* Текст лежит прямо на голубом небе, поэтому красный, зелёный и серый темнее обычных */
+  /* Окошки сливочные, а не белые: белым остаётся только снег, и он виден на любом фоне */
+  --panel-bg: #fff3dc;
+  --panel-alt: #fbe6c3;
+  --panel-border: #e6c893;
+  --sub-border: #efd9b0;
+  --input-bg: #fffbf3;
+  --topbar-bg: #fff3dc;
+  --page-bg: #b9def8;
+  --sky: linear-gradient(#a6d5f6 0%, #cbe7fa 55%, #e6f4fd 100%);
   --text-muted: #435066;
-  --brand: #b3192c;
-  --brand-strong: #8f1222;
-  --brand-soft: #fdecee;
+  --brand: #ad1a2d;
+  --brand-strong: #8c1423;
+  --brand-soft: #fdeff0;
   --brand-border: #efb3ba;
   --accent: #17663e;
   --accent-soft: #e7f4ec;
-  --nav-active: #b3192c;
-  --red: linear-gradient(#d5303f, #b01829);
-  --red-edge: #e8636f;
-  --gold: #e3b14d;
-  --hero-grad: radial-gradient(120% 90% at 55% 40%, #9a1c2b 0%, #74142a 52%, #4a1027 100%);
-  --footer-bg: #101a30;
-  --firs: url('/ny/firs-day.svg');
+  --hero-grad: linear-gradient(135deg, #6b1128 0%, #8f1b34 60%, #a92a41 100%);
+  --footer-bg: #0a2a20;
+  --snow: #ffffff;
+  --candy: repeating-linear-gradient(-45deg, #d62839 0 8px, #ffffff 8px 16px);
 }
 html.new-year.dark {
-  --panel-bg: #16203a;
-  --panel-alt: #1d2947;
-  --panel-border: #33435f;
-  --sub-border: #28365a;
-  --input-bg: #0f182e;
-  --topbar-bg: #172139;
-  --page-bg: #0a1124;
-  --sky: linear-gradient(#0b1328 0%, #0c1530 60%, #122148 100%);
-  --text-muted: #b4c0d6;
-  --brand: #ffc95c;
-  --brand-strong: #ffdb8f;
-  --brand-soft: rgba(255, 201, 92, 0.13);
-  --brand-border: rgba(255, 201, 92, 0.45);
-  --accent: #6bd99f;
-  --accent-soft: rgba(107, 217, 159, 0.14);
-  --nav-active: #ffc95c;
-  --hero-grad: radial-gradient(110% 85% at 55% 42%, #7c1520 0%, #4f1420 50%, #321425 100%);
-  --footer-bg: #0e1629;
-  --firs: url('/ny/firs-night.svg');
+  --panel-bg: #111a2b;
+  --panel-alt: #162135;
+  --panel-border: #24314a;
+  --sub-border: #1c273c;
+  --input-bg: #0c1424;
+  --topbar-bg: #0a0f1c;
+  --page-bg: #070d22;
+  --sky: linear-gradient(#040817 0%, #0a1433 55%, #14234f 100%);
+  --text-muted: #a6b1c8;
+  --brand: #ff7f8a;
+  --brand-strong: #ffa0a8;
+  --brand-soft: rgba(255, 127, 138, 0.13);
+  --brand-border: rgba(255, 127, 138, 0.4);
+  --accent: #5fcf97;
+  --accent-soft: rgba(95, 207, 151, 0.13);
+  --hero-grad: linear-gradient(135deg, #3f0b1b 0%, #5c1226 60%, #74192f 100%);
+  --footer-bg: #061a14;
 }
 
-/* ================= НЕБО И СНЕГ ================= */
-/* Отдельный неподвижный слой под всей страницей (background-attachment: fixed на телефонах тормозит) */
+/* Небо: отдельный неподвижный слой под всей страницей (background-attachment: fixed на телефонах тормозит) */
 html.new-year { background: var(--page-bg); }
 html.new-year body { background: none; }
-html.new-year body::before { content: ''; position: fixed; inset: 0; z-index: -2; background: var(--sky); }
-html.new-year.dark body::before { background: url('/ny/sparks.svg') center top / 1200px 900px repeat, var(--sky); }
-.ny-snow { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-html.new-year .content-area { position: relative; overflow-x: clip; }
-
-/* ================= КНОПКИ ================= */
-html.new-year :is(.btn-primary-classic, .hero-btn-primary) { background: var(--red); border: 1px solid var(--red-edge); color: #fff; box-shadow: none; }
-html.new-year :is(.btn-primary-classic, .hero-btn-primary):hover:not(:disabled) { background: linear-gradient(#e03c4b, #bf2032); opacity: 1; }
-html.new-year :is(.btn-primary-classic, .btn-classic) { border-radius: 10px; }
-/* Прозрачные кнопки лежат прямо на небе: без фона под ними летел бы снег */
+html.new-year body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: url('/ny/clouds.svg') center top 76px / 1400px 700px repeat-x, var(--sky); }
+html.new-year.dark body::before { background: url('/ny/moon.svg') right 12px top 96px / 64px 64px no-repeat, url('/ny/stars.svg') center top / 800px 600px repeat, var(--sky); }
+.ny-snow { position: fixed; inset: 0; pointer-events: none; image-rendering: pixelated; }
+.ny-snow-back { z-index: -1; }
+.ny-snow-front { z-index: 30; }
+/* Прозрачные кнопки лежат прямо на небе: без фона под ними просвечивали бы луна и облака */
 html.new-year .btn-classic:not(:hover) { background: var(--input-bg); }
-html.new-year .tab-group { border-radius: 12px; }
-/* Полупрозрачная плашка: непрозрачная подложка, чтобы сквозь неё не летел снег */
-html.new-year .mini-free { border-radius: 12px; background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel-bg); }
-html.new-year .license-badge { border: 1px solid var(--brand-border); border-radius: 8px; }
 
-/* Выбранный ответ зелёный: красный читался бы как «неверно» */
+/* Варианты ответов читают долго: плашки почти белые, а не песочные */
+html.new-year:not(.dark) body:is([data-screen='test'], [data-screen='result']) { --panel-alt: #fffaf0; }
+
+/* Выбранный ответ зелёный: красный читался бы как «неверно». Всё остальное на тесте - как на других страницах. */
 html.new-year #testOptionsContainer { --brand: #1f7a4d; --brand-strong: #17603c; --brand-soft: #e7f4ec; --brand-border: #a9d5bd; }
-html.new-year.dark #testOptionsContainer { --brand: #6bd99f; --brand-strong: #93e6b9; --brand-soft: rgba(107, 217, 159, 0.14); --brand-border: rgba(107, 217, 159, 0.45); }
+html.new-year.dark #testOptionsContainer { --brand: #5fcf97; --brand-strong: #86dfb2; --brand-soft: rgba(95, 207, 151, 0.13); --brand-border: rgba(95, 207, 151, 0.4); }
+
 /* Плашка «Ответ не выбран» лежит прямо на небе: нужен плотный фон */
 html.new-year:not(.dark) #answerStatusBadge.off { background: var(--panel-bg); color: #92400e; }
 
-/* ================= ШАПКА ================= */
-html.new-year .topbar { border-bottom-color: var(--panel-border); }
-/* Шапка надета на букву P: буква выше остальных, мех облегает её верх (картинка вырезана из образца владельца).
-   Размеры в em: шапка растёт вместе с логотипом */
-html.new-year .logo-p { --shade: #9aa0bb; position: relative; display: inline-block; margin: -0.22em 0.02em 0 0; font-size: 1.24em; line-height: 1; background: linear-gradient(166deg, var(--shade) 30%, var(--ink) 38%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; --ink: var(--text-primary); }
-html.new-year:not(.dark) .topbar .logo-p { --shade: var(--ink); }
-html.new-year .portal-footer .logo-p { --ink: #fff; }
-html.new-year .logo-p::before { content: ''; position: absolute; left: -0.28em; top: -0.237em; width: 0.909em; height: 0.628em; background: url('/ny/hat-logo.webp') center / contain no-repeat; }
-/* На узком телефоне от слова остаётся P в шапке */
-@media (max-width: 420px) {
-  html.new-year .topbar-row:has(#headerAuthControls [data-mode]) .logo-word { display: inline; }
-  html.new-year .topbar-row:has(#headerAuthControls [data-mode]) .logo-rest { display: none; }
-  html.new-year .topbar-row:has(#headerAuthControls [data-mode]) .logo-75 { font-size: 1.15em; vertical-align: -0.25em; }
-}
-html.new-year .nav-link-btn.active { color: var(--nav-active); text-decoration-color: var(--nav-active); }
-html.new-year .nav-link-btn.active .nav-ico { color: var(--nav-active); }
-/* Подвал всегда тёмный: ночью цвета знака те же, что в шапке, днём - те же красный и зелёный, но светлее */
-html.new-year .portal-footer .logo-75 { background: linear-gradient(100deg, #ff5f6d 40%, #4cc98a 78%); }
-html.new-year.dark .portal-footer .logo-75 { background: linear-gradient(100deg, var(--brand) 40%, var(--accent) 78%); }
-/* Бант на кнопке «Регистрация» */
-html.new-year #headerAuthControls .btn-primary-classic { position: relative; }
-html.new-year #headerAuthControls .btn-primary-classic::after { content: ''; position: absolute; right: -9px; top: -10px; width: 26px; height: 23px; transform: rotate(18deg); background: url('/ny/bow.webp') center / contain no-repeat; }
-/* На широком экране шапка - отдельная панель со скруглённым низом, по бокам видно небо */
-@media (min-width: 1024px) {
-  html.new-year .topbar { background: none; border-bottom: 0; }
-  html.new-year .topbar > .page-container { position: relative; padding-left: 56px; padding-right: 56px; }
-  html.new-year .topbar > .page-container::before { content: ''; position: absolute; inset: 0 16px; z-index: -1; border: 1px solid var(--panel-border); border-top: 0; border-radius: 0 0 20px 20px; background: var(--topbar-bg); }
-}
+/* Шапка: карамельная полоса снизу и колпак на логотипе */
+html.new-year .topbar { border-bottom: 0; }
+html.new-year .topbar::after { content: ''; display: block; height: 6px; background: var(--candy); }
+html.new-year .topbar .logo-line { position: relative; }
+html.new-year .topbar .logo-line::before { content: ''; position: absolute; left: -9px; top: -12px; width: 20px; height: 14px; transform: rotate(-20deg); background: url('/ny/hat.svg') center / contain no-repeat; }
+html.new-year .portal-footer .logo-75 { background: linear-gradient(100deg, #ff7f8a 40%, #5fcf97 78%); }
 
-/* Гирлянда под шапкой уезжает вместе со страницей, чтобы не закрывать текст */
-.ny-drape { position: absolute; top: 0; left: 50%; height: 56px; transform: translateX(-50%); pointer-events: none; }
-.ny-drape svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
-body:is([data-screen='result'], [data-screen='admin']) .ny-drape { display: none; }
-html.new-year body:not([data-screen='result'], [data-screen='admin']) .portal-main { padding-top: 64px; }
+/* Главная: вишнёвый и упряжка Санты */
+html.new-year .hero {
+  padding-top: 136px;
+  padding-bottom: 104px;
+  box-shadow: none;
+  border-radius: 12px;
+  overflow: visible; /* гирлянда висит по самому краю */
+  background: var(--hero-grad);
+}
+html.new-year .hero-main::before { content: ''; position: absolute; top: 20px; right: 48px; width: 400px; max-width: calc(100% - 40px); aspect-ratio: 440 / 120; background: url('/ny/sleigh.svg') center / contain no-repeat; }
+html.new-year .hero-btn-primary { color: #9c1627; background: #fff3dc; }
+html.new-year .hero-mock { background: #fff3dc; }
+html.new-year .hero-mock-opt:not(.is-right) { background: #fffbf3; border-color: #efd9b0; }
+html.new-year .hero-mock-opt:not(.is-right) b { background: #fbe6c3; }
+html.new-year :is(.hero-mock-line, .hero-mock-progress, .hero-mock-opt:not(.is-right) i) { background: #efd9b0; }
+html.new-year .hero-mock { position: relative; }
+html.new-year .hero-mock::before { content: ''; position: absolute; left: -6px; right: -6px; top: -16px; height: 36px; background: url('/ny/snowcap.svg') center / 100% 100% no-repeat; }
+html.new-year .hero-mock::after { content: ''; position: absolute; left: -48px; bottom: -24px; width: 88px; height: 110px; background: url('/ny/candy.svg') center / contain no-repeat; }
+html.new-year .hero-mock-progress span { background: linear-gradient(90deg, #d62839, #1f7a4d); }
 
-/* ================= ГИРЛЯНДА НА РАМКАХ ================= */
-/* У рамки два слоя огоньков: раз в пару секунд они меняются местами, и цвета сдвигаются на одну лампочку.
-   Меняется только opacity (это делает видеокарта), между сменами ничего не рисуется. */
-:where(html.new-year) :where(.classic-box, .pf-panel, .continue-box, .classic-box-alt, .about-card) { position: relative; }
+/* Цены для группы - в мешке Санты: горловина с верёвкой сверху, Санта держится за край */
+html.new-year :is(.price-tiers, .group-price):not(:empty) {
+  position: relative;
+  margin-top: 88px;
+  padding: 16px 24px 24px;
+  border: 0;
+  border-radius: 24px 24px 40px 40px;
+  background: #b01e2f;
+  color: #fff;
+}
+html.new-year :is(.price-tiers, .group-price):not(:empty)::before { content: ''; position: absolute; left: 12px; bottom: calc(100% - 1px); width: 180px; height: 64px; background: url('/ny/sack-top.svg') center bottom / contain no-repeat; }
+html.new-year :is(.price-tiers, .group-price):not(:empty)::after { content: ''; position: absolute; right: 16px; bottom: calc(100% - 10px); width: 98px; height: 92px; background: url('/ny/santa.svg') center bottom / contain no-repeat; }
+html.new-year .price-tiers :is(.price-tiers-title, dt, dd, dd b, .price-tiers-note) { color: #fff; }
+html.new-year .price-tiers-cta { border-color: transparent; background: #fff3dc; color: #9c1627; }
+html.new-year .price-tiers-cta:hover { background: #fffbf3; }
+html.new-year .price-tiers-cta:focus-visible { outline-color: #fff; }
+html.new-year .price-tiers-title { font-size: 16px; letter-spacing: 0; text-transform: none; }
+html.new-year .price-tier-dots { border-bottom-color: rgba(255, 255, 255, 0.45); }
+html.new-year .group-price :is(b, span) { color: #fff; }
+
+/* Гирлянда по краю окошек: провод, лампочки и свечение рисует src/components/layout/garland.ts.
+   У рамки два слоя огоньков: раз в пару секунд они меняются местами, и цвета сдвигаются на одну лампочку.
+   Меняется только opacity (это делает видеокарта), между сменами ничего не рисуется.
+   В разборе и в админке гирлянд нет, а с ними и сугробов на рамках. */
+:where(html.new-year) :where(.classic-box, .pf-panel, .continue-box, .classic-box-alt) { position: relative; }
 .ny-garland { position: absolute; z-index: 1; margin: 0 !important; pointer-events: none; }
 .ny-garland svg { position: relative; display: block; max-width: none; }
-:is(.ny-garland, .ny-drape) .ny-lights { position: absolute; inset: 0; opacity: 0; will-change: opacity; transition: opacity 0.2s ease-in 0.2s; }
+.ny-garland .ny-lights { position: absolute; inset: 0; opacity: 0; will-change: opacity; transition: opacity 0.35s ease-in 0.35s; }
 /* Старый слой гаснет, когда новый уже загорелся: лампочки не бледнеют на середине смены */
-:is(.ny-garland, .ny-drape) .ny-lights.is-on { opacity: 1; transition: opacity 0.25s ease-out; }
+.ny-garland .ny-lights.is-on { opacity: 1; transition: opacity 0.45s ease-out; }
 
-html.new-year :is(.classic-box, .pf-panel, .continue-box) { border-radius: 16px; }
-/* Верхние лампочки смотрят внутрь окошка: тексту нужен отступ */
-html.new-year :is(.classic-box, .pf-panel, .continue-box):has(> .ny-garland) { padding-top: 28px; }
-/* Карточкам нужно место под гирлянды соседей */
+html.new-year .pf-panel { border-radius: 10px; } /* гирлянда скругляет углы, рамка тоже */
+/* Сугроб на верхнем крае рамки и гроздь сосулек под нижним. 16px - запас гирлянды вокруг рамки. */
+.ny-garland::before { content: ''; position: absolute; left: 30px; top: -2px; width: 150px; height: 20px; background: url('/ny/drift-a.svg') center / 100% 100% no-repeat; }
+.ny-garland::after { content: ''; position: absolute; z-index: -1; right: 42px; top: calc(100% - 17px); width: 96px; height: 20px; background: url('/ny/icicles-box.svg') center / 100% 100% no-repeat; }
+:nth-child(even) > .ny-garland::before { left: auto; right: 38px; width: 84px; top: 4px; height: 14px; background-image: url('/ny/drift-b.svg'); }
+:nth-child(even) > .ny-garland::after { right: auto; left: 46px; }
+/* Карточкам нужно место под сосульки и сугробы соседей */
 html.new-year :is(#collectionsGrid, #examBundlesGrid, .pf-tracks) { gap: 36px 24px; }
 html.new-year :is(#groupRoot, #profileRoot > div, #screen-exam, #screen-test) > * + :is(.classic-box, .pf-panel, .pf-tracks, .btn-primary-classic, #examBundlesGrid) { margin-top: 36px; }
 html.new-year :is(#groupRoot, #screen-test) > .classic-box + * { margin-top: 36px; }
 html.new-year #miniRoot > .pf-panel:not(:first-child) { margin-top: 36px; }
 
+/* Сосульки под карамельной полосой шапки */
+html.new-year body:not([data-screen='result'], [data-screen='admin']) .topbar::before { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 29px; /* на 1px меньше картинки: иначе при масштабе 125% снизу видна линия */ background: url('/ny/icicles-top.svg') left top / 480px 30px repeat-x; pointer-events: none; }
+html.new-year body:not([data-screen='result'], [data-screen='admin']) .portal-main { padding-top: 48px; }
+
+/* Плашка о конце подписки стоит сразу под шапкой: опускаем текст ниже сосулек */
+html.new-year body:not([data-screen='result'], [data-screen='admin']) .vip-banner-row { padding-top: 32px; }
+
+/* Сугробы внутри главного блока, под плашками с фактами */
+html.new-year .hero::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 72px; border-radius: 0 0 12px 12px; background: url('/ny/drift-hero.svg') center bottom / 1088px 72px repeat-x; }
+html.new-year .hero-stats { position: relative; }
+
 /* Ползунок группы - полосатая карамель */
-html.new-year .group-slider { --track: linear-gradient(to right, transparent var(--fill, 0%), var(--panel-border) var(--fill, 0%)), repeating-linear-gradient(-45deg, #d62839 0 8px, #ffffff 8px 16px); }
+html.new-year .group-slider { --track: linear-gradient(to right, transparent var(--fill, 0%), var(--panel-border) var(--fill, 0%)), var(--candy); }
 
-/* ================= ГЛАВНЫЙ БЛОК ================= */
-html.new-year .hero { --fir: 200px; margin-top: 32px; padding: 64px 48px 72px; border: 1px solid rgba(232, 99, 111, 0.55); border-radius: 16px; overflow: visible; background: var(--hero-grad); box-shadow: none; }
-/* Еловые ветки: левые углы - картинки как есть, правые - те же, отражённые */
-html.new-year .hero::before,
-html.new-year .hero::after { content: ''; position: absolute; z-index: 2; top: -36px; bottom: -36px; left: -36px; width: var(--fir); pointer-events: none; background: url('/ny/fir-top.webp') left top / 100% auto no-repeat, url('/ny/fir-bottom.webp') left bottom / 100% auto no-repeat; }
-html.new-year .hero::after { left: auto; right: -36px; transform: scaleX(-1); }
-html.new-year .hero-main { position: relative; z-index: 3; gap: 56px; }
-html.new-year .hero-title { font-size: clamp(32px, 4vw, 48px); }
-html.new-year .hero-kicker { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 170, 150, 0.35); }
-html.new-year .hero-kicker-dot { width: 14px; height: 14px; border-radius: 0; background: #ffb340; box-shadow: none; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 81% 97%, 50% 75%, 19% 97%, 30% 60%, 0 38%, 38% 36%); }
-html.new-year .hero-btn-ghost { background: rgba(227, 177, 77, 0.12); border-color: var(--gold); }
+/* Ночью снег и сугробы не слепят */
+html.new-year.dark .portal-footer::before { filter: brightness(0.82); }
+/* Сугробы и сосульки ночью - отдельные голубоватые картинки (*-night.svg): притушенный фильтром белый сереет */
+html.new-year.dark .ny-garland::before { background-image: url('/ny/drift-a-night.svg'); }
+html.new-year.dark :nth-child(even) > .ny-garland::before { background-image: url('/ny/drift-b-night.svg'); }
+html.new-year.dark .ny-garland::after { background-image: url('/ny/icicles-box-night.svg'); }
+html.new-year.dark .topbar::before { background-image: url('/ny/icicles-top-night.svg') !important; }
+html.new-year.dark .hero::before { background-image: url('/ny/drift-hero-night.svg'); }
 
-/* Макет теста: стеклянная карточка, на ней снежная полка с упряжкой */
-html.new-year .hero-mock { position: relative; margin-top: 120px; padding: 36px 20px 20px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 16px; color: #fff; background: rgba(255, 255, 255, 0.1); box-shadow: none; transform: none; }
-html.new-year .hero-mock::before { content: ''; position: absolute; left: -5%; right: -5%; bottom: calc(100% - 34px); aspect-ratio: 900 / 317; background: url('/ny/sleigh-top.webp') center / contain no-repeat; }
-html.new-year .hero-mock::after { content: ''; position: absolute; left: -56px; bottom: -28px; width: 84px; height: 87px; background: url('/ny/canes.webp') center / contain no-repeat; }
-html.new-year .hero-mock-timer { padding: 0; background: none; color: #ff9b6b; }
-html.new-year .hero-mock-progress { height: 8px; }
-html.new-year .hero-mock-progress span { background: linear-gradient(90deg, #ff4a4a, #ffc95c 60%, #4fd56d); }
-html.new-year :is(.hero-mock-line, .hero-mock-progress, .hero-mock-opt:not(.is-right) i) { background: rgba(255, 255, 255, 0.24); }
-html.new-year .hero-mock-opt:not(.is-right) { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.24); }
-html.new-year .hero-mock-opt:not(.is-right) b { background: rgba(255, 255, 255, 0.16); color: #fff; }
-html.new-year .hero-mock-opt b { border-radius: 50%; }
-html.new-year .hero-mock-opt.is-right { background: rgba(60, 170, 90, 0.28); border-color: #4fd56d; }
-html.new-year .hero-mock-opt.is-right b { background: #35a657; }
-html.new-year .hero-mock-opt.is-right i { background: rgba(190, 245, 205, 0.6); }
+/* Подвал: сугробы, ёлки и олени на всех страницах */
+html.new-year .portal-footer { position: relative; margin-top: 200px; }
+html.new-year .portal-footer::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 190px; background: url('/ny/scene.svg') center bottom / 1440px 190px repeat-x; }
 
-/* Три факта: золотая рамка и золотая пыль в углах */
-html.new-year .hero-stats { position: relative; z-index: 3; }
-html.new-year .hero-stats > div { position: relative; border: 1px solid #f0c069; background: rgba(255, 214, 170, 0.12); box-shadow: 0 0 10px rgba(255, 190, 80, 0.4), inset 0 0 8px rgba(255, 190, 80, 0.2); }
-/* Угол рамки в картинке стоит в точке (30, 30): сияние и искры выходят за край плашки */
-html.new-year .hero-stats > div::before,
-html.new-year .hero-stats > div::after { content: ''; position: absolute; left: -31px; top: -31px; width: 190px; height: 96px; background: url('/ny/sparks-corner.webp') left top / contain no-repeat; pointer-events: none; }
-html.new-year .hero-stats > div::after { left: auto; top: auto; right: -31px; bottom: -31px; transform: rotate(180deg); }
-html.new-year .hero-stats dt::after { content: ''; position: absolute; right: 44px; top: -31px; width: 80px; height: 60px; background: url('/ny/sparks-star.webp') center / contain no-repeat; pointer-events: none; }
-
-/* ================= О ПРОЕКТЕ ================= */
-/* Снег на всех четырёх углах: слева картинки как есть, справа отражённые */
-html.new-year .about-card { margin-top: 112px; padding: 64px 48px 72px; border: 1px solid var(--panel-border); border-radius: 16px; background: var(--panel-bg); }
-html.new-year .about-card::before,
-html.new-year .about-card::after { content: ''; position: absolute; z-index: 2; top: -14px; bottom: -10px; left: -10px; width: min(240px, 46%); pointer-events: none; background: url('/ny/snow-top.webp') left top / 100% auto no-repeat, url('/ny/snow-bottom.webp') left bottom / 100% auto no-repeat; }
-html.new-year .about-card::after { left: auto; right: -10px; transform: scaleX(-1); }
-html.new-year .eyebrow { padding: 4px 10px; border: 1px solid var(--red-edge); border-radius: 8px; background: var(--red); color: #fff; font-size: 12px; }
-html.new-year .about-sign::before { content: ''; display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; background: url('/ny/flake.svg') center / contain no-repeat; }
-
-/* ================= ЧТО ЕСТЬ НА САЙТЕ ================= */
-html.new-year #benefitsHeading { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; font-size: clamp(24px, 2.6vw, 28px); }
-html.new-year #benefitsHeading::before { content: ''; flex: none; width: 32px; height: 32px; background: url('/ny/flake.svg') center / contain no-repeat; }
-html.new-year .num-list.plain { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 24px; border: 0; }
-html.new-year .num-list.plain li { position: relative; display: block; padding: 44px 24px 28px; border: 1px solid var(--panel-border); border-radius: 16px; background: var(--panel-bg); text-align: center; }
-html.new-year .num-list.plain li::before { content: ''; display: block; height: 136px; margin-bottom: 20px; background: url('/ny/i-questions.webp') center / contain no-repeat; }
-html.new-year .num-list.plain li:nth-child(2)::before { background-image: url('/ny/i-exam.webp'); }
-html.new-year .num-list.plain li:nth-child(3)::before { background-image: url('/ny/i-errors.webp'); }
-html.new-year .num-list.plain p { margin-top: 8px; }
-
-/* «Как начать»: список лежал бы прямо на снегопаде */
-html.new-year .num-list.compact { padding: 8px 24px; border: 1px solid var(--panel-border); border-radius: 16px; background: var(--panel-bg); }
-html.new-year .num-list.compact li:last-child { border-bottom: 0; }
-
-/* Цены для группы: подарок с бантом */
-html.new-year :is(.price-tiers, .group-price):not(:empty) { position: relative; padding: 20px 24px 24px; border: 1px solid var(--gold); border-radius: 16px; background: var(--hero-grad); color: #fff; }
-html.new-year :is(.price-tiers, .group-price):not(:empty)::after { content: ''; position: absolute; right: 16px; top: -20px; width: 60px; height: 54px; background: url('/ny/bow.webp') center / contain no-repeat; }
-html.new-year .price-tiers :is(.price-tiers-title, dt, dd, dd b, .price-tiers-note) { color: #fff; }
-html.new-year .price-tiers-title { font-size: 16px; letter-spacing: 0; text-transform: none; }
-html.new-year .price-tier-dots { border-bottom-color: rgba(255, 255, 255, 0.45); }
-html.new-year .price-tiers-cta { border: 1px solid var(--gold); border-radius: 10px; background: rgba(227, 177, 77, 0.16); color: #fff; }
-html.new-year .price-tiers-cta:hover { background: rgba(227, 177, 77, 0.28); }
-html.new-year .price-tiers-cta:focus-visible { outline-color: #fff; }
-html.new-year .group-price :is(b, span) { color: #fff; }
-
-/* ================= ПОДВАЛ ================= */
-/* Зимняя поляна на всех страницах */
-html.new-year .portal-footer { --scene: 1280px; position: relative; margin-top: calc(var(--scene) * 0.28); }
-html.new-year .portal-footer::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: calc(var(--scene) * 0.2959); background: url('/ny/scene.webp') center bottom / var(--scene) auto no-repeat, var(--firs) center bottom / var(--scene) auto repeat-x; pointer-events: none; }
-/* На экране шире картинки по бокам стоят её отражения: края сходятся без шва. Середину закрывает маска. */
-@media (min-width: 1281px) {
-  html.new-year .portal-footer::after { content: ''; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: calc(var(--scene) * 0.2959); transform: scaleX(-1); background: url('/ny/scene.webp') center bottom / var(--scene) auto repeat-x; pointer-events: none; --hole: linear-gradient(90deg, #000 calc(50% - var(--scene) / 2), transparent 0, transparent calc(50% + var(--scene) / 2), #000 0); -webkit-mask: var(--hole); mask: var(--hole); }
-}
-
-@media (max-width: 1180px) {
-  /* ветки не вылезают за край экрана */
-  html.new-year .hero::before, html.new-year .hero::after { left: -16px; }
-  html.new-year .hero::after { left: auto; right: -16px; }
-}
 @media (max-width: 860px) {
-  html.new-year .hero { --fir: 150px; }
-  html.new-year .hero-main { gap: 0; }
-  html.new-year .hero-mock { width: 100%; margin: 184px auto 0; }
-  html.new-year .num-list.plain { grid-template-columns: 1fr; }
-  html.new-year .portal-footer { --scene: 1000px; }
+  html.new-year .hero { padding-top: 128px; }
+  html.new-year .hero-mock::after { left: auto; right: -32px; }
 }
 @media (max-width: 640px) {
-  html.new-year .hero { --fir: 116px; margin-top: 16px; padding: 84px 20px 72px; }
-  /* Макета теста на телефоне нет: упряжка стоит над заголовком */
-  html.new-year .hero-main::before { content: ''; display: block; aspect-ratio: 900 / 317; margin-bottom: 12px; background: url('/ny/sleigh-top.webp') center / contain no-repeat; }
-  html.new-year .hero::before, html.new-year .hero::after { top: -24px; bottom: -24px; left: -14px; }
-  html.new-year .hero::after { left: auto; right: -14px; }
-  html.new-year .about-card { margin-top: 80px; padding: 56px 20px 64px; }
-  html.new-year .hero-stats { gap: 20px; }
-  html.new-year .num-list.compact { padding: 4px 16px; }
-  html.new-year .portal-footer { --scene: 780px; }
-  html.new-year .portal-footer::before { background-position: 28% bottom, center bottom; }
-  /* Тест: гирлянда идёт поверх прилипшей панели «Назад / Далее» */
+  html.new-year .hero { padding-top: 112px; }
+  html.new-year .hero-main::before { top: 16px; right: 20px; width: 300px; }
+  html.new-year .portal-footer { margin-top: 144px; }
+  /* Тест: гирлянда идёт поверх прилипшей панели «Назад / Далее», а луна не лезет под плашку об ответе */
   html.new-year .test-nav-bar { z-index: 0; }
+  html.new-year.dark body[data-screen='test']::before { background: url('/ny/stars.svg') center top / 800px 600px repeat, var(--sky); }
+  html.new-year .portal-footer::before { height: 132px; background-size: 1000px 132px; background-position: right bottom; }
+}
+/* На широком экране шапка выше: опускаем луну, чтобы её не срезало */
+@media (min-width: 641px) {
+  html.new-year.dark body::before { background-position: right 12px top 136px, center top, 0 0; }
 }

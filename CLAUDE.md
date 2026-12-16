@@ -78,7 +78,7 @@ Firebase setup for a new project is in `FIREBASE.md`. That covers creating the p
 
 ### Client (`src/`, Vite + TypeScript + Tailwind, no framework)
 - `index.html` holds **every screen as static markup** (`<section id="screen-<id>" class="screen-view">`). Screens are shown and hidden by toggling `hidden`. Feature modules fill dynamic parts by element `id`.
-- `src/app/store.ts`: a single mutable `state` object, with types for `Question`, `Collection`, `ExamBundle` and others. Only locale and theme are kept in `localStorage`.
+- `src/app/store.ts`: a single mutable `state` object, with types for `Question`, `Collection`, `ExamBundle` and others. Of its fields only locale and theme are kept in `localStorage`.
 - `src/app/session.ts`: `applyUser`, `refreshCatalog`, and lazy question loading per collection or bundle (built on `backend.ts`).
 - **Pages**: `src/shared/pages.ts` is the single list of URL ↔ screen (`/collections/`, `/exam/`, `/login/` …).
   - The build (`sitePages()` in `vite.config.ts` + `src/shared/pageHtml.ts`) writes one HTML file per page from `index.html`, plus `404.html`, `sitemap.xml` and `robots.txt`. In dev every URL serves `index.html`.

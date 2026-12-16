@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drapeShape, garlandShape, spotAt, GARLAND_COLORS } from '../src/shared/garlandShape.js';
+import { garlandShape, spotAt, GARLAND_COLORS } from '../src/shared/garlandShape.js';
 
 const R = 10;
 const perimeter = (w: number, h: number): number => 2 * (w + h) - 8 * R + 2 * Math.PI * R;
@@ -21,19 +21,11 @@ describe('гирлянда вокруг рамки', () => {
 
   it('лампочек кратно числу цветов, поэтому цвета сходятся без шва', () => {
     for (const [w, h] of [[48, 48], [343, 160], [512, 901], [1088, 733]] as const) {
-      const g = garlandShape(w, h, R, true);
+      const g = garlandShape(w, h, R);
       expect(g.count % GARLAND_COLORS.length).toBe(0);
       expect(g.lamps.every(Boolean)).toBe(true);
       expect(g.wire.startsWith('M') && g.wire.endsWith('z')).toBe(true);
       expect(g.wire).not.toContain('NaN');
-    }
-  });
-
-  it('на окошке гирлянда лежит сверху и свисает по бокам, под шапкой висит дугами', () => {
-    for (const g of [garlandShape(48, 48, R), garlandShape(343, 160, R), garlandShape(1088, 733, R), drapeShape(390), drapeShape(1040)]) {
-      expect(g.lamps.every(Boolean)).toBe(true);
-      expect(g.wire.endsWith('z')).toBe(false);
-      expect(g.wire + g.lamps.join('') + g.sockets).not.toContain('NaN');
     }
   });
 });

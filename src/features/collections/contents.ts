@@ -11,9 +11,20 @@ import { isLimitedTeacher } from '../../shared/teachers.js';
 import { customFormHtml } from './custom.js';
 
 type Tab = 'subjects' | 'all';
+type View = 'list' | 'grid';
+const VIEW_KEY = 'medaccred_sets_view';
 const GROUP = 10;
 
-const ui = { tab: 'all' as Tab, custom: false, open: new Set<string>([`${ALL_TOPICS}-0`, TRIAL]) };
+/** Вид сборников, выбранный на этом устройстве. */
+function savedView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
+const ui = { view: savedView(), tab: 'all' as Tab, custom: false, open: new Set<string>([`${ALL_TOPICS}-0`, TRIAL]) };
 
 /** Строка оглавления: предмет или десяток сборников «Все темы». */
 interface Chapter { key: string; title: string; sets: MiniSet[] }
@@ -45,17 +56,37 @@ export function spine(sets: readonly MiniSet[], attempts: AttemptRecord[] | null
 const ARROW = '<svg class="toc-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 const LOCK = '<svg class="toc-lock" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 
+const VIEW_ICONS: Record<View, string> = {
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+};
+
+function viewSwitch(): string {
+  const btn = (v: View, label: string): string =>
+    `<button type="button" data-action="mini-view" data-view="${v}" aria-pressed="${ui.view === v}" class="toc-view-btn"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${VIEW_ICONS[v]}</svg>${escapeHtml(label)}</button>`;
+  return `<div class="toc-view" role="group" aria-label="${escapeAttr(x('miniView'))}">${btn('list', x('miniViewList'))}${btn('grid', x('miniViewGrid'))}</div>`;
+}
+
+/** Номер для плитки. У открытых преподавателю сборников номера повторяются, там остаётся название. */
+function tileNumber(s: MiniSet): string {
+  if (s.subject === GIVEN) return '';
+  return String(s.n ?? /\d+$/.exec(collectionTitle(s))?.[0] ?? '');
+}
+
+/** Разметка одна для списка и сетки, вид меняет класс as-grid на .toc. */
 function setRow(s: MiniSet, attempts: AttemptRecord[] | null): string {
   const st = collectionStat(s.id, state.isAuthenticated ? attempts : null);
   const saved = savedProgressSummary(s.id, s.questionCount ?? 0);
   const score = `${st.bestCorrect}/${st.bestTotal}`;
+  const num = tileNumber(s);
   let right: string;
-  if (s.locked) right = `<span class="toc-state">${LOCK}${escapeHtml(x('miniLocked'))}</span>`;
-  else if (saved) right = `<span class="toc-state go">${escapeHtml(x('miniContinue'))} ${saved.answered}/${saved.total}</span>`;
+  if (s.locked) right = `<span class="toc-state">${LOCK}<span class="toc-state-text">${escapeHtml(x('miniLocked'))}</span></span>`;
+  else if (saved) right = `<span class="toc-state go saved"><span class="toc-state-text">${escapeHtml(x('miniContinue'))}</span> ${saved.answered}/${saved.total}</span>`;
   else if (st.status === 'passed') right = `<span class="toc-state ok">${score} ✓</span>`;
-  else if (st.count) right = `<span class="toc-state low">${score} <span class="go">${escapeHtml(x('miniAgain'))}</span></span>`;
+  else if (st.count) right = `<span class="toc-state low">${score} <span class="go toc-state-text">${escapeHtml(x('miniAgain'))}</span></span>`;
   else right = `<span class="toc-state go">${escapeHtml(x('miniStart'))} →</span>`;
-  return `<button type="button" data-action="open-collection" data-collection="${escapeAttr(s.id)}" class="toc-set">
+  return `<button type="button" data-action="open-collection" data-collection="${escapeAttr(s.id)}" class="toc-set ${num ? 'numbered' : ''} ${st.status === 'passed' && !s.locked ? 'done' : ''}">
+      ${num ? `<span class="toc-num" aria-hidden="true">${escapeHtml(num)}</span>` : ''}
       <span class="toc-set-name">${escapeHtml(collectionTitle(s))}${s.isFree && !state.subscriptionActive ? ` <span class="toc-free">${escapeHtml(x('miniFree'))}</span>` : ''}${s.hidden ? ` <span class="toc-free">${escapeHtml(x('hiddenColBadge'))}</span>` : ''}</span>
       ${right}
     </button>`;
@@ -66,7 +97,7 @@ function chapterHtml(c: Chapter, attempts: AttemptRecord[] | null): string {
   const st = setsStat(c.sets, attempts);
   const facts = [plural('miniQ', questionsIn(c.sets)), plural('miniS', c.sets.length)].join(' · ');
   const mine = st.attempts ? `<p class="toc-mine">${escapeHtml(xf('miniMine', { p: st.pct, n: st.attempts }))}</p>` : '';
-  return `<li class="toc-item">
+  return `<li class="toc-item ${open ? 'open' : ''}">
       <button type="button" data-action="mini-toggle" data-key="${escapeAttr(c.key)}" aria-expanded="${open}" aria-controls="toc-${escapeAttr(c.key)}" class="toc-row">
         <span class="toc-name">${escapeHtml(c.title)}<small>${escapeHtml(facts)}</small></span>
         <span class="toc-dots" aria-hidden="true"></span>
@@ -105,8 +136,8 @@ export function contentsHtml(): string {
       ${teacher && !own.length ? '' : `<button type="button" data-action="mini-custom" class="btn-classic mini-custom-btn"><span aria-hidden="true">+</span> ${escapeHtml(x('miniCustomOpen'))}</button>`}
     </div>
     ${free ? `<div class="mini-free"><p>${escapeHtml(x('miniTrialHint'))}</p><button type="button" data-action="open-collection" data-collection="${escapeAttr(free.id)}" class="btn-primary-classic">${escapeHtml(x('miniFreeStart'))}</button></div>` : ''}
-    <section class="pf-panel toc">
-      <p class="toc-lead">${escapeHtml(cur === 'all' ? x('miniAllSub') : x(teacher ? 'miniTeacherSub' : 'miniSubjectsSub'))} <b>${escapeHtml(lead)}</b></p>
+    <section class="pf-panel toc ${ui.view === 'grid' ? 'as-grid' : ''}">
+      <div class="toc-head"><p class="toc-lead">${escapeHtml(cur === 'all' ? x('miniAllSub') : x(teacher ? 'miniTeacherSub' : 'miniSubjectsSub'))} <b>${escapeHtml(lead)}</b></p>${viewSwitch()}</div>
       <ol class="toc-list">${chapters.map((c) => chapterHtml(c, attempts)).join('')}</ol>
     </section>`;
 }
@@ -120,7 +151,18 @@ export function contentsAction(action: string, el: HTMLElement): boolean {
     if (open) ui.open.add(key);
     else ui.open.delete(key);
     el.setAttribute('aria-expanded', String(open));
+    el.closest('.toc-item')?.classList.toggle('open', open);
     document.getElementById(`toc-${key}`)?.toggleAttribute('hidden', !open);
+    return false;
+  }
+  if (action === 'mini-view') {
+    // тоже без перерисовки: человек остаётся на том же месте страницы
+    ui.view = el.dataset.view === 'grid' ? 'grid' : 'list';
+    try {
+      localStorage.setItem(VIEW_KEY, ui.view);
+    } catch { /* запоминать негде - вид живёт до перезагрузки */ }
+    el.closest('.toc')?.classList.toggle('as-grid', ui.view === 'grid');
+    el.parentElement?.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === ui.view)));
     return false;
   }
   if (action === 'mini-tab') ui.tab = el.dataset.tab === 'all' ? 'all' : 'subjects';
