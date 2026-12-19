@@ -575,7 +575,7 @@ async function onSubmit(form: HTMLFormElement): Promise<void> {
     }
     ui.message = { kind: 'ok', text: 'Добавляю сборники… не закрывайте страницу.' };
     render();
-    let res = { collections: 0, questions: 0 };
+    let res: { collections: number; questions: number; moved?: number } = { collections: 0, questions: 0 };
     return run(async () => {
       res = parsed.format === 'protocol75-append' ? await data.appendFile(parsed)
         : parsed.format === 'protocol75-subjects'
@@ -586,7 +586,7 @@ async function onSubmit(form: HTMLFormElement): Promise<void> {
         : await data.importCollectionsFile(parsed);
     }, ['collections', 'stats'], 'Новых вопросов в файле нет, всё уже добавлено.').then(() => {
       if (res.collections && ui.message?.kind === 'ok') ui.message.text = parsed.format === 'protocol75-append'
-        ? `Дополнено сборников: ${res.collections}, добавлено вопросов: ${res.questions}.`
+        ? `Изменено сборников: ${res.collections}, добавлено вопросов: ${res.questions}, перенесено: ${res.moved ?? 0}.`
         : `Добавлено сборников: ${res.collections}, вопросов: ${res.questions}.`;
       render();
     });

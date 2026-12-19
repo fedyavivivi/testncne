@@ -671,29 +671,83 @@ export async function addQuestions(colId: string, raw: QuestionInput[]): Promise
   });
 }
 
-/** Дополнение к готовым сборникам (src/data/seed/append-*.json): вопросы встают в конец, старые не меняются. */
+/**
+ * Дополнение к готовым сборникам (src/data/seed/append-*.json): вопросы встают в конец, старые не меняются.
+ * move переносит вопрос в другой предмет (ищем по русскому тексту) с тем же id: там он встаёт в конец,
+ * а в старом предмете остаётся пропуск номера, поэтому его сборники по 20 не сдвигаются.
+ */
 export interface AppendFile {
   format: 'protocol75-append';
-  add: Record<string, QuestionInput[]>;
+  add?: Record<string, QuestionInput[]>;
+  move?: { from: string; to: string; ru: string }[];
 }
 
-/** Вопросы, которые в сборнике уже есть (тот же русский текст), пропускает: после обрыва файл можно выбрать ещё раз. */
-export async function appendFile(file: AppendFile): Promise<{ collections: number; questions: number }> {
+const ruOf = (d: unknown): string => String((d as DocumentData)?.translations?.ru?.text ?? '').trim();
+
+/** Вопросы, которые уже на месте (тот же русский текст), пропускает: после обрыва файл можно выбрать ещё раз. */
+export async function appendFile(file: AppendFile): Promise<{ collections: number; questions: number; moved: number }> {
   return guard(async () => {
     const entries = Object.entries(file.add || {});
-    if (!entries.length) throw new BackendError('bad_file', 'В файле нет вопросов');
-    const todo: [string, QuestionInput[]][] = [];
+    const moves = Array.isArray(file.move) ? file.move : [];
+    if (!entries.length && !moves.length) throw new BackendError('bad_file', 'В файле нет вопросов');
+    const loaded = new Map<string, Docs>();
+    const load = async (colId: string): Promise<Docs> => {
+      let docs = loaded.get(colId);
+      if (!docs) {
+        if (!(await getDoc(doc(db(), 'collections', colId))).exists()) throw new BackendError('not_found', `Нет сборника ${colId}`);
+        docs = (await getDocs(collection(db(), 'collections', colId, 'questions'))).docs;
+        loaded.set(colId, docs);
+      }
+      return docs;
+    };
     // весь файл проверяем до первой записи
+    const todo: [string, QuestionInput[]][] = [];
     for (const [colId, list] of entries) {
-      if (!(await getDoc(doc(db(), 'collections', colId))).exists()) throw new BackendError('not_found', `Нет сборника ${colId}`);
-      const snap = await getDocs(collection(db(), 'collections', colId, 'questions'));
-      const have = new Set(snap.docs.map((d) => d.data().translations?.ru?.text));
-      const fresh = list.filter((q) => !have.has(cleanQuestion(q).translations.ru?.text));
+      const have = new Set((await load(colId)).map((d) => ruOf(d.data())));
+      const fresh = list.filter((q) => !have.has((cleanQuestion(q).translations.ru?.text ?? '').trim()));
       if (fresh.length) todo.push([colId, fresh]);
+    }
+    const moveTodo: { from: string; to: string; src: Docs[number] }[] = [];
+    for (const m of moves) {
+      const ru = String(m.ru ?? '').trim();
+      const src = (await load(m.from)).find((d) => ruOf(d.data()) === ru);
+      const there = (await load(m.to)).some((d) => ruOf(d.data()) === ru);
+      if (src && !there) moveTodo.push({ from: m.from, to: m.to, src });
+      else if (src && there) throw new BackendError('bad_file', `Вопрос уже есть в ${m.to}: «${ru.slice(0, 60)}…»`);
+      else if (!there) throw new BackendError('not_found', `Для переноса не найден вопрос в ${m.from}: «${ru.slice(0, 60)}…»`);
     }
     let questions = 0;
     for (const [colId, list] of todo) questions += await addQuestions(colId, list);
-    return { collections: todo.length, questions };
+    const touched = new Set(todo.map(([c]) => c));
+    // номера в новом месте берём после вопросов из add
+    const maxPos = new Map<string, number>();
+    for (const m of moveTodo) {
+      if (maxPos.has(m.to)) continue;
+      const docs = (await getDocs(collection(db(), 'collections', m.to, 'questions'))).docs;
+      maxPos.set(m.to, docs.reduce((a, d) => Math.max(a, Number(d.data().position) || 0), 0));
+    }
+    for (let i = 0; i < moveTodo.length; i += 100) {
+      const b = writeBatch(db());
+      const delta = new Map<string, { n: number; review: number }>();
+      const bump = (colId: string, n: number, review: number) => {
+        const v = delta.get(colId) ?? { n: 0, review: 0 };
+        delta.set(colId, { n: v.n + n, review: v.review + review });
+        touched.add(colId);
+      };
+      for (const m of moveTodo.slice(i, i + 100)) {
+        const data = m.src.data() as DocumentData;
+        const pos = (maxPos.get(m.to) ?? 0) + 1;
+        maxPos.set(m.to, pos);
+        b.set(doc(db(), 'collections', m.to, 'questions', m.src.id), { ...data, position: pos });
+        b.delete(m.src.ref);
+        const review = data.needsReview ? 1 : 0;
+        bump(m.to, 1, review);
+        bump(m.from, -1, -review);
+      }
+      delta.forEach((v, colId) => b.update(doc(db(), 'collections', colId), { questionCount: increment(v.n), needsReview: increment(v.review) }));
+      await b.commit();
+    }
+    return { collections: touched.size, questions, moved: moveTodo.length };
   });
 }
 
